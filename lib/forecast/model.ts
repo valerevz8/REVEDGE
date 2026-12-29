@@ -170,7 +170,10 @@ export type TestReport = {
   leaning: { independent: number; hitRate: number | null };
   range: { target: number; covered: number };
 };
-export type Evaluation = { report: TestReport; slope: number };
+/** One past day the model had not seen: the odds it gave, the range it drew (log distance) and the move that followed. */
+export type TestDay = { t: number; up: number; reach: number; move: number };
+export type Evaluation = { report: TestReport; slope: number; recent: TestDay[] };
+const RECENT_DAYS = 60;
 
 /** Closer to 50% than this and the page says neutral instead of naming a side. */
 export const LEAN_EDGE = 0.02;
@@ -184,7 +187,7 @@ export function lookahead(rows: Row[], horizon: number) {
   const byTime = new Map(rows.map((r) => [r.t, r.close]));
   return rows.flatMap((r) => {
     const later = byTime.get(r.t + horizon * BAR_MS);
-    return later === undefined ? [] : [{ r, y: later > r.close ? 1 : 0, size: Math.abs(Math.log(later / r.close)) / (r.vol * Math.sqrt(horizon)) }];
+    return later === undefined ? [] : [{ r, move: Math.log(later / r.close), y: later > r.close ? 1 : 0, size: Math.abs(Math.log(later / r.close)) / (r.vol * Math.sqrt(horizon)) }];
   });
 }
 
@@ -209,13 +212,13 @@ function calibrationSlope(scored: Array<{ p: number; y: number }>, horizon: numb
 
 export function walkForward(rows: Row[], horizon: number, minTrain = 6 * 365, refitEvery = 540): Evaluation | null {
   const usable = lookahead(rows, horizon);
-  const scored: Array<{ p: number; y: number; t: number; inside: boolean }> = [];
+  const scored: Array<{ p: number; y: number; t: number; inside: boolean; reach: number; move: number }> = [];
   for (let start = minTrain; start < usable.length; start += refitEvery) {
     const cutoff = usable[start].r.t - horizon * BAR_MS;
     const train = usable.slice(0, start).filter((e) => e.r.t <= cutoff);
     const model = fit(train.map((e) => e.r.x), train.map((e) => e.y), horizon);
     const width = quantile(train.map((e) => e.size), RANGE_TARGET);
-    for (const e of usable.slice(start, start + refitEvery)) scored.push({ p: predict(model, e.r.x).up, y: e.y, t: e.r.t, inside: e.size <= width });
+    for (const e of usable.slice(start, start + refitEvery)) scored.push({ p: predict(model, e.r.x).up, y: e.y, t: e.r.t, inside: e.size <= width, reach: width * e.r.vol * Math.sqrt(horizon), move: e.move });
   }
   if (scored.length < 500) return null;
   const slope = calibrationSlope(scored, horizon);
@@ -223,6 +226,8 @@ export function walkForward(rows: Row[], horizon: number, minTrain = 6 * 365, re
   const leaning = scored.filter((s) => Math.abs(calibrate(s.p, slope) - 0.5) >= LEAN_EDGE);
   return {
     slope,
+    // One forecast a day (00:00 UTC), so neighbouring days do not share the same 24 hours.
+    recent: scored.filter((s) => s.t % DAY_MS === 0).slice(-RECENT_DAYS).map((s) => ({ t: s.t, up: calibrate(s.p, slope), reach: s.reach, move: s.move })),
     report: {
       from: scored[0].t, to: scored[scored.length - 1].t,
       calls: scored.length, independent: Math.floor(scored.length / horizon),

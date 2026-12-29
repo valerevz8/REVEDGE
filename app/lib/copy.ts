@@ -1,0 +1,40 @@
+import type { Reason } from "../../lib/forecast/forecast";
+import { toIndonesian } from "./indonesian";
+import { NEWS_WORDS } from "./indonesian-news";
+
+export const num = (value: number, id: boolean, digits = 1) => value.toLocaleString(id ? "id-ID" : "en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const money = (value: number, id: boolean) => `$${value.toLocaleString(id ? "id-ID" : "en-US", { maximumFractionDigits: value >= 1000 ? 0 : 2 })}`;
+export const signed = (value: number, id: boolean, digits = 1) => `${Math.abs(value) < 0.5 / 10 ** digits ? "" : value > 0 ? "+" : "−"}${num(Math.abs(value), id, digits)}%`;
+export const big = (value: number, id: boolean) => value >= 1e12 ? `$${num(value / 1e12, id, 2)}T` : `$${num(value / 1e9, id, 0)}B`;
+const JAKARTA = { timeZone: "Asia/Jakarta" } as const;
+export const clock = (at: string | number) => `${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...JAKARTA })} WIB`;
+export const day = (at: string | number, id: boolean, year = false) => new Date(at).toLocaleDateString(id ? "id-ID" : "en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), ...JAKARTA });
+
+export function reasonText({ key, value }: Reason, asset: string, id: boolean): string {
+  const v = value ?? 0, size = num(Math.abs(v), id), up = v >= 0, other = asset === "BTC" ? "ETH" : "BTC";
+  switch (key) {
+    case "trend": return id ? `Harga ${size}% di ${up ? "atas" : "bawah"} rata-rata 20 hari` : `Price is ${size}% ${up ? "above" : "below"} its 20-day average`;
+    case "momentum1d": return id ? `${up ? "Naik" : "Turun"} ${size}% dalam 24 jam terakhir` : `${up ? "Up" : "Down"} ${size}% over the last 24 hours`;
+    case "momentum7d": return id ? `${up ? "Naik" : "Turun"} ${size}% dalam 7 hari terakhir` : `${up ? "Up" : "Down"} ${size}% over the last 7 days`;
+    case "range": return id ? `Harga di ${num(v, id, 0)}% dari rentang 30 hari` : `Price sits at ${num(v, id, 0)}% of its 30-day range`;
+    case "flow": return id ? `Pembeli agresif ${num(v, id)}% dari volume 24 jam` : `Aggressive buyers are ${num(v, id)}% of 24-hour volume`;
+    case "relative": return id ? `${other} ${up ? "lebih kuat" : "lebih lemah"} ${size}% dari ${asset} dalam 7 hari` : `${other} is ${size}% ${up ? "stronger" : "weaker"} than ${asset} over 7 days`;
+    case "dollar": return id ? `Dolar AS (DXY) ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US dollar (DXY) ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "nasdaq": return id ? `Nasdaq ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `Nasdaq ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "yields": return id ? `Yield obligasi AS 10 tahun ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US 10-year yield ${up ? "up" : "down"} ${size}% over 5 sessions`;
+  }
+}
+
+export const leanText = (lean: "BULLISH" | "BEARISH" | "NEUTRAL", id: boolean) =>
+  lean === "BULLISH" ? (id ? "Condong bullish" : "Leaning bullish") : lean === "BEARISH" ? (id ? "Condong bearish" : "Leaning bearish") : id ? "Netral" : "Neutral";
+export const leanTone = (lean: string) => lean === "BULLISH" ? "up" : lean === "BEARISH" ? "down" : "flat";
+
+const KEEP = /^(BTC|ETH|SOL|ALT|TOTAL[23]|DXY|US|AS|USD|SL|CPI|PPI|PCE|NFP|FOMC|ETF|HALVER)$/;
+/** Engine text in the reader's language. Labels the engines shout in capitals are set in sentence case. */
+export function say(text: string | null | undefined, id: boolean): string {
+  if (!text) return "—";
+  let out = id ? NEWS_WORDS[text] ?? toIndonesian(text) : text;
+  out = out.replace(/_/g, " ");
+  if (/[A-Z]{3}/.test(out) && out === out.toUpperCase()) out = out.split(" ").map((word) => (KEEP.test(word.replace(/[^A-Z0-9]/g, "")) ? word : word.toLowerCase())).join(" ").replace(/^[a-z]/, (c) => c.toUpperCase());
+  return out;
+}

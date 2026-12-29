@@ -6,7 +6,6 @@ import "./visual-fixes.css";
 import "./v1-bias.css";
 import "./final-fixes.css";
 import "./engine-readability.css";
-import "./forecast.css";
 import { PreferencesProvider } from "./components/Preferences";
 import LanguageCompleteness from "./components/LanguageCompleteness";
 

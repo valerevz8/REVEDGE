@@ -1,10 +1,10 @@
 import { memo, readBlob, writeBlob } from "../store";
 import { loadBars, loadDaily } from "./data";
-import { BAR_MS, FEATURES, LEAN_EDGE, RANGE_TARGET, buildRows, calibrate, fit, lookahead, predict, quantile, walkForward, type Evaluation, type Feature, type Fitted } from "./model";
+import { BAR_MS, FEATURES, LEAN_EDGE, RANGE_TARGET, buildRows, calibrate, fit, lookahead, predict, quantile, walkForward, type Bar, type Evaluation, type Feature, type Fitted } from "./model";
 
 const HORIZON = 6; // six 4h candles = 24 hours
 const TRAIN_BARS = 11000; // about five years
-const MODEL_KEY = "forecast-model-v1";
+const MODEL_KEY = "forecast-model-v2";
 const MODEL_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const ASSETS = { BTC: ["BTCUSDT", "ETHUSDT"], ETH: ["ETHUSDT", "BTCUSDT"] } as const;
 export type Asset = keyof typeof ASSETS;
@@ -14,6 +14,8 @@ export type Reason = { key: Feature; points: number; value: number | null };
 export type AssetForecast = {
   asset: Asset; up: number; down: number; lean: "BULLISH" | "BEARISH" | "NEUTRAL";
   price: number; low: number; high: number; reasons: Reason[]; test: Evaluation["report"];
+  /** The last 30 days of closed 4h candles, oldest first: [close, high, low]. */
+  history: Array<[number, number, number]>;
 };
 export type Forecast = { ok: true; horizonHours: number; candleClosedAt: string; nextUpdateAt: string; trainedAt: string; assets: AssetForecast[] };
 
@@ -50,8 +52,15 @@ async function storedModel(): Promise<Stored> {
   return saved;
 }
 
+/** The stored model with its test results. */
+export const getModel = () => memo("forecast-model", 60 * 60 * 1000, storedModel);
+
+const HISTORY_BARS = 180;
+const short = (value: number) => Number(value.toPrecision(6));
+const history = (bars: Bar[]) => bars.slice(-HISTORY_BARS).map((bar): [number, number, number] => [short(bar.c), short(bar.h), short(bar.l)]);
+
 export const getForecast = () => memo("forecast", 5 * 60 * 1000, async (): Promise<Forecast> => {
-  const [model, btc, eth, m] = await Promise.all([memo("forecast-model", 60 * 60 * 1000, storedModel), loadBars("BTCUSDT", 400), loadBars("ETHUSDT", 400), macro("1y")]);
+  const [model, btc, eth, m] = await Promise.all([getModel(), loadBars("BTCUSDT", 400), loadBars("ETHUSDT", 400), macro("1y")]);
   const bars = { BTC: btc, ETH: eth };
   const last = btc[btc.length - 1];
   if (!last || Date.now() - (last.t + BAR_MS) > BAR_MS + 10 * 60 * 1000) throw new Error("latest 4h candle is missing");
@@ -72,6 +81,7 @@ export const getForecast = () => memo("forecast", 5 * 60 * 1000, async (): Promi
         .filter((reason) => reason.value !== null)
         .sort((a, b) => Math.abs(b.points) - Math.abs(a.points)),
       test: report,
+      history: history(bars[asset]),
     };
   });
   return {

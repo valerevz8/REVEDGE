@@ -26,6 +26,24 @@ export async function writeBlob(key: string, value: unknown) {
   }
 }
 
+/**
+ * Read, change and save one record. The save is refused when another request changed it in between or
+ * when the read failed, so a log can only grow and is never replaced by an empty one.
+ */
+export async function appendBlob<T>(key: string, change: (saved: T | null) => T | null): Promise<T | null> {
+  try {
+    const store = getStore(STORE);
+    const saved = await within(1500, `read ${key}`, store.getWithMetadata(key, { type: "json" }));
+    const next = change((saved?.data ?? null) as T | null);
+    if (next === null) return (saved?.data ?? null) as T | null;
+    await within(2500, `write ${key}`, store.setJSON(key, next, saved?.etag ? { onlyIfMatch: saved.etag } : { onlyIfNew: true }));
+    return next;
+  } catch (error) {
+    console.error("HALVER store append failed", key, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 const memory = new Map<string, { at: number; value: Promise<unknown> }>();
 
 /** Shares one in-flight or recent result between requests handled by the same function instance. */

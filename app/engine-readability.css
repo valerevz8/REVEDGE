@@ -23,3 +23,6 @@ a.probtn { display:inline-block; }
   .halver-timeline { grid-template-columns:1fr !important; gap:10px !important; }
   .halver-live-track { grid-template-columns:1fr 1fr !important; }
 }
+
+/* The small gold line above a title needs a darker gold on ivory. */
+:root[data-theme="light"] .eyebrow { color:#7a5a2c !important; }
