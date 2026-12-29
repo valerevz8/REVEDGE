@@ -1,0 +1,161 @@
+"use client";
+
+import { Fragment, useEffect, useState } from "react";
+import Header from "./Header";
+import { TERMS, useIndonesian } from "./ui";
+
+/** A block is a paragraph, a list of steps or points, or a small table of [term, meaning]. */
+type Block = string | { steps: string[] } | { points: string[] } | { table: Array<[string, string]> };
+type Section = { key: string; title: string; blocks: Block[] };
+
+const ID: Section[] = [
+  { key: "mulai", title: "Membaca halaman Data", blocks: [
+    { table: [
+      ["Baris harga", "Sembilan aset yang bisa dipilih. Klik satu, seluruh halaman ikut berganti. Tiga angka di ujung kanan (dolar, yield, Nasdaq) hanya untuk dilihat."],
+      ["Grafik kiri", "Harga yang sudah terjadi. Garis titik-titik tegak artinya sekarang."],
+      ["Garis di kanan", "132 potongan masa lalu yang benar-benar terjadi, ditempel mulai dari harga sekarang. Lebarnya disesuaikan dengan seliarnya market hari ini. Ini bukan ramalan satu garis, tapi gambaran seberapa jauh harga biasanya pergi."],
+      ["Panel kanan", "Arah, atau cek posisi kalau kamu memilih Long atau Short."],
+      ["Baris angka di bawah grafik", "Volatilitas, volume, pembeli agresif, perubahan 7 hari, dan rilis berikutnya."],
+      ["Tab di bawah", "Jebakan, event, berita, kondisi market, dan rekam jejak."],
+    ] },
+    "Geser jari atau kursor di grafik untuk melihat harga di satu waktu.",
+  ] },
+  { key: "posisi", title: "Mengecek posisi sebelum entry", blocks: [
+    { steps: ["Pilih aset di baris harga.", "Pilih Long atau Short di panel kanan.", "Geser garis Stop dan Target langsung di grafik, atau pakai slider.", "Atur leverage kalau kamu memakainya.", "Lihat angka merah besar: itu peluang stop-mu tersentuh.", "Bandingkan 24 jam, 3 hari, dan 7 hari. Makin lama ditahan, makin besar peluangnya kena."] },
+    "Warna garis di grafik ikut berubah: merah menyentuh stop, hijau menyentuh target lebih dulu tanpa kena stop, emas tidak menyentuh keduanya.",
+    { table: [["Di bawah 12%", "Stop longgar."], ["12% sampai 32%", "Jaraknya wajar."], ["32% sampai 50%", "Agak dekat. Gerakan biasa saja bisa menyentuhnya."], ["Di atas 50%", "Terlalu dekat. Lebih sering kena daripada tidak."]] },
+    "Stop yang jauh bukan berarti lebih baik. Kalau stop dijauhkan, ukuran posisi perlu dikecilkan supaya kerugian maksimalnya tetap sama.",
+  ] },
+  { key: "peluang", title: "Dari mana angka peluang itu", blocks: [
+    "HALVER mengambil semua candle beberapa tahun terakhir, lalu menghitung seberapa sering harga menyentuh jarak tertentu dalam 24 jam, 3 hari, dan 7 hari. Jaraknya diukur relatif ke volatilitas saat itu, jadi hasilnya bisa dipakai di hari tenang maupun hari liar.",
+    "Volatilitas sekarang digabung dari tiga bacaan: beberapa hari terakhir, 30 hari, dan setahun. Kalau ada CPI, FOMC, atau PPI di dalam jangka yang kamu pilih, jaraknya dilebarkan sesuai guncangan rilis itu di masa lalu.",
+    "Setiap angka diuji dengan cara yang adil: untuk menjawab satu hari di masa lalu, HALVER hanya boleh memakai data sebelum hari itu. Hasilnya ada di tab Rekam jejak.",
+  ] },
+  { key: "arah", title: "Arah 24 jam", blocks: [
+    "Untuk BTC, ETH, SOL, dan BNB, HALVER menghitung peluang harga lebih tinggi 24 jam lagi dari sembilan bacaan: tren, momentum, posisi di rentang 30 hari, pembeli agresif, kekuatan relatif, dolar, Nasdaq, dan yield. Batang di sebelah tiap alasan menunjukkan ke mana dan seberapa kuat bacaan itu mendorong.",
+    "Arah jangka pendek sangat sulit ditebak. Waktu diuji, arahnya benar sedikit di atas 50%, hampir seperti lempar koin. Karena itu HALVER sering menampilkan Netral, dan angka akurasinya selalu ditulis apa adanya. Pakai arah sebagai konteks, bukan alasan masuk.",
+    "Yang bisa diandalkan adalah rentangnya: sekitar 8 dari 10 kali harga berakhir di dalamnya.",
+    "Emas, S&P 500, USD/IDR, TOTAL2, dan TOTAL3 belum punya prediksi arah. Yang ditampilkan adalah seberapa sering aset itu naik di masa lalu.",
+  ] },
+  { key: "jebakan", title: "Asli atau jebakan", blocks: [
+    "Tembusan dihitung saat candle 4 jam ditutup di luar harga tertinggi atau terendah 3 hari. HALVER lalu memberi peluang apakah harga masih di luar level itu 24 jam kemudian, dari lima hal:",
+    { table: [["Jarak tembus", "Tembus tipis lebih sering ditarik balik. Ini faktor paling kuat."], ["Volume", "Naik tanpa volume sering hanya menyapu stop order."], ["Pembeli atau penjual agresif", "Siapa yang rela membeli atau menjual di harga pasar, dari data transaksi Binance."], ["Penutupan candle", "Ditutup dekat ujung lebih kuat daripada menyisakan ekor panjang."], ["Gerakan sebelumnya", "Seberapa jauh harga sudah lari dalam 24 jam."]] },
+    { table: [["65% ke atas", "Cenderung asli."], ["50% sampai 65%", "Belum meyakinkan."], ["Di bawah 50%", "Rawan jebakan."]] },
+    "Bertahan artinya harga masih di luar level, bukan jaminan untung. Cek ini hanya ada untuk BTC, ETH, SOL, dan BNB karena butuh data pembeli dan penjual agresif.",
+  ] },
+  { key: "event", title: "CPI, FOMC, NFP, dan PPI", blocks: [
+    "Arah setelah rilis tidak bisa diketahui dari grafik sebelum rilis. HALVER sudah mengujinya ke 170 rilis sejak 2023: naik dan turunnya hampir imbang, dan tren sebelum rilis tidak membantu menebak.",
+    "Yang bisa disiapkan adalah besarnya guncangan. Batang di tab Event menunjukkan berapa kali lipat gerakan BTC dibanding hari biasa di jam yang sama. Baris di bawahnya menunjukkan bagaimana peluang stop yang sama berubah di hari rilis, dan berapa jarak yang diperlukan supaya risikonya tetap sama.",
+    "Skenario hasil menjelaskan reaksi yang masuk akal kalau angkanya di bawah, sesuai, atau di atas perkiraan. Itu peta, bukan prediksi hasil rilis.",
+    "Selama 60 menit setelah rilis, HALVER membaca reaksi dalam empat tahap: sebelum, reaksi awal, apakah bertahan, dan apakah aset lain ikut.",
+  ] },
+  { key: "market", title: "Berita dan kondisi market", blocks: [
+    { table: [["Skor berita", "Dampak dari 10. Hanya berita 36 jam terakhir dengan skor 7 ke atas yang tampil."], ["Skor keyakinan", "Seberapa banyak data mendukung setup yang jelas, 0 sampai 100. Di bawah 60 artinya belum ada."], ["Tiga reaksi", "Perkiraan dari kondisi market sekarang. Bagian ini belum diuji ke data historis."], ["Likuiditas", "Level tempat banyak stop order kemungkinan berkumpul, dihitung dari harga tertinggi dan terendah yang berdekatan."], ["Sektor", "Kelompok koin, perubahan 24 jam, dan berapa persen anggotanya yang naik."], ["Syarat entry", "Daftar kondisi yang sudah terpenuhi."]] },
+  ] },
+  { key: "bukti", title: "Membaca rekam jejak", blocks: [
+    { table: [["Risiko", "Batang abu-abu: peluang yang disebut HALVER. Batang emas: yang benar-benar terjadi. Makin sejajar, makin jujur angkanya."], ["Rentang & arah", "60 hari terakhir. Batang adalah rentang yang diberikan, titik adalah harga akhirnya. Titik merah artinya meleset."], ["Tayang asli", "Prediksi yang benar-benar tayang di situs ini. Dicatat sebelum hasilnya diketahui dan tidak pernah diubah."]] },
+    "Contoh: kalau HALVER bilang 30%, seharusnya itu terjadi sekitar 3 dari 10 kali. Selisih rata-rata 1 poin berarti kenyataannya antara 29% dan 31%.",
+  ] },
+  { key: "data", title: "Aset dan sumber data", blocks: [
+    { table: [["BTC, ETH, SOL, BNB", "Binance, candle 4 jam, 24 jam sehari."], ["TOTAL2, TOTAL3", "Nilai sekarang dari CoinGecko. Riwayatnya disusun ulang dari 14 altcoin terbesar (TOTAL2 ditambah ETH), jadi grafiknya perkiraan dan bisa beda sedikit dari TradingView."], ["Emas", "Kontrak emas COMEX dari Yahoo Finance. Bisa beda sedikit dari XAUUSD di broker."], ["S&P 500, USD/IDR", "Yahoo Finance, bisa telat sekitar 15 menit."]] },
+    "Emas, S&P 500, dan USD/IDR dihitung dalam hari bursa. Akhir pekan tidak dihitung.",
+    "Likuidasi dihitung untuk margin isolated dengan maintenance margin 0,5%. Angka di bursa atau brokermu bisa berbeda.",
+  ] },
+  { key: "ai", title: "Tanya HALVER", blocks: [
+    "Tombol logo di kanan bawah. Pertanyaan cepat dijawab langsung dari data di halaman. Pertanyaan yang kamu ketik dijawab AI yang hanya boleh memakai data HALVER dan alat cek posisi yang sama.",
+    { points: ["Sebutkan aset, long atau short, stop, dan leverage. Contoh: long emas 10x, stop 1%, ditahan 3 hari.", "Ada batas pertanyaan per hari.", "AI bisa keliru. Cocokkan dengan angka di halaman.", "Jangan kirim data pribadi."] },
+  ] },
+  { key: "batas", title: "Yang tidak bisa HALVER lakukan", blocks: [
+    { points: ["Memastikan arah harga.", "Menjamin stop dieksekusi di harga yang kamu pasang. Saat market lompat, harganya bisa lebih buruk.", "Memperkirakan kejadian yang belum pernah ada di data."] },
+    "HALVER adalah informasi market, bukan saran keuangan. Keputusan akhir di tanganmu.",
+  ] },
+];
+
+const EN: Section[] = [
+  { key: "mulai", title: "Reading the Data page", blocks: [
+    { table: [
+      ["Price row", "Nine assets to choose from. Pick one and the whole page follows. The three readings on the far right (dollar, yield, Nasdaq) are for reference."],
+      ["Chart, left", "Price that already happened. The dotted upright line is now."],
+      ["Lines, right", "132 real stretches from the past, placed at today's price and scaled to how wild the market is today. Not one predicted line, but a picture of how far price usually travels."],
+      ["Side panel", "Direction, or a position check once you choose Long or Short."],
+      ["Numbers under the chart", "Volatility, volume, taker buys, 7-day change and the next release."],
+      ["Tabs below", "Traps, events, news, market conditions and the track record."],
+    ] },
+    "Move across the chart to read price at one moment.",
+  ] },
+  { key: "posisi", title: "Checking a position before you enter", blocks: [
+    { steps: ["Pick the asset in the price row.", "Choose Long or Short in the side panel.", "Drag the Stop and Target lines in the chart, or use the sliders.", "Set the leverage if you use it.", "Read the large red number: the chance your stop is touched.", "Compare 24 hours, 3 days and 7 days. The longer you hold, the higher the chance."] },
+    "The lines in the chart change with you: red touches the stop, green touches the target without hitting the stop, gold touches neither.",
+    { table: [["Below 12%", "The stop has plenty of room."], ["12% to 32%", "A fair distance."], ["32% to 50%", "A bit close. An ordinary move can reach it."], ["Above 50%", "Too close. Hit more often than not."]] },
+    "A wider stop is not simply better. When you move it away, the position has to shrink to keep the same maximum loss.",
+  ] },
+  { key: "peluang", title: "Where the chances come from", blocks: [
+    "HALVER takes every candle of the past years and counts how often price touched a given distance within 24 hours, 3 days and 7 days. Distance is measured against volatility at that moment, so the result holds on calm and on wild days.",
+    "Current volatility blends three readings: the last few days, 30 days and one year. When CPI, FOMC or PPI falls inside your horizon, the range is widened by how hard that release hit in the past.",
+    "Every number is tested fairly: to answer for a past day, HALVER may only use data from before that day. The results are in the Track record tab.",
+  ] },
+  { key: "arah", title: "24-hour direction", blocks: [
+    "For BTC, ETH, SOL and BNB, HALVER estimates the chance that price is higher 24 hours from now, from nine readings: trend, momentum, place in the 30-day range, taker buys, relative strength, the dollar, Nasdaq and yields. The bar beside each reason shows which way it pushes and how hard.",
+    "Short-term direction is very hard to call. In testing it was right only slightly more than 50% of the time, close to a coin flip. That is why HALVER often says Neutral and always prints its real accuracy. Use direction as context, not as a reason to enter.",
+    "The range is the dependable part: about 8 times out of 10, price ends inside it.",
+    "Gold, the S&P 500, USD/IDR, TOTAL2 and TOTAL3 have no direction forecast. The page shows how often they rose in the past instead.",
+  ] },
+  { key: "jebakan", title: "Real or trap", blocks: [
+    "A breakout counts when a 4-hour candle closes beyond the 3-day high or low. HALVER then gives the chance that price is still beyond that level 24 hours later, from five things:",
+    { table: [["Distance", "Thin breaks get pulled back more often. This is the strongest factor."], ["Volume", "A move without volume often only sweeps stop orders."], ["Taker buys or sells", "Who is willing to trade at market price, from Binance trades."], ["Candle close", "A close near the extreme beats a long wick."], ["The move before", "How far price had already run in 24 hours."]] },
+    { table: [["65% and up", "Looks real."], ["50% to 65%", "Not convincing yet."], ["Below 50%", "Likely a trap."]] },
+    "Holding means price is still beyond the level. It does not guarantee a profit. The check covers BTC, ETH, SOL and BNB only, because it needs taker data.",
+  ] },
+  { key: "event", title: "CPI, FOMC, NFP and PPI", blocks: [
+    "The direction after a release cannot be read from the chart before it. HALVER tested this on 170 releases since 2023: ups and downs were almost even, and the trend before did not help.",
+    "What you can prepare for is the size of the shock. The bars in the Event tab show how many times larger BTC's move was than on an ordinary day at the same hour. The rows below show how the chance of the same stop changes on release day, and the distance that keeps the risk equal.",
+    "Outcome scenarios describe the reaction that would make sense for a number below, in line with or above expectations. They are a map, not a forecast of the number.",
+    "For 60 minutes after a release HALVER reads the reaction in four phases: before, first reaction, whether it holds, and whether other assets follow.",
+  ] },
+  { key: "market", title: "News and market conditions", blocks: [
+    { table: [["News score", "Impact out of 10. Only stories from the last 36 hours scoring 7 or more are shown."], ["Conviction score", "How much of the data supports a clear setup, 0 to 100. Below 60 means there is none yet."], ["Three reactions", "Estimated from current conditions. This part has not been tested on past data."], ["Liquidity", "Levels where many stop orders are likely waiting, from highs and lows that sit close together."], ["Sectors", "Groups of coins, their 24-hour change and the share of members that rose."], ["Entry checks", "Conditions that are met right now."]] },
+  ] },
+  { key: "bukti", title: "Reading the track record", blocks: [
+    { table: [["Risk", "Grey bar: the chance HALVER stated. Gold bar: what really happened. The more level they are, the more honest the numbers."], ["Range & direction", "The last 60 days. Each bar is the range given, each dot where price ended. A red dot is a miss."], ["Live", "Forecasts that were really shown on this site, saved before the outcome was known and never edited."]] },
+    "For example: when HALVER says 30%, it should happen about 3 times out of 10. An average gap of 1 point means reality was between 29% and 31%.",
+  ] },
+  { key: "data", title: "Assets and data sources", blocks: [
+    { table: [["BTC, ETH, SOL, BNB", "Binance, 4-hour candles, around the clock."], ["TOTAL2, TOTAL3", "Current value from CoinGecko. The history is rebuilt from the 14 largest altcoins (plus ETH for TOTAL2), so the chart is an estimate and can differ slightly from TradingView."], ["Gold", "The COMEX gold contract from Yahoo Finance. It can differ slightly from XAUUSD at your broker."], ["S&P 500, USD/IDR", "Yahoo Finance, up to about 15 minutes late."]] },
+    "Gold, the S&P 500 and USD/IDR are counted in trading days. Weekends do not count.",
+    "Liquidation assumes isolated margin with a 0.5% maintenance margin. Your exchange or broker can use another figure.",
+  ] },
+  { key: "ai", title: "Ask HALVER", blocks: [
+    "The logo button in the bottom right corner. Suggested questions are answered straight from the page's data. Typed questions are answered by an AI that may only use HALVER's data and the same position checker.",
+    { points: ["Name the asset, long or short, the stop and the leverage. For example: long gold 10x, stop 1%, held 3 days.", "There is a daily limit on questions.", "The AI can be wrong. Check it against the page.", "Do not send personal data."] },
+  ] },
+  { key: "batas", title: "What HALVER cannot do", blocks: [
+    { points: ["Be certain about direction.", "Guarantee that your stop fills at the price you set. When the market jumps, the fill can be worse.", "Foresee events that never appeared in the data."] },
+    "HALVER is market information, not financial advice. You make the final call.",
+  ] },
+];
+
+export default function Guide() {
+  const id = useIndonesian(), sections = id ? ID : EN, terms = Object.values(TERMS).map((t) => t[id ? "id" : "en"]);
+  const all = [...sections.map(({ key, title }) => [key, title]), ["istilah", id ? "Kamus istilah" : "Terms"]];
+  const [at, setAt] = useState(all[0][0]);
+  useEffect(() => {
+    const seen = new IntersectionObserver((entries) => { const first = entries.find((e) => e.isIntersecting); if (first) setAt(first.target.id); }, { rootMargin: "-12% 0px -70% 0px" });
+    document.querySelectorAll(".hv-guide section[id]").forEach((node) => seen.observe(node));
+    return () => seen.disconnect();
+  }, [id]);
+  return (
+    <main className="hv" data-no-translate>
+      <Header page="guide" />
+      <div className="shell hv-guide">
+        <nav aria-label={id ? "Daftar isi" : "Contents"}><h1>{id ? "Panduan" : "Guide"}</h1><ul>{all.map(([key, title]) => <li key={key}><a href={`#${key}`} aria-current={key === at ? "true" : undefined}>{title}</a></li>)}</ul></nav>
+        <article>
+          {sections.map((s) => <section key={s.key} id={s.key}><h2>{s.title}</h2>{s.blocks.map((b, i) => typeof b === "string" ? <p key={i}>{b}</p>
+            : "steps" in b ? <ol key={i}>{b.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+            : "points" in b ? <ul key={i}>{b.points.map((x) => <li key={x}>{x}</li>)}</ul>
+            : <dl key={i}>{b.table.map(([term, text]) => <Fragment key={term}><dt>{term}</dt><dd>{text}</dd></Fragment>)}</dl>)}</section>)}
+          <section id="istilah"><h2>{id ? "Kamus istilah" : "Terms"}</h2><dl>{terms.map(([term, text]) => <Fragment key={term}><dt>{term}</dt><dd>{text}</dd></Fragment>)}</dl></section>
+        </article>
+      </div>
+    </main>
+  );
+}

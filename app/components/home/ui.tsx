@@ -16,7 +16,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
   );
 }
 
-const TERMS: Record<string, { en: [string, string]; id: [string, string] }> = {
+export const TERMS: Record<string, { en: [string, string]; id: [string, string] }> = {
   range: { en: ["Price range", "Where price is expected to be 24 hours from now. In testing it ended inside about 8 times out of 10, and outside the other 2."], id: ["Rentang harga", "Perkiraan harga ada di mana 24 jam lagi. Saat diuji, sekitar 8 dari 10 kali harga berakhir di dalamnya, 2 kali di luar."] },
   breadth: { en: ["Breadth", "How many coins move together. When most coins rise with BTC, a rally is stronger than when BTC rises alone."], id: ["Breadth", "Seberapa banyak koin yang bergerak bersama. Kalau mayoritas koin ikut naik dengan BTC, kenaikannya lebih kuat daripada BTC naik sendirian."] },
   liquidity: { en: ["Liquidity", "Price levels where many stop orders are likely waiting. Price often visits them before choosing a direction."], id: ["Likuiditas", "Level harga tempat banyak stop order kemungkinan berkumpul. Harga sering mendatangi level ini dulu sebelum memilih arah."] },

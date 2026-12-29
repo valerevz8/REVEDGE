@@ -5,9 +5,11 @@ import type { ForecastRecord } from "../../../lib/forecast/log";
 import { ASSETS, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import { day, leanText, leanTone, money, nameOf, num, signed, spanOf } from "../../lib/copy";
-import { Choice, Term, Waiting, toneOf } from "./ui";
+import { Choice, Waiting, toneOf } from "./ui";
 import { useLive } from "./use-live";
 
+type Row = [name: string, value: string, tone?: string];
+const rows = (list: Row[]) => <dl className="hv-rows">{list.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>;
 type Bar = { t: number; low: number; high: number; move: number | null; inside: boolean | null };
 const H = 210, MID = H / 2;
 
@@ -20,7 +22,7 @@ function RangeStrip({ bars, id }: { bars: Bar[]; id: boolean }) {
   const b = at === null ? null : bars[at];
   return (
     <div className="hv-strip">
-      <p className="hv-strip-read">{b ? <>{day(b.t, id, true)}: {id ? "perkiraan" : "expected"} {signed(b.low, id)} {id ? "sampai" : "to"} {signed(b.high, id)}, {b.move === null ? (id ? "masih berjalan" : "still running") : <>{id ? "hasilnya" : "result"} <b className={b.inside ? "gold" : "down"}>{signed(b.move, id)}</b></>}</> : id ? "Sentuh satu hari untuk melihat detailnya." : "Touch a day to see its details."}</p>
+      <p className="hv-strip-read">{b ? <>{day(b.t, id, true)}: {id ? "perkiraan" : "expected"} {signed(b.low, id)} {id ? "sampai" : "to"} {signed(b.high, id)}, {b.move === null ? (id ? "masih berjalan" : "still running") : <>{id ? "hasilnya" : "result"} <b className={b.inside ? "gold" : "down"}>{signed(b.move, id)}</b></>}</> : "\u00a0"}</p>
       <div className="hv-strip-plot" onPointerLeave={() => setAt(null)} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(bars.length - 1, Math.floor(((e.clientX - r.left) / r.width) * bars.length)))); }} onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(bars.length - 1, Math.floor(((e.clientX - r.left) / r.width) * bars.length)))); }}
         role="img" aria-label={id ? `${bars.filter((x) => x.inside).length} dari ${bars.filter((x) => x.inside !== null).length} hari berakhir di dalam rentang` : `${bars.filter((x) => x.inside).length} of ${bars.filter((x) => x.inside !== null).length} days ended inside the range`} style={{ height: H }}>
         <hr style={{ top: MID }} />
@@ -35,8 +37,6 @@ function RangeStrip({ bars, id }: { bars: Bar[]; id: boolean }) {
   );
 }
 
-const SAY = (id: boolean) => (id ? "Kalau HALVER bilang peluangnya 30%, seharusnya itu terjadi 3 dari 10 kali. Begini hasilnya saat dicocokkan dengan masa lalu." : "If HALVER says 30%, it should happen 3 times out of 10. Here is how that held up against the past.");
-
 /** Said against happened. A perfect forecaster has every pair level. */
 function Honesty({ risk, id }: { risk: AssetRisk; id: boolean }) {
   const [pick, setPick] = useState<number | null>(null);
@@ -46,16 +46,12 @@ function Honesty({ risk, id }: { risk: AssetRisk; id: boolean }) {
     <div className="hv-cols">
       <section className="hv-block">
         <h3>{id ? "Kata HALVER dan kenyataannya" : "What HALVER said and what happened"}</h3>
-        <p className="hv-strip-read">{b ? (id ? <>Saat HALVER bilang sekitar {pct(b.said)}, kejadiannya <b className="gold">{pct(b.was)}</b>.</> : <>When HALVER said about {pct(b.said)}, it happened <b className="gold">{pct(b.was)}</b> of the time.</>) : id ? "Sentuh satu pasang untuk melihat angkanya." : "Touch a pair to see the numbers."}</p>
+        <p className="hv-strip-read">{b ? (id ? <>Saat HALVER bilang sekitar {pct(b.said)}, kejadiannya <b className="gold">{pct(b.was)}</b>.</> : <>When HALVER said about {pct(b.said)}, it happened <b className="gold">{pct(b.was)}</b> of the time.</>) : "\u00a0"}</p>
         <div className="hv-pairs" onPointerLeave={() => setPick(null)}>{list.map((x, i) => <button key={x.said} type="button" className={i === pick ? "on" : ""} onPointerEnter={() => setPick(i)} onFocus={() => setPick(i)} onClick={() => setPick(i)} aria-label={id ? `Dibilang ${pct(x.said)}, terjadi ${pct(x.was)}` : `Said ${pct(x.said)}, happened ${pct(x.was)}`}><i className="said" style={{ height: `${(x.said / top) * 100}%` }} /><i className="was" style={{ height: `${(x.was / top) * 100}%` }} /><span>{pct(x.said)}</span></button>)}</div>
         <p className="hv-key"><span><i className="said" />{id ? "Kata HALVER" : "HALVER said"}</span><span><i className="was" />{id ? "Kenyataan" : "What happened"}</span></p>
       </section>
       <section className="hv-block">
-        <ul className="hv-scores">
-          <li><b>{num(report.error * 100, id)}</b><span>{id ? "poin persen, selisih rata-rata antara peluang yang disebut dan kenyataannya." : "percentage points, the average gap between the stated chance and reality."}</span></li>
-          <li><b>{num(report.days, id, 0)}</b><span>{id ? `hari diuji, ${day(report.from, id, true)} sampai ${day(report.to, id, true)}. Tiap jawaban hanya memakai data sebelum hari itu.` : `days tested, ${day(report.from, id, true)} to ${day(report.to, id, true)}. Each answer used only data from before that day.`}</span></li>
-        </ul>
-        <p className="hv-fine">{id ? `Yang diuji: peluang ${nameOf(risk.asset, id)} menyentuh jarak ${span} dalam ${spanOf(risk.asset, "h24", id)}, ke atas dan ke bawah. Ini angka yang kamu lihat saat mengecek stop.` : `Tested: the chance of ${nameOf(risk.asset, id)} touching a distance of ${span} within ${spanOf(risk.asset, "h24", id)}, up and down. This is the number you see when you check a stop.`}</p>
+        {rows([[id ? "Selisih rata-rata" : "Average gap", `${num(report.error * 100, id)} ${id ? "poin" : "points"}`, "gold"], [id ? "Hari diuji" : "Days tested", num(report.days, id, 0)], [id ? "Periode" : "Period", `${day(report.from, id, true)} – ${day(report.to, id, true)}`], [id ? "Jarak yang diuji" : "Distances tested", span], [id ? "Jangka" : "Horizon", spanOf(risk.asset, "h24", id)]])}
       </section>
     </div>
   );
@@ -66,7 +62,7 @@ export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: A
   const [picked, setMode] = useState<"risk" | "test" | "live">("risk");
   const mine = data?.assets.find((a) => a.asset === asset), mode = mine ? picked : "risk";
   // Only coins have a direction forecast; everything has a risk record.
-  if (!mine && risk && (data || failed)) return <div className="hv-record"><div className="hv-block-head"><p className="hv-say">{SAY(id)}</p></div><Honesty risk={risk} id={id} /></div>;
+  if (!mine && risk && (data || failed)) return <div className="hv-record"><Honesty risk={risk} id={id} /></div>;
   if (!data || !mine) return <Waiting failed={failed} id={id} lines={6} />;
   const pct = (e: number) => (Math.exp(e) - 1) * 100;
   const { test, live } = mine;
@@ -77,29 +73,18 @@ export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: A
 
   return (
     <div className="hv-record">
-      <div className="hv-block-head"><p className="hv-say">{mode === "risk" ? SAY(id) : mode === "test"
-        ? (id ? <>Simulasi di masa lalu: model hanya diberi data yang sudah ada di hari itu, lalu tebakannya dicocokkan dengan kenyataan.</> : <>A simulation on past data: the model only sees what was known that day, then its answer is compared with what happened.</>)
-        : (id ? <>Prediksi asli yang tayang di situs ini. Dicatat sebelum hasilnya diketahui dan tidak pernah diubah.</> : <>Real forecasts shown on this site, saved before the outcome was known and never edited.</>)}</p>
+      <div className="hv-block-head"><h3>{nameOf(asset, id)}</h3>
         <Choice<"risk" | "test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={[{ value: "risk", label: id ? "Risiko" : "Risk" }, { value: "test", label: id ? "Rentang & arah" : "Range & direction" }, { value: "live", label: id ? "Tayang asli" : "Live" }]} /></div>
       {mode === "risk" ? (risk ? <Honesty risk={risk} id={id} /> : <Waiting failed={false} id={id} />) : <div className="hv-cols">
         <section className="hv-block">
           {bars.length > (mode === "live" ? 1 : 0) ? <><h3>{id ? `${bars.length} hari terakhir, ${asset}` : `Last ${bars.length} days, ${asset}`}</h3><RangeStrip key={`${mode}-${asset}`} bars={bars} id={id} /></>
-            : <><h3>{id ? "Baru mulai dicatat" : "Recording has just started"}</h3><p className="hv-advice">{id ? "HALVER menyimpan satu prediksi per hari untuk tiap koin. Grafiknya muncul setelah ada beberapa hari, dan hasil tiap prediksi keluar 24 jam setelah dicatat." : "HALVER saves one forecast a day for each coin. The chart appears after a few days, and each result arrives 24 hours after it was saved."}</p></>}
+            : <><h3>{id ? "Baru mulai dicatat" : "Recording has just started"}</h3><p className="hv-say">{id ? "Satu prediksi per hari, hasilnya keluar 24 jam kemudian." : "One forecast a day, result after 24 hours."}</p></>}
         </section>
         <section className="hv-block">
           {mode === "test" ? <>
-            <ul className="hv-scores">
-              <li><b>{num(test.range.covered * 100, id)}%</b><span>{id ? <>harga berakhir di dalam <Term k="range">rentang</Term>. Targetnya {num(test.range.target * 100, id, 0)}%.</> : <>price ended inside the <Term k="range">range</Term>. The target is {num(test.range.target * 100, id, 0)}%.</>}</span></li>
-              <li><b>{num(test.hitRate * 100, id)}%</b><span>{id ? "arah naik atau turunnya benar. Lempar koin itu 50%." : "direction was right. A coin flip is 50%."}</span></li>
-              {test.leaning.hitRate !== null && <li><b>{num(test.leaning.hitRate * 100, id)}%</b><span>{id ? `arahnya benar di ${num(test.leaning.independent, id, 0)} hari saat HALVER condong ke satu sisi.` : `direction was right on the ${num(test.leaning.independent, id, 0)} days HALVER leaned to one side.`}</span></li>}
-            </ul>
-            <p className="hv-fine">{id ? `Diuji di ${num(test.independent, id, 0)} hari yang belum pernah dilihat model, ${day(test.from, id, true)} sampai ${day(test.to, id, true)}. Rentangnya bisa diandalkan, arahnya hanya konteks, bukan sinyal entry.` : `Tested on ${num(test.independent, id, 0)} days the model had not seen, ${day(test.from, id, true)} to ${day(test.to, id, true)}. The range is dependable. The direction is context, not an entry signal.`}</p>
+            {rows([[id ? "Rentang tepat" : "Range right", `${num(test.range.covered * 100, id)}%`, "gold"], [id ? "Target rentang" : "Range target", `${num(test.range.target * 100, id, 0)}%`], [id ? "Arah tepat" : "Direction right", `${num(test.hitRate * 100, id)}%`], ...(test.leaning.hitRate !== null ? [[id ? `Arah tepat saat condong (${num(test.leaning.independent, id, 0)} hari)` : `Right when leaning (${num(test.leaning.independent, id, 0)} days)`, `${num(test.leaning.hitRate * 100, id)}%`] as Row] : []), [id ? "Hari diuji" : "Days tested", num(test.independent, id, 0)], [id ? "Periode" : "Period", `${day(test.from, id, true)} – ${day(test.to, id, true)}`]])}
           </> : <>
-            <ul className="hv-scores">
-              <li><b>{live.scored ? `${live.inside}/${live.scored}` : "—"}</b><span>{id ? "hari berakhir di dalam rentang." : "days ended inside the range."}</span></li>
-              <li><b>{live.calls ? `${live.hits}/${live.calls}` : "—"}</b><span>{id ? "arah benar saat HALVER condong ke satu sisi. Hari netral tidak dihitung." : "directions right when HALVER leaned to one side. Neutral days are not counted."}</span></li>
-            </ul>
-            {data.since && <p className="hv-fine">{id ? `Dicatat sejak ${day(data.since, id, true)}.` : `Recorded since ${day(data.since, id, true)}.`}</p>}
+            {rows([[id ? "Dalam rentang" : "Inside the range", live.scored ? `${live.inside}/${live.scored}` : "—", "gold"], [id ? "Arah tepat" : "Direction right", live.calls ? `${live.hits}/${live.calls}` : "—"], [id ? "Dicatat sejak" : "Recorded since", data.since ? day(data.since, id, true) : "—"]])}
           </>}
         </section>
       </div>}

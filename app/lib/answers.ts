@@ -21,14 +21,18 @@ export function breakoutReason({ key, value }: BreakoutReason, up: boolean, id: 
 }
 
 /** What the last 24 hours look like when no level has broken. */
-export function moveRead(a: AssetBreakout, id: boolean, live?: number): { title: string; tone: "up" | "down" | "flat"; lines: string[] } {
+export function moveRead(a: AssetBreakout, id: boolean, live?: number): { title: string; tone: "up" | "down" | "flat"; lines: string[]; rows: Array<[name: string, value: string, tone: string]> } {
   const { volume, takers } = a.now, change = live ?? a.now.change, up = change >= 0, small = Math.abs(change) < 0.7;
   const thin = volume < 0.85, busy = volume > 1.2, backed = up ? takers > 50.5 : takers < 49.5;
   const title = small ? (id ? "Belum ada gerakan berarti" : "No real move yet")
     : busy && backed ? (id ? `${up ? "Naiknya" : "Turunnya"} didukung volume` : `The ${up ? "rise" : "drop"} has volume behind it`)
     : thin ? (id ? `${up ? "Naiknya" : "Turunnya"} tipis, hati-hati jebakan` : `The ${up ? "rise" : "drop"} is thin, beware of a trap`)
     : id ? `${up ? "Naiknya" : "Turunnya"} biasa saja` : `An ordinary ${up ? "rise" : "drop"}`;
-  return { title, tone: small || !(busy && backed) ? "flat" : up ? "up" : "down", lines: [
+  return { title, tone: small || !(busy && backed) ? "flat" : up ? "up" : "down", rows: [
+    [id ? "Perubahan 24 jam" : "24h change", signed(change, id), up ? "up" : "down"],
+    [id ? "Volume dibanding 20 hari" : "Volume against 20 days", `${num(volume, id, 2)}x`, busy ? "up" : thin ? "flat" : ""],
+    [id ? "Pembeli agresif" : "Taker buys", `${num(takers, id)}%`, takers > 50.5 ? "up" : takers < 49.5 ? "down" : ""],
+  ], lines: [
     id ? `${a.asset} ${signed(change, id)} dalam 24 jam.` : `${a.asset} ${signed(change, id)} over 24 hours.`,
     id ? `Volume ${num(volume, id, 2)}x dari rata-rata 20 hari, ${thin ? "di bawah biasa" : busy ? "di atas biasa" : "normal"}.` : `Volume is ${num(volume, id, 2)}x its 20-day average, ${thin ? "below normal" : busy ? "above normal" : "normal"}.`,
     id ? `Pembeli agresif ${num(takers, id)}% dari volume, ${Math.abs(takers - 50) < 0.5 ? "seimbang" : takers > 50 ? "lebih banyak yang mengejar beli" : "lebih banyak yang mengejar jual"}.` : `Aggressive buyers are ${num(takers, id)}% of volume, ${Math.abs(takers - 50) < 0.5 ? "balanced" : takers > 50 ? "more people chasing buys" : "more people chasing sells"}.`,
@@ -68,8 +72,8 @@ export function quickAnswer(key: QuickKey, { asset, forecast: f, risk: r, breako
     if (!r) return null;
     const h = r.horizons.h24, now = price ?? r.price, chance = touchChance(h, 0.095, true), one = touchChance(h, 0.02, true), stop = distanceFor(h, 0.2, true), cash = (v: number) => priceText(v, asset, id);
     return id
-      ? `Long ${nameOf(asset, id)} 10x di ${cash(now)} terlikuidasi sekitar ${cash(now * 0.905)}. Peluang tersentuh dalam ${spanOf(asset, "h24", id)}: ${p0(chance, id)}.\n- Stop 2% di bawah harga: peluang kena ${p0(one, id)}\n- Supaya peluangnya turun ke 20%, stop perlu ${num(stop * 100, id)}% (${cash(now * (1 - stop))})\n- Volatilitas sekarang ${num(r.pace, id, 2)}x dari normal setahun\nGeser garis stop di grafik atas untuk mencoba angkamu sendiri.`
-      : `A 10x ${nameOf(asset, id)} long at ${cash(now)} is liquidated near ${cash(now * 0.905)}. Chance of touching it within ${spanOf(asset, "h24", id)}: ${p0(chance, id)}.\n- A stop 2% below price: ${p0(one, id)} chance of being hit\n- To bring that down to 20%, the stop needs ${num(stop * 100, id)}% (${cash(now * (1 - stop))})\n- Volatility is ${num(r.pace, id, 2)}x its one-year normal\nDrag the stop line in the chart above to try your own numbers.`;
+      ? `Long ${nameOf(asset, id)} 10x di ${cash(now)} terlikuidasi sekitar ${cash(now * 0.905)}. Peluang tersentuh dalam ${spanOf(asset, "h24", id)}: ${p0(chance, id)}.\n- Stop 2% di bawah harga: peluang kena ${p0(one, id)}\n- Supaya peluangnya turun ke 20%, stop perlu ${num(stop * 100, id)}% (${cash(now * (1 - stop))})\n- Volatilitas sekarang ${num(r.pace, id, 2)}x dari normal setahun`
+      : `A 10x ${nameOf(asset, id)} long at ${cash(now)} is liquidated near ${cash(now * 0.905)}. Chance of touching it within ${spanOf(asset, "h24", id)}: ${p0(chance, id)}.\n- A stop 2% below price: ${p0(one, id)} chance of being hit\n- To bring that down to 20%, the stop needs ${num(stop * 100, id)}% (${cash(now * (1 - stop))})\n- Volatility is ${num(r.pace, id, 2)}x its one-year normal`;
   }
   const next = events.find((e) => e.utcMs > Date.now() && releaseType(e.title));
   if (!next) return null;

@@ -64,7 +64,7 @@ export default function MarketPanel({ suite, failed, live, market, next, id }: {
           <h3>{id ? "Tiga kemungkinan reaksi" : "Three possible reactions"}</h3>
           <div className="hv-stack" role="group" aria-label={id ? "Pilih skenario" : "Pick an outcome"}>{suite.scenarios.map((s, i) => <button key={s.id} type="button" className={sceneTone[i]} aria-pressed={i === scene} style={{ flexGrow: Math.max(12, s.probability) }} onClick={() => setScene(i)}>{s.probability}%</button>)}</div>
           <p className="hv-scene"><b className={sceneTone[scene]}>{chosen.id === "WHIPSAW" ? <Term k="whipsaw">{say(chosen.label, id)}</Term> : say(chosen.label, id)}</b>{say(chosen.note, id)}</p>
-          <p className="hv-fine">{id ? "Perkiraan dari kondisi market sekarang, belum diuji seperti prediksi 24 jam." : "Estimated from current conditions. Not tested the way the 24-hour forecast is."}</p>
+          <p className="hv-fine">{id ? "Belum diuji ke data historis" : "Not tested on past data"}</p>
         </section>
 
         <section className="hv-block">
@@ -96,7 +96,6 @@ export default function MarketPanel({ suite, failed, live, market, next, id }: {
           <p className="hv-fine">{done >= 7 ? (id ? "Syaratnya cukup. Tetap jaga risiko." : "Enough checks are met. Keep risk controlled.") : id ? `Butuh 7 dari ${suite.checklist.length} sebelum HALVER menyebut setup ini terkonfirmasi.` : `HALVER needs 7 of ${suite.checklist.length} before it calls a setup confirmed.`}</p>
         </section>
       </div>
-      <p className="hv-say">{say(suite.reaction.note, id)}</p>
     </div>
   );
 }

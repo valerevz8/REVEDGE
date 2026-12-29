@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
     const messages = [...history];
     let input = 0, output = 0;
     for (let turn = 0; turn < 3; turn += 1) {
-      const answer = await client.messages.create({ model: MODEL, max_tokens: 600, system, messages, tools: [TOOL], ...(turn === 2 ? { tool_choice: { type: "none" as const } } : {}) }, { timeout: Math.max(1500, BUDGET - (Date.now() - began)) });
+      const answer = await client.messages.create({ model: MODEL, max_tokens: 1200, thinking: { type: "disabled" }, system, messages, tools: [TOOL], ...(turn === 2 ? { tool_choice: { type: "none" as const } } : {}) }, { timeout: Math.max(1500, BUDGET - (Date.now() - began)) });
       input += answer.usage.input_tokens; output += answer.usage.output_tokens;
       const calls = answer.content.filter((part) => part.type === "tool_use");
       if (answer.stop_reason === "tool_use" && calls.length) {
@@ -105,6 +105,7 @@ export async function POST(request: NextRequest) {
         })) });
         continue;
       }
+      if (answer.stop_reason === "max_tokens") console.warn("HALVER ask cut off", answer.content.map((part) => part.type).join());
       const text = answer.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n").trim();
       console.log("HALVER ask", JSON.stringify({ turns: turn + 1, input, output, ms: Date.now() - began }));
       if (text) return reply(200, { ok: true, text });

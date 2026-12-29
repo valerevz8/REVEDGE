@@ -70,9 +70,7 @@ function Recaps({ start, id }: { start: string; id: boolean }) {
       <div className="hv-block-head"><h3>{id ? "Reaksi BTC di rilis sebelumnya" : "How BTC reacted before"}</h3>
         <Choice label={id ? "Jenis rilis" : "Release type"} value={type} onChange={setType} options={RECAPS.map((value) => ({ value, label: value }))} /></div>
       {!data ? <Waiting failed={failed} id={id} /> : <>
-        <p className="hv-say">{data.typical.h1 !== null && data.typical.h24 !== null && (id
-          ? <>Setelah {type}, BTC biasanya bergerak sekitar <b>{num(data.typical.h1, id)}%</b> di jam pertama dan <b>{num(data.typical.h24, id)}%</b> dalam 24 jam, naik atau turun.</>
-          : <>After {type}, BTC usually moved about <b>{num(data.typical.h1, id)}%</b> in the first hour and <b>{num(data.typical.h24, id)}%</b> within 24 hours, up or down.</>)}</p>
+        {data.typical.h1 !== null && data.typical.h24 !== null && <p className="hv-say">{id ? "Median" : "Median"}: <b>{num(data.typical.h1, id)}%</b> {id ? "1 jam" : "1 hour"}, <b>{num(data.typical.h24, id)}%</b> {id ? "24 jam" : "24 hours"}</p>}
         <table className="hv-table"><thead><tr><th scope="col">{id ? "Rilis" : "Release"}</th><th scope="col" className="wide">{id ? "24 jam" : "24 hours"}</th><th scope="col">{id ? "15 mnt" : "15 min"}</th><th scope="col">{id ? "1 jam" : "1 hour"}</th><th scope="col">{id ? "4 jam" : "4 hours"}</th><th scope="col">{id ? "24 jam" : "24 hours"}</th></tr></thead>
           <tbody>{data.rows.map((row) => <tr key={row.date} className={row === latest && Date.now() - row.utcMs < 48 * HOUR ? "new" : ""}><th scope="row">{day(row.utcMs, id)}</th><td className="wide"><Spark path={row.path} /></td>{(["m15", "h1", "h4", "h24"] as const).map((k) => <td key={k} className={toneOf(row.moves[k], 0.05)}>{row.moves[k] === null ? "—" : signed(row.moves[k]!, id)}</td>)}</tr>)}</tbody></table>
       </>}
@@ -88,21 +86,23 @@ function Shock({ event, risk, forecast, id }: { event: CalendarEvent; risk: Asse
   const usual = h ? { sigma: h.calm, touch: h.touch } : null, onDay = h ? { sigma: h.calm * i.stretch, touch: h.touch } : null;
   const stop = usual ? Math.round(distanceFor(usual, 0.25, true) * 1000) / 1000 : 0, need = onDay ? distanceFor(onDay, 0.25, true) : 0;
   const bars = [[id ? "15 menit pertama" : "First 15 minutes", i.shock.m15], [id ? "1 jam pertama" : "First hour", i.shock.h1], [id ? "24 jam" : "24 hours", i.shock.h24]] as const;
-  const upShare = i.up / i.n;
   return (
     <div className="hv-cols">
       <section className="hv-block">
-        <h3>{id ? `Seberapa keras ${type} mengguncang BTC` : `How hard ${type} shakes BTC`}</h3>
+        <h3>{id ? `Guncangan BTC saat ${type}` : `BTC shock on ${type}`}</h3>
         <ul className="hv-shock">{bars.map(([name, x]) => <li key={name}><span>{name}</span><i><i className={x > 1.25 ? "hot" : ""} style={{ width: `${(x / 2.6) * 100}%` }} /></i><b>{num(x, id)}x</b></li>)}</ul>
-        <p className="hv-fine">{id ? `Dibanding hari biasa di jam yang sama (garis tegak). Dari ${i.n} rilis ${type} sejak Februari 2023.` : `Compared with an ordinary day at the same hour (the upright line). From ${i.n} ${type} releases since February 2023.`}</p>
-        {usual && onDay && i.stretch > 1 && <p className="hv-advice">{id ? <>Stop {num(stop * 100, id)}% yang biasanya kena 25% dari waktu, di hari {type} kena <b className="down">{num(touchChance(onDay, stop, true) * 100, id, 0)}%</b>. Untuk risiko yang sama, jaraknya perlu {num(need * 100, id)}%.</> : <>A {num(stop * 100, id)}% stop that is normally hit 25% of the time is hit <b className="down">{num(touchChance(onDay, stop, true) * 100, id, 0)}%</b> of the time on {type} day. For the same risk it needs {num(need * 100, id)}%.</>}</p>}
-        {usual && i.stretch === 1 && <p className="hv-advice">{id ? `Kagetnya cepat hilang: setelah sehari penuh, ${type} tidak lebih berbahaya untuk stop-mu daripada hari biasa.` : `The jolt fades quickly: over a full day, ${type} is no harder on your stop than an ordinary day.`}</p>}
+        <p className="hv-fine">{id ? `Garis tegak: hari biasa. ${i.n} rilis sejak Feb 2023` : `Upright line: an ordinary day. ${i.n} releases since Feb 2023`}</p>
+        {usual && onDay && <dl className="hv-rows">{[[id ? `Stop ${num(stop * 100, id)}%, hari biasa` : `${num(stop * 100, id)}% stop, ordinary day`, "25%", ""], [id ? `Stop ${num(stop * 100, id)}%, hari ${type}` : `${num(stop * 100, id)}% stop, ${type} day`, `${num(touchChance(onDay, stop, true) * 100, id, 0)}%`, i.stretch > 1 ? "down" : ""], [id ? "Jarak untuk risiko yang sama" : "Distance for the same risk", `${num(need * 100, id)}%`, "gold"]].map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>}
       </section>
       <section className="hv-block">
         <h3>{id ? `Arah BTC setelah ${type}` : `Where BTC went after ${type}`}</h3>
         <div className="hv-dots" role="img" aria-label={id ? `${i.up} naik, ${i.n - i.up} turun` : `${i.up} up, ${i.n - i.up} down`}>{Array.from({ length: i.n }, (_, k) => <i key={k} className={k < i.up ? "up" : "down"} />)}</div>
-        <p className="hv-say">{id ? <>24 jam setelah rilis, BTC <b>naik {i.up} kali dan turun {i.n - i.up} kali</b>. {Math.abs(upShare - 0.5) < 0.08 ? "Hampir imbang." : "Sedikit lebih sering naik, tapi belum cukup untuk jadi pegangan."} Tren sebelum rilis juga tidak bisa menebaknya, jadi yang disiapkan jarak stop-nya, bukan tebakannya.</> : <>24 hours after the release BTC was <b>up {i.up} times and down {i.n - i.up} times</b>. {Math.abs(upShare - 0.5) < 0.08 ? "Almost even." : "Slightly more often up, but not enough to lean on."} The trend before the release did not predict it either, so prepare the distance of your stop, not a guess.</>}</p>
-        {forecast && <p className="hv-advice">{id ? "Bacaan HALVER untuk BTC sekarang" : "HALVER's BTC reading now"}: <b className={leanTone(forecast.lean)}>{leanText(forecast.lean, id).toLowerCase()}</b>. {id ? `Rentang 24 jam ${money(forecast.low, id)} sampai ${money(forecast.high, id)}, dihitung ulang tiap 4 jam sampai rilis.` : `24-hour range ${money(forecast.low, id)} to ${money(forecast.high, id)}, recalculated every 4 hours until the release.`}</p>}
+        <dl className="hv-rows">
+          <div><dt>{id ? "Naik setelah 24 jam" : "Up after 24 hours"}</dt><dd className="up">{i.up}</dd></div>
+          <div><dt>{id ? "Turun setelah 24 jam" : "Down after 24 hours"}</dt><dd className="down">{i.n - i.up}</dd></div>
+          {forecast && <div><dt>{id ? "Arah BTC sekarang" : "BTC direction now"}</dt><dd className={leanTone(forecast.lean)}>{leanText(forecast.lean, id)}</dd></div>}
+          {forecast && <div><dt>{id ? "Rentang 24 jam" : "24h range"}</dt><dd>{money(forecast.low, id)} – {money(forecast.high, id)}</dd></div>}
+        </dl>
       </section>
     </div>
   );
@@ -138,18 +138,16 @@ export default function EventPanel({ events, live, liveFailed, risk, forecast, i
           {started ? <p className="hv-count-live">{id ? `Rilis ${left(-wait, id)} lalu. HALVER sedang membaca reaksinya.` : `Released ${left(-wait, id)} ago. HALVER is reading the reaction.`}</p>
             : <div className="hv-count" role="timer" aria-label={left(wait, id)}>{units.map(([value, unit]) => <span key={unit} aria-hidden="true"><b>{now ? String(value).padStart(2, "0") : "––"}</b>{unit}</span>)}</div>}
           <ol className="hv-phases">{PHASE_COPY[id ? "id" : "en"].map(([when, what], i) => <li key={when} className={i === phase ? "on" : i < phase ? "done" : ""} aria-current={i === phase ? "step" : undefined}><b>{when}</b>{what}</li>)}</ol>
-          <p className="hv-note">{say(event.note, id)}</p>
         </section>
 
         <section className="hv-block hv-if">
-          <h3>{id ? "Kalau angkanya keluar…" : "If the number comes out…"}</h3>
+          <h3>{id ? "Skenario hasil" : "Outcome scenarios"}</h3>
           {surprise && scenario ? <>
             <Choice label={id ? "Hasil rilis" : "Outcome"} value={String(pick)} onChange={(v) => setPick(Number(v))} options={surprise.scenarios.map((item, i) => ({ value: String(i), label: say(item.label, id), tone: item.pressure === "BULLISH" ? "up" : item.pressure === "BEARISH" ? "down" : "flat" }))} />
             <div className="hv-outcome">
               <b className={scenario.pressure === "BULLISH" ? "up" : scenario.pressure === "BEARISH" ? "down" : "flat"}>{scenario.pressure === "BULLISH" ? (id ? "Biasanya mendukung BTC" : "Usually supports BTC") : scenario.pressure === "BEARISH" ? (id ? "Biasanya menekan BTC" : "Usually pressures BTC") : id ? "Arahnya belum jelas" : "No clear side"}</b>
               <p>{say(scenario.consequence, id)}</p><p>{say(scenario.reaction, id)}</p><p>{say(scenario.transmission, id)}</p>
             </div>
-            <p className="hv-fine">{say(surprise.note, id)}</p>
           </> : <Waiting failed={false} id={id} />}
         </section>
       </div>

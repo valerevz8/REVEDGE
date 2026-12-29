@@ -6,13 +6,12 @@ import type { Breakouts } from "../../../lib/risk/breakout";
 import { isCoin, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import { num, say } from "../../lib/copy";
-import { HeaderPreferences } from "../Preferences";
 import Ask from "./Ask";
 import EventPanel, { currentEvent, eventType, left } from "./EventPanel";
 import MarketPanel from "./MarketPanel";
 import NewsPanel, { ago, fresh } from "./NewsPanel";
 import Hero, { type Side } from "./Hero";
-import Pro from "./Pro";
+import Header from "./Header";
 import RecordPanel from "./RecordPanel";
 import ShareDialog from "./ShareDialog";
 import Tape, { quoteOf } from "./Tape";
@@ -83,25 +82,15 @@ export default function Home() {
 
   return (
     <main className="hv" data-no-translate>
-      <header className="shell nav">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <a className="brand" href="/" aria-label="HALVER"><img src="/halver-logo.png" alt="HALVER" width="138" height="39" /></a>
-        <nav className="navlinks"><a href="/" className="active-nav">{id ? "Cek risiko" : "Check risk"}</a><a href="#ask">{id ? "Tanya HALVER" : "Ask HALVER"}</a><a href="/calendar">{id ? "Kalender Event" : "Event Calendar"}</a><a href="#record">{id ? "Rekam jejak" : "Track record"}</a><a href="#pro">Pro</a></nav>
-        <div className="navright"><HeaderPreferences /><a className="probtn" href="#pro">Go Pro</a></div>
-      </header>
-
-      <div className="shell hv-hero-top" id="top">
-        <h1>{id ? "Tahu risikonya sebelum ambil posisi." : "Know the risk before you take the trade."}</h1>
-        <p>{id ? "Pilih aset dan posisimu. HALVER mencocokkannya dengan ribuan hari yang benar-benar terjadi." : "Pick an asset and your position. HALVER checks it against thousands of days that really happened."}</p>
-        <Tape market={market.data} asset={asset} onAsset={setAsset} id={id} />
-      </div>
+      <Header page="data" />
+      <h1 className="hv-sr">{id ? "HALVER, data risiko dan arah market" : "HALVER, market risk and direction data"}</h1>
+      <div className="shell" id="top"><Tape market={market.data} asset={asset} onAsset={setAsset} id={id} /></div>
       {data || mine ? (
-        <Hero asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} id={id} />
+        <Hero asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
       ) : (
-        <section className="hv-hero"><div className="shell hv-hero-wait"><Waiting failed={risk.failed && (forecast.failed || !isCoin(asset))} id={id} lines={8} /></div></section>
+        <section className="shell hv-desk"><div className="hv-hero-wait"><Waiting failed={risk.failed && (forecast.failed || !isCoin(asset))} id={id} lines={8} /></div></section>
       )}
 
-      <div className="shell"><Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} /></div>
 
       <section className="shell hv-work" ref={work}>
         <div className="hv-tabs" role="tablist" aria-label={id ? "Bagian" : "Sections"}>
@@ -121,8 +110,8 @@ export default function Home() {
         </div>
       </section>
 
-      <Pro id={id} />
-      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan. Keputusan akhir tetap di tanganmu." : "Market information, not financial advice. You make the final call."}</p><p>{id ? "HALVER, produk ekosistem REVE. Data dari Binance, CoinGecko, dan Yahoo Finance." : "HALVER, a REVE ecosystem product. Data from Binance, CoinGecko and Yahoo Finance."}</p></footer>
+      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p>Binance, CoinGecko, Yahoo Finance</p></footer>
+      <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
       {sharing && data && <ShareDialog asset={asset} id={id} onClose={() => setSharing(false)} />}
     </main>
   );
