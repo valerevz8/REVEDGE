@@ -5,14 +5,14 @@ import { getEvents } from "../halver/events";
 import { getMarket } from "../market/market";
 import { getBreakouts } from "../risk/breakout";
 import { distanceFor, liquidationDistance, touchChance, type HorizonKey } from "../risk/math";
-import { ASSETS, isAsset, price as priceText, type Asset } from "../assets";
+import { ASSETS, isAsset, isPair, price as priceText, type Asset } from "../assets";
 import { getRisk, type AssetRisk } from "../risk/risk";
 
 const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: v > 1000 ? 0 : 2 })}`;
 const wib = (ms: number) => new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Jakarta", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB";
 
-const WORDS: Array<[Asset, RegExp]> = [["ETH", /\b(eth|ethereum)\b/i], ["SOL", /\b(sol|solana)\b/i], ["BNB", /\bbnb\b/i], ["TOTAL2", /\btotal ?2\b/i], ["TOTAL3", /\b(total ?3|alts?|altcoins?)\b/i], ["GOLD", /\b(gold|emas|xau(usd)?)\b/i], ["SPX", /\b(spx|sp500|s&p(\s?500)?|us500)\b/i], ["USDIDR", /\b(idr|rupiah|usd\/?idr)\b/i], ["BTC", /\b(btc|bitcoin)\b/i]];
+const WORDS: Array<[Asset, RegExp]> = [["ETH", /\b(eth|ethereum)\b/i], ["SOL", /\b(sol|solana)\b/i], ["BNB", /\bbnb\b/i], ["TOTAL2", /\btotal ?2\b/i], ["TOTAL3", /\b(total ?3|alts?|altcoins?)\b/i], ["GOLD", /\b(gold|emas|xau(usd)?)\b/i], ["SPX", /\b(spx|sp500|s&p(\s?500)?|us500)\b/i], ["EURUSD", /\b(eur(o|usd)?|eur\/usd|fiber)\b/i], ["GBPUSD", /\b(gbp(usd)?|pound|cable)\b/i], ["USDJPY", /\b((usd\/?)?jpy|yen)\b/i], ["USDIDR", /\b(idr|rupiah|usd\/?idr)\b/i], ["BTC", /\b(btc|bitcoin)\b/i]];
 /** The assets a question is about, at most four, so that the data sent along stays short. */
 export function assetsIn(question: string, screen: string): Asset[] {
   const named = WORDS.filter(([, word]) => word.test(question)).map(([asset]) => asset), shown = screen.split(/[ ,]/)[0];
@@ -50,10 +50,10 @@ export type Facts = Awaited<ReturnType<typeof gatherFacts>>;
 /** Everything the assistant may use, written out in plain lines. It has no other source of numbers. */
 export function describeFacts(f: Facts): string {
   const out: string[] = [`Time now: ${wib(f.now)}`];
-  if (f.market) out.push(`Live prices, 24h change: ${f.market.coins.map((c) => `${c.symbol} ${usd(c.price)} (${c.change.toFixed(1)}%)`).join(", ")}. TOTAL2 ${priceText(f.market.total2, "TOTAL2", false)} (${f.market.total2Change?.toFixed(1) ?? "n/a"}%), TOTAL3 ${priceText(f.market.total3, "TOTAL3", false)} (${f.market.total3Change?.toFixed(1) ?? "n/a"}%), ${(["GOLD", "SPX", "USDIDR"] as const).map((k) => { const q = f.market!.quotes[k]; return q.value === null ? `${k} n/a` : `${k} ${priceText(q.value, k, false)} (${q.changePct.toFixed(2)}%)`; }).join(", ")}, DXY ${f.market.crossAsset.dxy.changePct.toFixed(2)}%, US10Y ${f.market.crossAsset.yields10y.changePct.toFixed(2)}%, Nasdaq ${f.market.crossAsset.nasdaq.changePct.toFixed(2)}%.`);
+  if (f.market) out.push(`Live prices, 24h change: ${f.market.coins.map((c) => `${c.symbol} ${usd(c.price)} (${c.change.toFixed(1)}%)`).join(", ")}. TOTAL2 ${priceText(f.market.total2, "TOTAL2", false)} (${f.market.total2Change?.toFixed(1) ?? "n/a"}%), TOTAL3 ${priceText(f.market.total3, "TOTAL3", false)} (${f.market.total3Change?.toFixed(1) ?? "n/a"}%), ${(["GOLD", "EURUSD", "GBPUSD", "USDJPY", "SPX", "USDIDR"] as const).map((k) => { const q = f.market!.quotes[k]; return q.value === null ? `${k} n/a` : `${k} ${priceText(q.value, k, false)} (${q.changePct.toFixed(2)}%)`; }).join(", ")}, DXY ${f.market.crossAsset.dxy.changePct.toFixed(2)}%, US10Y ${f.market.crossAsset.yields10y.changePct.toFixed(2)}%, Nasdaq ${f.market.crossAsset.nasdaq.changePct.toFixed(2)}%.`);
   for (const a of (f.forecast?.assets ?? []).filter((x) => f.assets.includes(x.asset))) out.push(`${a.asset} direction, next 24h: ${pct(a.up, 0)} up, ${pct(a.down, 0)} down, reading "${a.lean.toLowerCase()}". Expected range ${usd(a.low)} to ${usd(a.high)} (price ended inside such a range ${pct(a.test.range.covered, 0)} of the time in testing). Direction alone was right ${pct(a.test.hitRate)} of the time over ${a.test.independent} tested days, so it is close to a coin flip. What pushes it, in percentage points: ${a.reasons.slice(0, 5).map((r) => `${r.key} reading ${r.value?.toFixed(1)} pushes ${r.points >= 0 ? "+" : ""}${r.points.toFixed(1)}`).join("; ")}.`);
   for (const a of f.risks) {
-    const h = a.horizons.h24, session = ASSETS[a.asset].kind === "session", spans: Record<HorizonKey, string> = session ? { h4: "", h24: "1 trading day", h72: "3 trading days", d7: "5 trading days" } : { h4: "4h", h24: "24h", h72: "3 days", d7: "7 days" };
+    const h = a.horizons.h24, session = ASSETS[a.asset].kind === "session", spans: Record<HorizonKey, string> = session ? { h4: "4h", h24: "1 trading day", h72: "3 trading days", d7: "5 trading days" } : { h4: "4h", h24: "24h", h72: "3 days", d7: "7 days" };
     const steps = [0.5, 1, 1.5, 2.5].map((m) => Number((m * h.sigma).toPrecision(2)));
     out.push(`${a.asset} volatility is ${a.pace.toFixed(2)}x its one-year normal. Chance that price touches a level at any moment: ${(["h4", "h24", "h72", "d7"] as HorizonKey[]).flatMap((k) => { const now = a.horizons[k]; return now ? [`${spans[k]}: ${steps.map((d) => `${pct(d)} away ${pct(touchChance(now, d, true), 0)}`).join(", ")}`] : []; }).join(" | ")}. A stop with about a 20% chance of being hit within ${spans.h24} sits ${pct(distanceFor(h, 0.2, true), 2)} away. 8 times out of 10 price ends ${spans.h24} within ${pct(Math.exp(h.range) - 1, 2)} of now. Tested over ${h.report.days} days: stated chance and real frequency differed by ${pct(h.report.error)} on average.${f.forecast?.assets.some((x) => x.asset === a.asset) ? "" : ` HALVER has no direction forecast for ${a.asset}; since ${new Date(h.report.since).getUTCFullYear()} it ended ${spans.h24} higher ${pct(h.report.rose, 0)} of the time, which is a habit, not a call.`}`);
   }
@@ -89,14 +89,14 @@ export function checkPosition(input: PositionInput, risk: AssetRisk | null, live
     `Within ${span}, ${asset} ends within ${pct(usual)} of the current price 8 times out of 10${away !== null && away < usual * 0.6 ? `, so a stop ${pct(away)} away sits inside its ordinary movement` : ""}.`,
     `${asset} volatility is ${a.pace.toFixed(2)}x its one-year normal.`,
     ...(away !== null && away < wide ? [`For a 20% chance of being hit, the stop would sit at ${usd(now * (long ? 1 - wide : 1 + wide))}, ${pct(wide)} away.`] : []),
-    ...(leverage > 1 ? [`${leverage}x leverage puts liquidation ${pct(liqAway)} away${away !== null && liqAway <= away ? ", before the stop" : ""}.`] : []),
+    ...(leverage > 1 && !isPair(asset) ? [`${leverage}x leverage puts liquidation ${pct(liqAway)} away${away !== null && liqAway <= away ? ", before the stop" : ""}.`] : []),
     ...(h.events.length ? [`Releases inside this window: ${h.events.map((e) => e.title).join(", ")}.`] : []),
   ];
   return {
     asset, side: long ? "long" : "short", horizon: span, price_now: usd(now), entry: usd(entry),
     stop: stop === null ? "not given" : wrong ? "the stop is on the wrong side of the entry" : at(stop),
     target: target === null ? "not given" : at(target),
-    liquidation: leverage > 1 ? { ...at(liq), note: "isolated margin, 0.5% maintenance margin; the exchange or broker can use another figure" } : "no leverage given",
+    liquidation: isPair(asset) ? "brokers close currency positions on the balance of the whole account, so there is no single price" : leverage > 1 ? { ...at(liq), note: "isolated margin, 0.5% maintenance margin; the exchange or broker can use another figure" } : "no leverage given",
     reasons,
   };
 }

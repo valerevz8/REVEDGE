@@ -1,7 +1,7 @@
 import { EVENTS, etToUtcMs } from "../calendar/events";
 import { IMPACT, releaseType, type ImpactType } from "../calendar/impact";
 import { RELEASES } from "../calendar/releases";
-import { ASSETS, type Asset, type Kind } from "../assets";
+import { ASSETS, isPair, type Asset, type Kind } from "../assets";
 import { BAR_MS } from "../forecast/model";
 import { memo, readBlob, writeBlob } from "../store";
 import { END_MAX, END_STEP, Z_STEP, cutsFor, endBelow, type Horizon, type HorizonKey } from "./math";
@@ -10,14 +10,14 @@ import { basketWeights, recentHours, candles, hourly, type Candle, type Weights,
 
 /**
  * Stop risk: how often price touched a level this far away within the horizon, measured on every candle
- * of the last five years (ten for gold, the S&P 500 and the rupiah) and scaled by current volatility.
+ * of the last five years (ten for gold, currencies and the S&P 500) and scaled by current volatility.
  * Direction is close to a coin flip; the size of moves is not, which is why this number can be trusted,
  * and every asset is tested the same way.
  */
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const Z = 61, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
-const keyFor = (asset: Asset) => `risk-model-v5-${asset}`;
-/** The four-hour horizon exists only for markets that never close. */
+const keyFor = (asset: Asset) => `risk-model-v6-${asset}`;
+/** The four-hour horizon exists only for markets that trade day and night. */
 type PerHorizon<T> = { h4?: T } & Record<Exclude<HorizonKey, "h4">, T>;
 type Setup = { bars: number; weights: [number, number, number]; stops: number[] };
 type Plan = { year: number; month: number; perDay: number; refit: number; /** How slowly the recent reading forgets. */ fade?: number; setup: PerHorizon<Setup> };
@@ -34,10 +34,10 @@ const SESSION: Plan = { year: 252, month: 21, perDay: 1, refit: 60, setup: {
   h72: { bars: 3, weights: [0.4, 0.2, 0.4], stops: [] },
   d7: { bars: 5, weights: [0.3, 0.3, 0.4], stops: [] },
 } };
-/** Gold trades almost around the clock, so its four hours come from two years of one-hour candles. */
+/** Gold and the large currency pairs trade almost around the clock on weekdays, so their four hours come from two years of one-hour candles. */
 const HOURLY = { year: 1500, month: 480, perDay: 23, refit: 250, fade: 0.985, setup: { h4: { bars: 4, weights: [0.4, 0.4, 0.2], stops: [] } } } as unknown as Plan;
-const byHour = (asset: Asset) => asset === "GOLD";
-const goldHours = (range: string) => hourly("GOLD", range).then((bars) => bars.filter((b) => b.end <= Date.now()));
+const byHour = (asset: Asset) => asset === "GOLD" || isPair(asset);
+const closedHours = (asset: Asset, range: string) => hourly(asset as keyof typeof YAHOO, range).then((bars) => bars.filter((b) => b.end <= Date.now()));
 const planOf = (kind: Kind) => (kind === "session" ? SESSION : AROUND);
 const keysOf = (plan: Plan): HorizonKey[] => (plan.setup.h4 ? ["h4", "h24", "h72", "d7"] : ["h24", "h72", "d7"]);
 
@@ -48,6 +48,8 @@ const keysOf = (plan: Plan): HorizonKey[] => (plan.setup.h4 ? ["h4", "h24", "h72
 const slotOf = (t: number) => { const d = new Date(t); return (d.getUTCDay() % 6 === 0 ? 6 : 0) + Math.floor(d.getUTCHours() / 4); };
 /** How much wider the four hours after a release are, on top of the hour itself. Measured on BTC minute candles: 32 FOMC days, 46 of the others. */
 const RUSH: Record<ImpactType, number> = { FOMC: 2, CPI: 1.5, NFP: 1.25, PPI: 1.2 };
+/** Currencies react harder: 71 FOMC days and 107 NFP days on EUR/USD, GBP/USD and USD/JPY, 2012 to 2022. CPI and PPI keep the BTC figure. */
+const PAIR_RUSH: Record<ImpactType, number> = { ...RUSH, FOMC: 2.4, NFP: 1.45 };
 /** Steps for the size of the last 4-hour candle, in sigmas. */
 const TURN = [0.15, 0.5, 1, 2], PULL = 300;
 const turnOf = (z: number) => TURN.filter((edge) => Math.abs(z) > edge).length;
@@ -189,7 +191,7 @@ async function train(asset: Asset): Promise<Stored> {
   const bars = await candles(asset, true, weights);
   if (bars.length < plan.year * 3) throw new Error(`not enough ${asset} candles`);
   const vols = volatility(bars, plan), rows = Object.fromEntries(keysOf(plan).map((key) => [key, outcomes(bars, vols, plan, key)])) as Record<HorizonKey, Row[]>;
-  const short = byHour(asset) ? await goldHours("2y") : null, extra = short ? { h4: trainHorizon(outcomes(short, volatility(short, HOURLY), HOURLY, "h4"), HOURLY, "h4") } : {};
+  const short = byHour(asset) ? await closedHours(asset, "2y") : null, extra = short ? { h4: trainHorizon(outcomes(short, volatility(short, HOURLY), HOURLY, "h4"), HOURLY, "h4") } : {};
   return {
     trainedAt: Date.now(), ...(weights ? { weights } : {}), stretch: releaseStretch(bars, rows.h24, kind),
     horizons: { ...Object.fromEntries(keysOf(plan).map((key) => [key, trainHorizon(rows[key], plan, key)])), ...extra } as Stored["horizons"],
@@ -224,7 +226,7 @@ export type RiskHorizon = Horizon & {
 export type Point = [number, number, number, number];
 export type AssetRisk = {
   asset: Asset; price: number; /** Volatility now against its one-year normal. */ pace: number;
-  at: string; trainedAt: string; closedAt: string; /** Candles per day in `history`. */ perDay: number; history: Point[]; /** The last 48 one-hour candles, coins and gold. */ hours?: Point[];
+  at: string; trainedAt: string; closedAt: string; /** Candles per day in `history`. */ perDay: number; history: Point[]; /** The last 48 one-hour candles, coins, gold and currency pairs. */ hours?: Point[];
   horizons: PerHorizon<RiskHorizon>;
 };
 
@@ -246,20 +248,20 @@ async function history(asset: Asset, bars: Candle[]): Promise<{ perDay: number; 
 
 export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, async (): Promise<AssetRisk> => {
   const model = await getModel(asset), { kind } = ASSETS[asset], plan = planOf(kind), session = kind === "session";
-  const half = byHour(asset) ? await goldHours("6mo").catch(() => []) : [], scale = asset === "GOLD" ? (await getSpotGold()).ratio : 1;
+  const half = byHour(asset) ? await closedHours(asset, "6mo").catch(() => []) : [], scale = asset === "GOLD" ? (await getSpotGold()).ratio : 1;
   const bars = await candles(asset, false, model.weights), [past, loaded] = await Promise.all([history(asset, bars), kind === "coin" ? recentHours(asset, 48).catch(() => []) : []]);
   const fine = byHour(asset) ? half.slice(-48) : loaded;
   const now = Date.now(), last = bars[bars.length - 1], vols = volatility(bars, plan), vol = vols[vols.length - 1];
   // Four days covers a long weekend; for coins one missed candle is already too old.
   if (!vol || now - last.end > (session ? 5 * DAY : BAR_MS + 10 * 60 * 1000)) throw new Error(`latest ${asset} candles are missing`);
   const releases = EVENTS.flatMap((e) => { const type = releaseType(e.title), utcMs = etToUtcMs(e.date, e.timeET); return type && utcMs && utcMs > now ? [{ type, title: e.title, utcMs }] : []; });
-  const start = session ? now : last.end;
+  const start = session ? now : last.end, rush = isPair(asset) ? PAIR_RUSH : RUSH;
   /** The next four hours, counted from this moment and across the two slots they run through. */
   const four = (base: number): RiskHorizon => {
     const { touch, report, ends, q80, clock, turns } = model.horizons.h4!, until = session ? addTrading(now, 1 / 6) : now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR);
     const lively = Math.sqrt(left * clock![slotOf(now)] ** 2 + (1 - left) * clock![slotOf(until)] ** 2), calm = base * lively;
     const events = releases.filter((e) => e.utcMs < until).map((e): RiskEvent => ({ ...e, at: Math.min(1, (e.utcMs - now) / (until - now)) }));
-    const sigma = events.reduce((s, e) => s * (1 + (RUSH[e.type] - 1) * Math.sqrt(1 - e.at)), calm);
+    const sigma = events.reduce((s, e) => s * (1 + (rush[e.type] - 1) * Math.sqrt(1 - e.at)), calm);
     const close = fine.at(-1)?.c, before = fine.at(-5)?.c, z = close && before ? Math.log(close / before) / base : null;
     // The reading is used only where its own test beat a coin flip by more than luck allows.
     const tested = Boolean(report.turn && report.turn.hit > 0.5 + 1 / Math.sqrt(report.turn.n));

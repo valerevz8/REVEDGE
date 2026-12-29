@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { ASSET_KEYS, isAsset, type Asset } from "../../../lib/assets";
+import { ASSETS, ASSET_KEYS, isAsset, type Asset } from "../../../lib/assets";
 import { assetsIn, checkPosition, describeFacts, gatherFacts, ownOrigin, riskOf, type PositionInput } from "../../../lib/ask/facts";
 import { appendBlob } from "../../../lib/store";
 
@@ -35,14 +35,14 @@ async function allowed(request: NextRequest): Promise<"ok" | "visitor" | "site" 
   return "unknown"; // Without a working counter there is no limit, so nothing is asked.
 }
 
-const SYSTEM = `You are HALVER, the assistant on a market risk website covering BTC, ETH, SOL, BNB, TOTAL2, TOTAL3, gold, the S&P 500 (SPX) and USD/IDR. Readers are traders, many of them beginners, who want to know the direction and above all the risk before they take a position.
+const SYSTEM = `You are HALVER, the assistant on a market risk website covering BTC, ETH, SOL, BNB, TOTAL2, TOTAL3, XAU/USD (GOLD), EUR/USD, GBP/USD, USD/JPY, the S&P 500 (SPX) and USD/IDR. Readers are traders, many of them beginners, who want to know the direction and above all the risk before they take a position.
 
 How you answer
 - Answer in the language of the question. In Indonesian use friendly, simple language and call the reader "kamu".
 - Start with the answer itself. Then give two or three reasons, each tied to a number from the data below. Keep it under 90 words. Plain sentences or a short list with "- ". No headings, no tables, no bold.
 - Every number you state must come from the data below or from the check_position tool. If the data does not hold what is asked, say so plainly and offer the closest thing HALVER does know.
 - For any question about a position, stop, target, leverage or liquidation, call check_position, then state the chances it returns and pick from its "reasons" list, translated faithfully. Never join two figures into a claim of your own. If the stop or leverage is missing, answer with what is there and mention what to add.
-- Gold, SPX and USD/IDR are counted in trading days, and only coins have a direction forecast.
+- XAU/USD, currencies and SPX are counted in trading days, and only coins have a direction forecast.
 - Whether a move is real or a trap (coins only): use the breakout check, volume against normal, and aggressive buyers. If there is no breakout, say that and name the levels that would make one.
 
 What you never do
@@ -53,7 +53,7 @@ What you never do
 
 const TOOL: Anthropic.Tool = {
   name: "check_position",
-  description: "Chance that a stop, target or liquidation level is touched within the horizon, from HALVER's tested risk model. Prices in US dollars, for USDIDR in rupiah per dollar, for SPX in index points. TOTAL2 and TOTAL3 as full dollar amounts.",
+  description: "Chance that a stop, target or liquidation level is touched within the horizon, from HALVER's tested risk model. Prices in US dollars, for USDIDR in rupiah and USDJPY in yen per dollar, for SPX in index points. TOTAL2 and TOTAL3 as full dollar amounts.",
   input_schema: {
     type: "object",
     properties: {
@@ -69,7 +69,7 @@ function liveOf({ market }: Awaited<ReturnType<typeof gatherFacts>>, asset: Asse
   if (!market) return null;
   if (asset === "TOTAL2") return market.total2 || null;
   if (asset === "TOTAL3") return market.total3 || null;
-  if (asset === "GOLD" || asset === "SPX" || asset === "USDIDR") return market.quotes[asset].value;
+  if (ASSETS[asset].kind === "session") return market.quotes[asset as keyof typeof market.quotes].value;
   return market.coins.find((c) => c.symbol === asset)?.price ?? null;
 }
 

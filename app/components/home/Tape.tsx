@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ASSET_KEYS, price, type Asset } from "../../../lib/assets";
+import { ASSETS, ASSET_KEYS, isPair, price, type Asset } from "../../../lib/assets";
 import { nameOf, num, signed } from "../../lib/copy";
 import type { Market } from "./types";
 import { toneOf } from "./ui";
@@ -11,7 +11,7 @@ export type Quote = { price: number; change: number | null };
 export function quoteOf(market: Market | null, asset: Asset): Quote | undefined {
   if (!market) return undefined;
   if (asset === "TOTAL2" || asset === "TOTAL3") { const [value, change] = asset === "TOTAL2" ? [market.total2, market.total2Change] : [market.total3, market.total3Change]; return value > 0 ? { price: value, change } : undefined; }
-  if (asset === "GOLD" || asset === "SPX" || asset === "USDIDR") { const q = market.quotes?.[asset]; return q?.value ? { price: q.value, change: q.changePct } : undefined; }
+  if (ASSETS[asset].kind === "session") { const q = market.quotes?.[asset as keyof NonNullable<Market["quotes"]>]; return q?.value ? { price: q.value, change: q.changePct } : undefined; }
   const coin = market.coins.find((c) => c.symbol === asset);
   return coin && { price: coin.price, change: coin.change };
 }
@@ -29,7 +29,7 @@ export default function Tape({ market, asset, onAsset, id }: { market: Market | 
     <div className="hv-tape" ref={strip}>
       <div role="group" aria-label={id ? "Pilih aset" : "Choose an asset"}>
         {ASSET_KEYS.map((key) => { const q = quoteOf(market, key); return (
-          <button key={key} type="button" aria-pressed={key === asset} onClick={() => onAsset(key)}><span>{nameOf(key, id)}</span><b>{q ? price(q.price, key, id) : "—"}</b><em className={toneOf(q?.change)}>{q?.change == null ? "—" : signed(q.change, id)}</em></button>
+          <button key={key} type="button" aria-pressed={key === asset} onClick={() => onAsset(key)}><span>{nameOf(key, id)}</span><b>{q ? price(q.price, key, id) : "—"}</b><em className={toneOf(q?.change)}>{q?.change == null ? "—" : signed(q.change, id, isPair(key) ? 2 : 1)}</em></button>
         ); })}
       </div>
       <div className="hv-around">{around.map((r) => <p key={r.name}><span>{r.name}</span><b>{r.value}</b><em className={toneOf(r.change)}>{r.change === null ? "—" : signed(r.change, id)}</em></p>)}</div>

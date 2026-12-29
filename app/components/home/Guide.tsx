@@ -68,7 +68,7 @@ const ID: Section[] = [
     "Untuk BTC, ETH, SOL, dan BNB, HALVER menghitung peluang harga lebih tinggi 24 jam lagi dari sembilan bacaan: tren, momentum, posisi di rentang 30 hari, pembeli agresif, kekuatan relatif, dolar, Nasdaq, dan yield. Batang di sebelah tiap alasan menunjukkan ke mana dan seberapa kuat bacaan itu mendorong.",
     "Arah jangka pendek sangat sulit ditebak. Waktu diuji, arahnya benar sedikit di atas 50%, hampir seperti lempar koin. Hal yang sama berlaku untuk aturan tren di jangka 7 dan 30 hari. Karena itu peluang naik dan turunnya sering dekat 50%, dan angka akurasinya selalu ditulis apa adanya. Pakai arah sebagai konteks, bukan alasan masuk.",
     "Yang bisa diandalkan adalah besarnya gerakan: peluang tiap zona dan rentang 8 dari 10.",
-    "XAU/USD, S&P 500, USD/IDR, TOTAL2, dan TOTAL3 belum punya prediksi arah. Peluang naik dan turunnya diambil dari seberapa sering aset itu naik di masa lalu. Hal yang sama dipakai untuk jangka 3 dan 7 hari di semua aset.",
+    "XAU/USD, forex, S&P 500, TOTAL2, dan TOTAL3 belum punya prediksi arah. Peluang naik dan turunnya diambil dari seberapa sering aset itu naik di masa lalu. Hal yang sama dipakai untuk jangka 3 dan 7 hari di semua aset.",
   ] },
   { key: "jebakan", title: "Asli atau jebakan", blocks: [
     "Tembusan dihitung saat candle 4 jam ditutup di luar harga tertinggi atau terendah 3 hari. HALVER lalu memberi peluang apakah harga masih di luar level itu 24 jam kemudian, dari lima hal:",
@@ -90,8 +90,9 @@ const ID: Section[] = [
     "Contoh: kalau HALVER bilang 30%, seharusnya itu terjadi sekitar 3 dari 10 kali. Selisih rata-rata 1 poin berarti kenyataannya antara 29% dan 31%.",
   ] },
   { key: "data", title: "Aset dan sumber data", blocks: [
-    { table: [["BTC, ETH, SOL, BNB", "Binance, candle 4 jam, 24 jam sehari."], ["TOTAL2, TOTAL3", "Nilai sekarang dari CoinGecko. Riwayatnya disusun ulang dari 14 altcoin terbesar (TOTAL2 ditambah ETH), jadi grafiknya perkiraan dan bisa beda sedikit dari TradingView."], ["XAU/USD", "Harga spot dari Swissquote. Grafik dan volatilitasnya mengikuti kontrak emas COMEX dari Yahoo Finance, digeser ke level spot. Riwayat 2012 sampai 2022 memakai data spot asli."], ["S&P 500, USD/IDR", "Yahoo Finance, bisa telat sekitar 15 menit."]] },
-    "XAU/USD, S&P 500, dan USD/IDR dihitung dalam hari bursa. Akhir pekan tidak dihitung.",
+    { table: [["BTC, ETH, SOL, BNB", "Binance, candle 4 jam, 24 jam sehari."], ["TOTAL2, TOTAL3", "Nilai sekarang dari CoinGecko. Riwayatnya disusun ulang dari 14 altcoin terbesar (TOTAL2 ditambah ETH), jadi grafiknya perkiraan dan bisa beda sedikit dari TradingView."], ["XAU/USD", "Harga spot dari Swissquote. Grafik dan volatilitasnya mengikuti kontrak emas COMEX dari Yahoo Finance, digeser ke level spot. Riwayat 2012 sampai 2022 memakai data spot asli."], ["EUR/USD, GBP/USD, USD/JPY", "Yahoo Finance. Harganya bisa beda beberapa pip dari brokermu."], ["S&P 500, USD/IDR", "Yahoo Finance, bisa telat sekitar 15 menit."]] },
+    "XAU/USD, forex, dan S&P 500 dihitung dalam hari bursa. Akhir pekan tidak dihitung.",
+    "Untuk EUR/USD, GBP/USD, dan USD/JPY, jarak ditulis dalam pip dan ukuran dalam lot standar 100.000. Broker forex menutup posisi berdasarkan saldo seluruh akun, jadi HALVER tidak menampilkan harga likuidasi.",
     "Likuidasi dihitung untuk margin isolated dengan maintenance margin 0,5%. Angka di bursa atau brokermu bisa berbeda.",
   ] },
   { key: "ai", title: "HALVER AI (Pro)", blocks: [
@@ -164,7 +165,7 @@ const EN: Section[] = [
     "For BTC, ETH, SOL and BNB, HALVER estimates the chance that price is higher 24 hours from now, from nine readings: trend, momentum, place in the 30-day range, taker buys, relative strength, the dollar, Nasdaq and yields. The bar beside each reason shows which way it pushes and how hard.",
     "Short-term direction is very hard to call. In testing it was right only slightly more than 50% of the time, close to a coin flip. The same went for trend rules over 7 and 30 days. That is why the odds often sit near 50%, and the real accuracy is always printed. Use direction as context, not as a reason to enter.",
     "The size of the move is the dependable part: the chance of each zone and the 8-in-10 range.",
-    "XAU/USD, the S&P 500, USD/IDR, TOTAL2 and TOTAL3 have no direction forecast. Their odds come from how often they rose in the past. The 3-day and 7-day odds of every asset work the same way.",
+    "XAU/USD, currencies, the S&P 500, TOTAL2 and TOTAL3 have no direction forecast. Their odds come from how often they rose in the past. The 3-day and 7-day odds of every asset work the same way.",
   ] },
   { key: "jebakan", title: "Real or trap", blocks: [
     "A breakout counts when a 4-hour candle closes beyond the 3-day high or low. HALVER then gives the chance that price is still beyond that level 24 hours later, from five things:",
@@ -186,8 +187,9 @@ const EN: Section[] = [
     "For example: when HALVER says 30%, it should happen about 3 times out of 10. An average gap of 1 point means reality was between 29% and 31%.",
   ] },
   { key: "data", title: "Assets and data sources", blocks: [
-    { table: [["BTC, ETH, SOL, BNB", "Binance, 4-hour candles, around the clock."], ["TOTAL2, TOTAL3", "Current value from CoinGecko. The history is rebuilt from the 14 largest altcoins (plus ETH for TOTAL2), so the chart is an estimate and can differ slightly from TradingView."], ["XAU/USD", "Spot price from Swissquote. The chart and volatility follow the COMEX gold contract from Yahoo Finance, moved to the spot level. History from 2012 to 2022 uses real spot data."], ["S&P 500, USD/IDR", "Yahoo Finance, up to about 15 minutes late."]] },
-    "XAU/USD, the S&P 500 and USD/IDR are counted in trading days. Weekends do not count.",
+    { table: [["BTC, ETH, SOL, BNB", "Binance, 4-hour candles, around the clock."], ["TOTAL2, TOTAL3", "Current value from CoinGecko. The history is rebuilt from the 14 largest altcoins (plus ETH for TOTAL2), so the chart is an estimate and can differ slightly from TradingView."], ["XAU/USD", "Spot price from Swissquote. The chart and volatility follow the COMEX gold contract from Yahoo Finance, moved to the spot level. History from 2012 to 2022 uses real spot data."], ["EUR/USD, GBP/USD, USD/JPY", "Yahoo Finance. Prices can be a few pips away from your broker's."], ["S&P 500, USD/IDR", "Yahoo Finance, up to about 15 minutes late."]] },
+    "XAU/USD, currencies and the S&P 500 are counted in trading days. Weekends do not count.",
+    "For EUR/USD, GBP/USD and USD/JPY, distances are in pips and sizes in standard lots of 100,000. Forex brokers close positions on the balance of the whole account, so HALVER shows no liquidation price.",
     "Liquidation assumes isolated margin with a 0.5% maintenance margin. Your exchange or broker can use another figure.",
   ] },
   { key: "ai", title: "HALVER AI (Pro)", blocks: [

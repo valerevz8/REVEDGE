@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ASSETS, price as priceText, type Asset } from "../../../lib/assets";
+import { ASSETS, isPair, price as priceText, type Asset } from "../../../lib/assets";
 import type { AssetForecast } from "../../../lib/forecast/forecast";
 import type { AssetBreakout } from "../../../lib/risk/breakout";
 import { distanceFor, liquidationDistance, touchChance, type HorizonKey } from "../../../lib/risk/math";
@@ -22,7 +22,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
   const [lever, setLever] = useState(1);
   useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close(); }, []);
 
-  const name = nameOf(asset, id), basket = ASSETS[asset].kind === "basket", pct = (v: number) => (v > 0 && v < 0.005 ? "<1%" : `${num(v * 100, id, 0)}%`), far = (v: number) => `${num(v * 100, id, v < 0.1 ? 1 : 0)}%`;
+  const name = nameOf(asset, id), plain = ASSETS[asset].kind === "basket" || isPair(asset), pct = (v: number) => (v > 0 && v < 0.005 ? "<1%" : `${num(v * 100, id, 0)}%`), far = (v: number) => `${num(v * 100, id, v < 0.1 ? 1 : 0)}%`;
   const next = <T,>(set: (value: T) => void) => (value: T) => { set(value); setStep((s) => s + 1); };
   const ask = <T extends string | number>(title: string, options: Array<[T, string, string?]>, set: (value: T) => void) => (
     <div className="hv-ask-one"><h2>{title}</h2><div>{options.map(([value, label, more]) => <button key={value} type="button" onClick={() => next(set)(value)}><b>{label}</b>{more && <span>{more}</span>}</button>)}</div></div>
@@ -31,7 +31,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
   const steps = [
     () => ask<Plan>(id ? `Kamu lagi gimana sama ${name}?` : `Where are you with ${name}?`, [["look", id ? "Belum masuk, belum tahu arahnya" : "Not in yet, no direction"], ["long", id ? "Mau Long" : "Thinking of a Long"], ["short", id ? "Mau Short" : "Thinking of a Short"], ["hold", id ? "Sudah pegang posisi" : "Already in a position"]], setPlan),
     () => ask<HorizonKey>(id ? "Mau ditahan berapa lama?" : "How long will you hold?", horizons.map((key) => [key, spanOf(asset, key, id, true), spanOf(asset, key, id)]), setHorizon),
-    ...(basket ? [] : [() => ask<number>(id ? "Pakai leverage berapa?" : "How much leverage?", [[1, id ? "Tanpa leverage" : "None"], [5, "2x – 5x"], [10, "6x – 10x"], [20, "11x – 20x"], [50, id ? "Di atas 20x" : "Above 20x"]], setLever)]),
+    ...(plain ? [] : [() => ask<number>(id ? "Pakai leverage berapa?" : "How much leverage?", [[1, id ? "Tanpa leverage" : "None"], [5, "2x – 5x"], [10, "6x – 10x"], [20, "11x – 20x"], [50, id ? "Di atas 20x" : "Above 20x"]], setLever)]),
   ];
 
   const h = risk?.horizons[horizon], result = () => {

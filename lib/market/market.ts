@@ -68,10 +68,10 @@ async function yahoo(symbol: string): Promise<{ value: number | null; changePct:
 }
 
 const getMacro = () => memo("market-macro", 60_000, async () => {
-  const [spot, dxy, yields10y, nasdaq, contract, spx, usdidr] = await Promise.all([getSpotGold(), yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X")]);
+  const [spot, dxy, yields10y, nasdaq, contract, spx, usdidr, eurusd, gbpusd, usdjpy] = await Promise.all([getSpotGold(), yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X"), yahoo("EURUSD=X"), yahoo("GBPUSD=X"), yahoo("JPY=X")]);
   // The day's change is the contract's, the price is spot.
   const gold = { value: spot.price ?? (contract.value === null ? null : contract.value * spot.ratio), changePct: contract.changePct };
-  return { dxy, yields10y, nasdaq, gold, spx, usdidr };
+  return { dxy, yields10y, nasdaq, quotes: { GOLD: gold, EURUSD: eurusd, GBPUSD: gbpusd, USDJPY: usdjpy, SPX: spx, USDIDR: usdidr } };
 });
 
 const getSparklines = () => memo("market-sparklines", 5 * 60_000, () => Promise.all(COINS.map(({ symbol }) =>
@@ -84,13 +84,13 @@ export const getMarket = () => memo("market", 5_000, async () => {
     if (!ticker) throw new Error(`${symbol} price unavailable`);
     return { symbol, name, price: ticker.price, change: ticker.change, sparkline: [...sparklines[i].slice(0, -1), ticker.price], at: ticker.at };
   });
-  const { gold, spx, usdidr, ...crossAsset } = macro;
+  const { quotes, ...crossAsset } = macro, gold = quotes.GOLD;
   return {
     coins: coins.map(({ at, ...coin }) => coin),
     ...(totals ? { total2: totals.total2, total2Change: totals.total2Change, total3: totals.total3, total3Change: totals.total3Change, totalsAt: new Date(totals.at).toISOString() } : NO_TOTALS),
     goldChange: gold.value === null ? null : gold.changePct,
     crossAsset,
-    quotes: { GOLD: gold, SPX: spx, USDIDR: usdidr },
+    quotes,
     source: "Binance + CoinGecko + Yahoo Finance + Swissquote",
     // When the prices were actually observed, not when this response was built.
     dataAt: new Date(Math.min(...coins.map((coin) => coin.at))).toISOString(),

@@ -1,4 +1,4 @@
-import { ASSETS, type Asset } from "../assets";
+import { ASSETS, isPair, type Asset } from "../assets";
 import { loadBars } from "../forecast/data";
 import { BAR_MS } from "../forecast/model";
 import { binanceKlines } from "../halver/binance";
@@ -11,7 +11,12 @@ export type Candle = { t: number; end: number; h: number; l: number; c: number; 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const YAHOO = { GOLD: "GC=F", SPX: "^GSPC", USDIDR: "IDR=X" } as const;
+export const YAHOO = { GOLD: "GC=F", EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", SPX: "^GSPC", USDIDR: "IDR=X" } as const;
+/** Yahoo gives today's clock offset for every candle, so in the other half of the year a day opens at 23:00 the evening before. */
+const sessionDay = (t: number, offset: number) => isoDay(t + offset + 2 * HOUR);
+const weekday = (date: string) => { const d = new Date(`${date}T00:00:00Z`).getUTCDay(); return d > 0 && d < 6; };
+/** Currency quotes from Yahoo carry bad ticks; exchange prices do not. */
+export const noisy = (asset: Asset) => asset === "USDIDR" || isPair(asset);
 
 // Largest coins with Binance history back to 2020. Together they are most of TOTAL3 outside stablecoins;
 // everything else is assumed to move with them.
@@ -46,7 +51,7 @@ async function basketCandles({ units, fixed }: Weights, count: number): Promise<
   });
 }
 
-/** Yahoo's rupiah candles carry single bad ticks; a wick far beyond anything recent is cut and a lone jump that reverses is dropped. */
+/** Yahoo's currency candles carry single bad ticks; a wick far beyond anything recent is cut and a lone jump that reverses is dropped. */
 export function clean(bars: Candle[]) {
   const size = bars.map((b, i) => (i ? Math.abs(Math.log(b.c / bars[i - 1].c)) : 0));
   const typical = (i: number) => { const list = size.slice(Math.max(0, i - 60), i).sort((a, b) => a - b); return Math.max(0.0008, list[list.length >> 1] ?? 0.002); };
@@ -62,7 +67,7 @@ export function clean(bars: Candle[]) {
 /** Spot gold up to early 2022, then the COMEX contract from the point where Yahoo follows one that really trades. */
 async function goldCandles(long: boolean): Promise<Candle[]> {
   const { bars, offset, running } = await yahooChart(YAHOO.GOLD, long ? "5y" : "2y", "1d"), thin = bars.findLastIndex((b, i) => i < bars.length - 3 && b.v < 5000 && bars[i + 1].v < 5000);
-  const recent = bars.slice(thin + 2).map((b): Candle => ({ t: b.t, end: b.t + DAY, h: b.h, l: b.l, c: b.c, date: isoDay(b.t + offset) })).filter((b) => { const week = new Date(`${b.date}T00:00:00Z`).getUTCDay(); return week > 0 && week < 6 && b.date !== running; });
+  const recent = bars.slice(thin + 2).map((b): Candle => ({ t: b.t, end: b.t + DAY, h: b.h, l: b.l, c: b.c, date: sessionDay(b.t, offset) })).filter((b) => weekday(b.date) && b.date !== running);
   if (!long) return recent;
   const old = xauDays().filter((b) => b.t < recent[0].t), scale = recent[0].c / old[old.length - 1].c;
   // The two stretches are joined without a jump: only the size of moves matters here, not the price level.
@@ -72,14 +77,15 @@ async function goldCandles(long: boolean): Promise<Candle[]> {
 async function sessionCandles(asset: keyof typeof YAHOO, range: string): Promise<Candle[]> {
   const { bars, offset, running } = await yahooChart(YAHOO[asset], range, "1d");
   const days = new Map<string, Candle>();
-  for (const b of bars) { const date = isoDay(b.t + offset), week = new Date(b.t + offset).getUTCDay(); if (week > 0 && week < 6 && date !== running) days.set(date, { ...b, end: b.t + (asset === "SPX" ? 6.5 * HOUR : DAY), date }); }
+  for (const b of bars) { const date = sessionDay(b.t, offset); if (weekday(date) && date !== running) days.set(date, { ...b, end: b.t + (asset === "SPX" ? 6.5 * HOUR : DAY), date }); }
   const list = [...days.values()].sort((a, b) => a.t - b.t);
-  return asset === "USDIDR" ? clean(list) : list;
+  return noisy(asset) ? clean(list) : list;
 }
 
 export async function hourly(asset: keyof typeof YAHOO, range: string): Promise<Candle[]> {
   const { bars, offset } = await yahooChart(YAHOO[asset], range, "1h");
-  return bars.map((b) => ({ ...b, end: b.t + HOUR, date: isoDay(b.t + offset) }));
+  const list = bars.map((b) => ({ ...b, end: b.t + HOUR, date: isoDay(b.t + offset) }));
+  return noisy(asset) ? clean(list) : list;
 }
 
 /** The latest one-hour candles of a coin, closed ones only. */

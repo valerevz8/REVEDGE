@@ -143,6 +143,8 @@
 .hv-tape button[aria-pressed="true"]{background:var(--mid)}.hv-tape button[aria-pressed="true"] span{color:var(--text)}
 .hv-tape button[aria-pressed="true"]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--gold-soft)}
 .hv-around b{font-weight:600;color:var(--muted)}
+/* Twelve assets and three readings on one line on a landscape tablet. */
+@media(min-width:1100px) and (max-width:1300px){.hv .hv-tape :is(button,.hv-around p){min-width:70px;padding-inline:7px}.hv-around{margin-left:4px;padding-left:6px}.hv-tape b{font-size:14px}.hv-tape :is(span,em){font-size:12px}}
 
 
 /* sections */

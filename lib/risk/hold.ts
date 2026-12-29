@@ -3,7 +3,7 @@ import { binanceKlines } from "../halver/binance";
 import { getSpotGold } from "../market/gold";
 import { yahooChart } from "../market/yahoo";
 import { memo } from "../store";
-import { YAHOO, clean, type Candle } from "./series";
+import { YAHOO, clean, noisy, type Candle } from "./series";
 
 /** What happened to people who bought on any day in the past and simply held. */
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,7 +23,7 @@ async function daily(asset: Asset): Promise<Array<{ t: number; c: number; l: num
   }
   const symbol = YAHOO[asset as keyof typeof YAHOO], { bars } = await yahooChart(symbol, "25y", "1d").catch(() => yahooChart(symbol, "10y", "1d"));
   const list = bars.map((b): Candle => ({ ...b, end: b.t + DAY, date: "" }));
-  return asset === "USDIDR" ? clean(list) : list;
+  return noisy(asset) ? clean(list) : list;
 }
 
 const at = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];

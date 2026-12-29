@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ASSETS, price as priceText, type Asset } from "../../../lib/assets";
+import { ASSETS, isPair, price as priceText, type Asset } from "../../../lib/assets";
 import type { Hold, HoldStats } from "../../../lib/risk/hold";
 import { nameOf, num, signed } from "../../lib/copy";
 import { smooth } from "./Capsules";
@@ -86,7 +86,7 @@ export default function Invest({ asset, live, id }: { asset: Asset; live?: { pri
         <div className="hv-chance keep"><b className={s.up >= 0.5 ? "up" : "down"}>{pct(s.up)}</b><span>{id ? <>berakhir untung<br />ditahan {span(picked.months)}</> : <>ended in profit<br />held {span(picked.months)}</>}</span></div>
         <dl className="hv-rows">{rows.map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd className={tone}>{value}</dd></div>)}</dl>
         {picked.alike && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Kondisi mirip sekarang" : "Starts like today"}</h3></div><p className="hv-say">{id ? <>Saat harganya juga sekitar {num(-data.fall * 100, id, 0)}% di bawah puncak, <b>{pct(picked.alike.up)}</b> berakhir untung setelah {span(picked.months)}. Hasil tengahnya <b>{move(picked.alike.q50)}</b>.</> : <>When price was also about {num(-data.fall * 100, id, 0)}% below its peak, <b>{pct(picked.alike.up)}</b> ended in profit after {span(picked.months)}. The middle result was <b>{move(picked.alike.q50)}</b>.</>}</p></div>}
-        <p className="hv-fine">{id ? `${num(s.n, id, 0)} hari mulai sejak ${from}, tapi hanya ${picked.apart} periode ${span(picked.months)} yang benar-benar terpisah. Riwayat, bukan janji.` : `${num(s.n, id, 0)} starting days since ${from}, but only ${picked.apart} separate ${span(picked.months)} periods. History, not a promise.`}</p>
+        <p className="hv-fine">{id ? `${num(s.n, id, 0)} hari mulai sejak ${from}, tapi hanya ${picked.apart} periode ${span(picked.months)} yang benar-benar terpisah. Riwayat, bukan janji.${isPair(asset) ? " Swap dan bunga belum dihitung." : ""}` : `${num(s.n, id, 0)} starting days since ${from}, but only ${picked.apart} separate ${span(picked.months)} periods. History, not a promise.${isPair(asset) ? " Swap and interest are not counted." : ""}`}</p>
       </aside>
     </section>
   );

@@ -1,9 +1,10 @@
+import type { Pair } from "../../../lib/assets";
 export type CalendarEvent = { id: string; title: string; category: string; impact: "HIGH" | "MEDIUM"; note: string; wib: string; et: string; uk: string; utcMs: number; timed?: boolean; source: string };
 export type Market = {
   coins: Array<{ symbol: string; price: number; change: number }>;
   total2: number; total2Change: number | null; total3: number; total3Change: number | null; goldChange: number | null;
   crossAsset?: Record<"dxy" | "yields10y" | "nasdaq", { value: number | null; changePct: number }>;
-  quotes?: Record<"GOLD" | "SPX" | "USDIDR", { value: number | null; changePct: number }>;
+  quotes?: Record<"GOLD" | "SPX" | "USDIDR" | Pair, { value: number | null; changePct: number }>;
   dataAt?: string | null;
 };
 export type Engine = {
