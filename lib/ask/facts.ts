@@ -82,12 +82,21 @@ export function checkPosition(input: PositionInput, risk: AssetRisk | null, live
   const stop = num(input.stop) ?? far(input.stop_percent, long ? -1 : 1), target = num(input.target) ?? far(input.target_percent, long ? 1 : -1);
   const wrong = stop !== null && (long ? stop >= entry : stop <= entry);
   const liq = entry * (long ? 1 - liquidationDistance(leverage) : 1 + liquidationDistance(leverage));
+  // Ready-made reasons, so the assistant repeats measured facts instead of joining figures itself.
+  const span = key === "h24" ? (session ? "1 trading day" : "24 hours") : key === "h72" ? (session ? "3 trading days" : "3 days") : session ? "5 trading days" : "7 days";
+  const usual = Math.exp(h.range) - 1, wide = distanceFor(h, 0.2, long), away = stop !== null && !wrong ? Math.abs(stop / now - 1) : null, liqAway = Math.abs(liq / now - 1);
+  const reasons = [
+    `Within ${span}, ${asset} ends within ${pct(usual)} of the current price 8 times out of 10${away !== null && away < usual * 0.6 ? `, so a stop ${pct(away)} away sits inside its ordinary movement` : ""}.`,
+    `${asset} volatility is ${a.pace.toFixed(2)}x its one-year normal.`,
+    ...(away !== null && away < wide ? [`For a 20% chance of being hit, the stop would sit at ${usd(now * (long ? 1 - wide : 1 + wide))}, ${pct(wide)} away.`] : []),
+    ...(leverage > 1 ? [`${leverage}x leverage puts liquidation ${pct(liqAway)} away${away !== null && liqAway <= away ? ", before the stop" : ""}.`] : []),
+    ...(h.events.length ? [`Releases inside this window: ${h.events.map((e) => e.title).join(", ")}.`] : []),
+  ];
   return {
-    asset, side: long ? "long" : "short", horizon: key === "h24" ? (session ? "1 trading day" : "24 hours") : key === "h72" ? (session ? "3 trading days" : "3 days") : session ? "5 trading days" : "7 days", price_now: usd(now), entry: usd(entry),
+    asset, side: long ? "long" : "short", horizon: span, price_now: usd(now), entry: usd(entry),
     stop: stop === null ? "not given" : wrong ? "the stop is on the wrong side of the entry" : at(stop),
     target: target === null ? "not given" : at(target),
     liquidation: leverage > 1 ? { ...at(liq), note: "isolated margin, 0.5% maintenance margin; the exchange or broker can use another figure" } : "no leverage given",
-    stop_with_20_percent_chance: usd(now * (long ? 1 - distanceFor(h, 0.2, true) : 1 + distanceFor(h, 0.2, false))),
-    releases_inside_this_window: h.events.map((e) => e.title),
+    reasons,
   };
 }

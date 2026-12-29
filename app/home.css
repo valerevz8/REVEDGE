@@ -108,13 +108,14 @@
 .hv-chips{display:flex;flex-wrap:wrap;gap:6px}
 .hv-chips button{min-height:34px;padding:0 12px;border-radius:17px;background:var(--mid);font-weight:600;font-size:13px}
 .hv-chips button:hover{background:color-mix(in srgb,var(--text) 18%,transparent)}
+.hv-chips.row{flex-wrap:nowrap;margin:0 -14px;padding:0 14px;overflow-x:auto;scrollbar-width:none}.hv-chips.row::-webkit-scrollbar{display:none}.hv-chips.row button{flex:none}
 .hv-ask form{display:flex;gap:6px;padding:4px;border-radius:12px;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
 .hv-ask form:focus-within{box-shadow:0 0 0 2px var(--gold-soft)}
 .hv-ask input{flex:1;min-width:0;height:40px;padding:0 10px;border:0;background:none;color:var(--text);font:500 16px Inter,sans-serif;outline:none}
 .hv-ask input::placeholder{color:var(--muted);opacity:1;font-size:14.5px}
 .hv-ask form button{min-height:40px;padding:0 16px;border-radius:9px;background:var(--text);color:var(--bg);font-weight:700}.hv-ask form button:disabled{opacity:.45;cursor:default}
 .hv-ask .hv-fine{margin:0!important;font-size:12px}
-.hv-talk{position:relative;display:flex;flex-direction:column;gap:10px;min-height:0;padding-right:4px;overflow-y:auto;overscroll-behavior:contain}.hv-talk:empty{display:none}
+.hv-talk{position:relative;display:flex;flex-direction:column;gap:10px;min-height:0;padding-right:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--mid) transparent}.hv-talk:empty{display:none}
 .hv-talk>div{flex:none;max-width:92%;animation:hv-in .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes hv-in{from{opacity:0;transform:translateY(8px)}}
 .hv-talk .user{align-self:flex-end;padding:8px 13px;border-radius:14px 14px 4px 14px;background:var(--text);color:var(--bg);font-weight:500}

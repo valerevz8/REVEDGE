@@ -75,7 +75,7 @@ export default function Ask({ asset, data, context, id }: { asset: Asset; data: 
           {messages.map((m, i) => <div key={i} className={m.role}>{m.content.split("\n").filter(Boolean).map((line, n) => /^[-•*]\s/.test(line) ? <p key={n} className="li">{line.slice(2)}</p> : <p key={n}>{line.replace(/\*\*/g, "")}</p>)}</div>)}
           {busy && <div className="assistant thinking"><p>{id ? "Membaca data" : "Reading the data"}<i /><i /><i /></p></div>}
         </div>
-        <div className="hv-chips">{keys.map((key) => <button key={key} type="button" onClick={() => quick(key)} disabled={busy}>{QUICK[key][L]}</button>)}</div>
+        <div className={`hv-chips${messages.length ? " row" : ""}`}>{keys.map((key) => <button key={key} type="button" onClick={() => quick(key)} disabled={busy}>{QUICK[key][L]}</button>)}</div>
         <form onSubmit={send}>
           <label className="hv-sr" htmlFor="ask-box">{id ? "Pertanyaanmu" : "Your question"}</label>
           <input id="ask-box" ref={input} value={text} maxLength={400} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" placeholder={id ? "Long BTC 5x, stop 2%, aman?" : "Long BTC 5x, stop 2%, safe?"} />
