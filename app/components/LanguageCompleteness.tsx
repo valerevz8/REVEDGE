@@ -55,16 +55,28 @@ const ID: Record<string, string> = {
 
 const pairs = Object.entries(ID).sort((a, b) => b[0].length - a[0].length);
 
+// Whole phrases only. A plain substring swap turned "hold" into "hlalu" and "threshold" into "threshlalu".
+const patterns = new Map<string, RegExp>();
+function replaceWhole(text: string, from: string, to: string) {
+  if (!text.includes(from)) return text;
+  let pattern = patterns.get(from);
+  if (!pattern) {
+    pattern = new RegExp(`(?<![\\p{L}\\p{N}])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
+    patterns.set(from, pattern);
+  }
+  return text.replace(pattern, () => to);
+}
+
 function translateText(value: string, id: boolean) {
   if (!value.trim()) return value;
   if (!id) {
     let next = value;
     if (next.includes("Grafik")) next = next.replace(/Grafik/g, "Charts");
-    for (const [en, translated] of pairs) next = next.split(translated).join(en);
+    for (const [en, translated] of pairs) next = replaceWhole(next, translated, en);
     return next;
   }
   let next = value;
-  for (const [en, translated] of pairs) next = next.split(en).join(translated);
+  for (const [en, translated] of pairs) next = replaceWhole(next, en, translated);
   next = next.replace(/(\d+)h\s+old/g, "$1j lalu");
   next = next.replace(/(\d+)d\s+old/g, "$1h lalu");
   next = next.replace(/(\d+)m\s+old/g, "$1m lalu");
