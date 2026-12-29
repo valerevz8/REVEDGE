@@ -34,7 +34,7 @@
 .re-position .short-pos{background:rgba(205,113,113,.065) !important;border-color:transparent !important}
 .re-position .short-pos::before{background:#bd7777 !important}
 .re-position span{display:block !important;margin:0 !important;color:#858178 !important;font-size:9px !important;line-height:1.2 !important;text-transform:uppercase !important;letter-spacing:.11em !important;font-weight:700 !important}
-.re-position b{display:block !important;margin:0 !important;color:#e8e5de !important;font-size:11px !important;line-height:1.55 !important;font-weight:600 !important}
+.re-position b{display:block !important;margin:0 !important;color:var(--text) !important;font-size:11px !important;line-height:1.55 !important;font-weight:600 !important}
 .re-position > div:hover{background:rgba(255,255,255,.025) !important}.re-position .long-pos:hover{background:rgba(112,181,137,.09) !important}.re-position .short-pos:hover{background:rgba(205,113,113,.09) !important}
 
 /* Main High Impact position-aware block */
