@@ -3,12 +3,27 @@ import { getStore } from "@netlify/blobs";
 // Blobs hold the last good copy of slow or rate-limited data. A storage failure must never take a page down.
 const STORE = "revedge-intelligence";
 
+// The Blobs client retries a failing request five times with five-second pauses. Pages cannot wait for that.
+function within<T>(ms: number, label: string, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} took over ${ms}ms`)), ms); })]).finally(() => clearTimeout(timer));
+}
+
 export async function readBlob<T>(key: string): Promise<T | null> {
-  try { return (await getStore(STORE).get(key, { type: "json" })) as T | null; } catch { return null; }
+  try {
+    return (await within(1500, `read ${key}`, getStore(STORE).get(key, { type: "json" }))) as T | null;
+  } catch (error) {
+    console.error("HALVER store read failed", key, error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 export async function writeBlob(key: string, value: unknown) {
-  try { await getStore(STORE).setJSON(key, value); } catch (error) { console.error("HALVER store write failed", key, error); }
+  try {
+    await within(2500, `write ${key}`, getStore(STORE).setJSON(key, value));
+  } catch (error) {
+    console.error("HALVER store write failed", key, error instanceof Error ? error.message : error);
+  }
 }
 
 const memory = new Map<string, { at: number; value: Promise<unknown> }>();

@@ -1,4 +1,5 @@
 import { binanceKlines, usdtTickers } from "../halver/binance";
+import { timed } from "../debug";
 import { memo, readBlob, writeBlob } from "../store";
 
 const COINS = [{ symbol: "BTC", name: "Bitcoin" }, { symbol: "ETH", name: "Ethereum" }, { symbol: "SOL", name: "Solana" }];
@@ -71,7 +72,7 @@ const getSparklines = () => memo("market-sparklines", 5 * 60_000, () => Promise.
   binanceKlines({ symbol: `${symbol}USDT`, interval: "1h", limit: 24 }).then((rows) => rows.map((row) => Number(row[4]))).catch(() => [] as number[]))));
 
 export const getMarket = () => memo("market", 5_000, async () => {
-  const [tickers, sparklines, totals, macro] = await Promise.all([usdtTickers(), getSparklines(), getTotals(), getMacro()]);
+  const [tickers, sparklines, totals, macro] = await Promise.all([timed("tickers", usdtTickers()), timed("spark", getSparklines()), timed("totals", getTotals()), timed("macro", getMacro())]);
   const coins = COINS.map(({ symbol, name }, i) => {
     const ticker = tickers.get(symbol);
     if (!ticker) throw new Error(`${symbol} price unavailable`);

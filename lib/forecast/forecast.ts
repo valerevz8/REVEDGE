@@ -1,3 +1,4 @@
+import { timed } from "../debug";
 import { memo, readBlob, writeBlob } from "../store";
 import { loadBars, loadDaily } from "./data";
 import { BAR_MS, FEATURES, LEAN_EDGE, RANGE_TARGET, buildRows, calibrate, fit, lookahead, predict, quantile, walkForward, type Evaluation, type Feature, type Fitted } from "./model";
@@ -23,12 +24,13 @@ async function macro(range: string) {
 }
 
 async function train(): Promise<Stored | null> {
-  const [btc, eth, m] = await Promise.all([loadBars("BTCUSDT", TRAIN_BARS), loadBars("ETHUSDT", TRAIN_BARS), macro("10y")]);
+  const [btc, eth, m] = await timed("train-load", Promise.all([loadBars("BTCUSDT", TRAIN_BARS), loadBars("ETHUSDT", TRAIN_BARS), macro("10y")]));
   // Training without the macro inputs would silently give them zero weight for a week.
   if (!m.dxy.length || !m.ndx.length || !m.us10y.length) return null;
   const one = (bars: typeof btc, other: typeof btc) => {
-    const rows = buildRows({ bars, other, ...m });
+    const t0 = Date.now(); const rows = buildRows({ bars, other, ...m }); console.log("HALVER timing rows", Date.now() - t0);
     const evaluation = walkForward(rows, HORIZON);
+    console.log("HALVER timing eval", Date.now() - t0);
     if (!evaluation) return null;
     const known = lookahead(rows, HORIZON);
     return { model: fit(known.map((e) => e.r.x), known.map((e) => e.y), HORIZON), width: quantile(known.map((e) => e.size), RANGE_TARGET), ...evaluation };
