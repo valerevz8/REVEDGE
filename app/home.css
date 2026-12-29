@@ -33,13 +33,13 @@
 /* chart and side panel */
 .hv-nav{position:relative}
 .hv-menu{display:none}
-.hv-desk{display:grid;grid-template-columns:minmax(0,1fr) 336px;margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--desk);overflow:hidden}
+.hv-desk{display:grid;grid-template-columns:minmax(0,1fr) 336px;margin-top:14px;border-radius:26px;background:var(--desk);overflow:hidden}
 .hv{--desk:color-mix(in srgb,var(--panel) 55%,var(--bg))}
 .hv-hero-wait{grid-column:1/-1;min-height:640px;padding:24px}
 .hv-chart{min-width:0;display:flex;flex-direction:column}
-.hv-chart-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:14px 16px 6px}
+.hv-chart-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:18px 20px 6px}
 .hv-picks{display:flex;gap:8px;flex-wrap:wrap}
-.hv-side{display:flex;flex-direction:column;gap:18px;min-width:0;padding:16px;border-left:1px solid var(--line)}
+.hv-side{display:flex;flex-direction:column;gap:18px;min-width:0;padding:18px 20px 20px 4px}
 .hv-side>.hv-choice{display:flex}.hv-side>.hv-choice button{flex:1;padding:0;text-align:center;min-height:38px}
 .hv-side .hv-choice button.up{color:var(--green)}.hv-side .hv-choice button.down{color:var(--red-word)}
 .hv-side .hv-choice button.up[aria-pressed="true"]{background:var(--green);color:#0b0907}.hv-side .hv-choice button.down[aria-pressed="true"]{background:var(--red);color:#fff}
@@ -50,8 +50,8 @@
 .hv-fine+.hv-rows{margin-top:14px!important}
 .hv-panel .hv-rows>div{font-size:14px;padding:9px 0}
 .hv-legend{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 16px 12px!important;color:var(--muted);font-size:12.5px}.hv-legend span{display:flex;align-items:center;gap:7px}.hv-legend i{width:14px;height:3px;border-radius:2px;background:currentColor}.hv-legend .end{margin-left:auto}
-.hv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin-top:auto!important;border-top:1px solid var(--line)}
-.hv-stats>div{padding:11px 16px 12px;box-shadow:-1px 0 var(--line)}.hv-stats dt{color:var(--muted);font-size:12px}.hv-stats dd{font-family:Manrope,sans-serif;font-size:16px;font-weight:700;letter-spacing:-.025em}
+.hv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin-top:auto!important;padding:4px 4px 10px}
+.hv-stats>div{padding:9px 16px 10px}.hv-stats dt{color:var(--muted);font-size:12px}.hv-stats dd{font-family:Manrope,sans-serif;font-size:16px;font-weight:700;letter-spacing:-.025em}
 .hv-price b{display:block;font-family:Manrope,sans-serif;font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.05em}
 .hv-price span{display:block;margin-top:4px;color:var(--muted);font-size:13.5px}
 .hv-stage{position:relative;flex:1 0 452px;width:100%;min-height:452px;overflow:hidden}
@@ -65,11 +65,16 @@
 .hv-stage .dot{fill:var(--text)}.hv-stage .pulse{fill:var(--gold-soft);opacity:.5;transform-box:fill-box;transform-origin:center;animation:hv-ping 2.4s ease-out infinite}
 @keyframes hv-ping{from{transform:scale(1);opacity:.55}to{transform:scale(4.2);opacity:0}}
 .hv-stage .cursor{stroke:var(--text);opacity:.4}
-.hv-zones path{fill-opacity:var(--o);stroke:var(--desk);stroke-width:1.5;transition:fill-opacity .2s}.hv-zones .up path{fill:var(--green)}.hv-zones .down path{fill:var(--red)}.hv-zones .mid{fill:var(--gold-soft);fill-opacity:.12}
-.hv-zones text{fill:var(--text);font:700 14px Manrope,sans-serif;pointer-events:none}.hv-zones .on path{stroke:var(--text);stroke-width:1.5}
-/* On paper a thin red wash turns pink, so light mode fills the zones with deep maroon and green and prints the numbers in white. */
-:root[data-theme="light"] .hv-zones :is(.up,.down) path{opacity:1;fill-opacity:calc(.74 + var(--o)*.5)}:root[data-theme="light"] .hv-zones .down path{fill:#842a2a;stroke:#d9a898}:root[data-theme="light"] .hv-zones .up path{fill:#1f6242;stroke:#8fbda4}:root[data-theme="light"] .hv-zones :is(.up,.down) text{fill:#fff}
-:root[data-theme="light"] .hv-zones .on path{stroke:#fff}:root[data-theme="light"] .hv-line.target text{fill:#fff}
+.hv{--zone-up:var(--green);--zone-down:var(--red);--zone-mid:var(--gold-soft)}
+/* On paper a thin red wash turns pink, so light mode starts from a much deeper maroon and green. */
+:root[data-theme="light"] .hv{--zone-up:#155237;--zone-down:#6d1717;--zone-mid:#a98a5b}:root[data-theme="light"] .hv-line.target text{fill:#fff}
+.hv-future{fill:url(#hv-tone);animation:hv-show .5s ease-out both}@keyframes hv-show{from{opacity:0}}
+.hv-future .far{fill-opacity:.3}.hv-future .hill{fill-opacity:.7}.hv-future .ridge{fill:none;stroke:url(#hv-tone);stroke-width:2.6;stroke-linejoin:round}.hv-future.batang rect{fill-opacity:var(--o)}
+:root[data-theme="light"] .hv-future .far{fill:var(--text);fill-opacity:.13}:root[data-theme="light"] .hv-future.batang rect{fill-opacity:calc(.6 + var(--o)*.4)}.hv-future text{fill:var(--text);font:700 13px Manrope,sans-serif;pointer-events:none}
+.hv-past .under{fill:url(#hv-under)}.hv-stage .hv-past .line{stroke-width:2.4;stroke-linecap:round}
+.hv-probe path{stroke:var(--text);stroke-width:1.2;fill:none;opacity:.75}.hv-probe rect{fill:var(--text)}.hv-probe text{fill:var(--desk);font:700 12.5px Manrope,sans-serif}
+.hv-looks{display:flex;align-items:center;gap:14px;margin-top:14px;color:var(--muted);font-size:13px}
+.hv .hv-notes li{display:block;padding:7px 0;font-size:13.5px;line-height:1.5}
 .hv-steps text{font:700 13px Manrope,sans-serif}.hv-steps text.up{fill:var(--green)}.hv-steps text.down{fill:var(--red-word)}.hv-steps tspan{fill:var(--muted);font:500 11.5px Inter,sans-serif}
 .hv-line path{stroke-width:1.5;fill:none}.hv-line rect{stroke:none}.hv-line .hit{fill:transparent;cursor:ns-resize}
 .hv-line rect:not(.hit){cursor:ns-resize}.hv-line text{font:700 12px Manrope,sans-serif;pointer-events:none}.hv-line text+text{font-weight:600;opacity:.85}
@@ -142,7 +147,7 @@
 
 /* sections */
 .hv-work{padding-top:20px}
-.hv-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.hv-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .hv-tabs button{position:relative;padding:11px 16px 12px;border-radius:14px 14px 0 0;color:var(--muted)}
 .hv-tabs b{display:block;font-family:Manrope,sans-serif;font-size:16px;letter-spacing:-.03em}
 .hv-tabs span{display:block;margin-top:1px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -347,13 +352,13 @@
   .hv .brand img{width:116px}
   .hv .hv-desk{display:flex;flex-direction:column;width:100%!important;margin:12px 0 0;border-inline:0;border-radius:0}
   .hv-chart{display:contents}.hv-side{order:1}.hv-stats{order:2;margin:0!important}
-  .hv-side{border:0;border-top:1px solid var(--line);padding:16px 14px}
+  .hv-side{padding:16px 14px}
   .hv-chart-bar{padding:12px 14px 4px}.hv-price b{font-size:27px}.hv-picks{width:100%;justify-content:space-between}.hv-picks .hv-choice button{padding:0 11px}
   .hv-chance.top{display:flex;gap:9px}.hv-chance.top b{font-size:40px}.hv-chance.top span{width:74px;font-size:12px}
   .hv-side .hv-chance{display:none}.hv-verdict{margin:0!important}
   .hv-legend{padding:6px 14px 12px!important}.hv-legend .end{margin-left:0;width:100%}
   .hv-stats{grid-template-columns:1fr 1fr 1fr}.hv-stats>div{padding:10px 14px}.hv-stats dd{font-size:15px}
-  .hv-zones text{font-size:12.5px}
+  .hv-future text{font-size:11.5px}.hv-looks{gap:8px;padding-inline:14px}.hv-looks>span{display:none}
   .hv-stage{flex:none;height:330px;min-height:0}
   .hv-stage .axis{font-size:11px}
   .hv-hero-wait{min-height:760px}

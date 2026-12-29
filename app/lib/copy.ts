@@ -12,8 +12,8 @@ export const big = (value: number, id: boolean) => value >= 1e12 ? `$${num(value
 export const nameOf = (asset: Asset, id: boolean) => (asset === "GOLD" ? (id ? "Emas" : "Gold") : asset === "SPX" ? "S&P 500" : asset === "USDIDR" ? "USD/IDR" : asset);
 /** A holding time in words. Markets that close are counted in trading days. */
 export function spanOf(asset: Asset, key: HorizonKey, id: boolean, short = false) {
-  if (ASSETS[asset].kind !== "session") return id ? { h24: "24 jam", h72: "3 hari", d7: "7 hari" }[key] : { h24: short ? "24 h" : "24 hours", h72: "3 days", d7: "7 days" }[key];
-  const n = { h24: 1, h72: 3, d7: 5 }[key];
+  if (ASSETS[asset].kind !== "session") return id ? { h4: "4 jam", h24: "24 jam", h72: "3 hari", d7: "7 hari" }[key] : { h4: short ? "4 h" : "4 hours", h24: short ? "24 h" : "24 hours", h72: "3 days", d7: "7 days" }[key];
+  const n = { h4: 1, h24: 1, h72: 3, d7: 5 }[key];
   return id ? `${n} hari${short ? "" : " bursa"}` : `${n} ${short ? "" : "trading "}day${n > 1 ? "s" : ""}`;
 }
 const JAKARTA = { timeZone: "Asia/Jakarta" } as const;

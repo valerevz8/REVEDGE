@@ -1,6 +1,6 @@
 /** Stop-risk arithmetic shared by the page and the assistant, so both always give the same number. */
-export type HorizonKey = "h24" | "h72" | "d7";
-export const HORIZON_HOURS: Record<HorizonKey, number> = { h24: 24, h72: 72, d7: 168 };
+export type HorizonKey = "h4" | "h24" | "h72" | "d7";
+export const HORIZON_HOURS: Record<HorizonKey, number> = { h4: 4, h24: 24, h72: 72, d7: 168 };
 export const Z_STEP = 0.1;
 
 export type Horizon = {
@@ -26,6 +26,18 @@ export function cutsFor(sigma: number) {
   const out: number[] = [];
   for (const m of [0.36, 0.75, 1.5]) { const near = NICE.filter((v) => v > (out.at(-1) ?? 0)).sort((a, b) => Math.abs(Math.log(a / (m * sigma))) - Math.abs(Math.log(b / (m * sigma))))[0]; if (near) out.push(near); }
   return out;
+}
+
+/** Chance of ending below a log move, with the up and down halves weighed by the direction reading. */
+export function chanceBelow(h: Moves, up: number, move: number) {
+  const flat = endBelow(h, 0), at = endBelow(h, move);
+  return move < 0 ? (at / flat) * (1 - up) : 1 - up + ((at - flat) / (1 - flat)) * up;
+}
+/** The log move that a share of the outcomes stays below. */
+export function moveAt(h: Moves, up: number, share: number) {
+  let lo = -END_MAX * h.sigma, hi = END_MAX * h.sigma;
+  for (let i = 0; i < 30; i += 1) { const mid = (lo + hi) / 2; if (chanceBelow(h, up, mid) < share) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
 }
 
 /** Where price can end, from the highest zone to the lowest. `from` and `to` are moves (0.02 = +2%), null when open-ended. */

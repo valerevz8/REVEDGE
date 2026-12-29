@@ -59,7 +59,7 @@ const TOOL: Anthropic.Tool = {
     properties: {
       asset: { type: "string", enum: ASSET_KEYS }, side: { type: "string", enum: ["long", "short"] },
       entry: { type: "number", description: "Leave out to use the price now" }, stop: { type: "number", description: "Stop price" }, stop_percent: { type: "number", description: "Stop distance from entry in percent, when no price is given" }, target: { type: "number", description: "Target price" }, target_percent: { type: "number" },
-      leverage: { type: "number" }, horizon: { type: "string", enum: ["24h", "3d", "7d"] },
+      leverage: { type: "number" }, horizon: { type: "string", enum: ["4h", "24h", "3d", "7d"] },
     },
     required: ["asset", "side"],
   },

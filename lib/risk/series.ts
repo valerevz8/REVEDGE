@@ -71,6 +71,12 @@ export async function hourly(asset: keyof typeof YAHOO, range: string): Promise<
   return bars.map((b) => ({ ...b, end: b.t + HOUR, date: isoDay(b.t + offset) }));
 }
 
+/** The latest one-hour candles of a coin, closed ones only. */
+export async function recentHours(asset: Asset, count: number): Promise<Candle[]> {
+  const rows = await binanceKlines({ symbol: `${asset}USDT`, interval: "1h", limit: count + 1 }), now = Date.now();
+  return rows.map((r) => ({ t: Number(r[0]), end: Number(r[0]) + HOUR, h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), date: isoDay(Number(r[0])) })).filter((b) => b.c > 0 && b.end <= now);
+}
+
 /** Closed candles, oldest first. `long` is everything used for training, otherwise just enough for today's volatility. */
 export function candles(asset: Asset, long: boolean, weights?: Weights): Promise<Candle[]> {
   const kind = ASSETS[asset].kind;
