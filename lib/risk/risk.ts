@@ -16,7 +16,7 @@ import { basketWeights, recentHours, candles, hourly, type Candle, type Weights,
  */
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const Z = 61, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
-const keyFor = (asset: Asset) => `risk-model-v6-${asset}`;
+const keyFor = (asset: Asset) => `risk-model-v7-${asset}`;
 /** The four-hour horizon exists only for markets that trade day and night. */
 type PerHorizon<T> = { h4?: T } & Record<Exclude<HorizonKey, "h4">, T>;
 type Setup = { bars: number; weights: [number, number, number]; stops: number[] };

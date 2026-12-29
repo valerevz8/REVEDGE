@@ -58,9 +58,12 @@ async function yahoo(symbol: string): Promise<{ value: number | null; changePct:
   try {
     const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`, { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) });
     if (!response.ok) return { value: null, changePct: 0 };
-    const closes = ((await response.json())?.chart?.result?.[0]?.indicators?.quote?.[0]?.close ?? []).map(Number).filter((value: number) => Number.isFinite(value) && value > 0);
+    const result = (await response.json())?.chart?.result?.[0], quote = result?.indicators?.quote?.[0], valid = (list: unknown[] = []) => list.map(Number).filter((value) => Number.isFinite(value) && value > 0);
+    const closes = valid(quote?.close);
     if (closes.length < 2) return { value: null, changePct: 0 };
-    const [previous, value] = closes.slice(-2);
+    const value = closes[closes.length - 1];
+    // Currencies run on without a break, so yesterday ended where today opened; their daily "close" holds the opening price instead.
+    const previous = (result.meta?.instrumentType === "CURRENCY" ? valid(quote?.open).at(-1) : undefined) ?? closes[closes.length - 2];
     return { value, changePct: (value / previous - 1) * 100 };
   } catch {
     return { value: null, changePct: 0 };
