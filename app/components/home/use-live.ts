@@ -8,7 +8,7 @@ export function useLive<T>(url: string | null, everyMs: number): { data: T | nul
   const [state, setState] = useState<{ url: string | null; data: T | null; failed: boolean }>({ url: null, data: null, failed: false });
   useEffect(() => {
     if (!url) return;
-    let active = true;
+    let active = true, soon = 0;
     const load = async () => {
       try {
         const response = await sharedFetch(url);
@@ -17,11 +17,13 @@ export function useLive<T>(url: string | null, everyMs: number): { data: T | nul
         if (active) setState({ url, data, failed: false });
       } catch {
         if (active) setState((old) => (old.url === url ? { ...old, failed: true } : { url, data: null, failed: true }));
+        // Slow answers get a second chance soon, instead of after the whole interval.
+        if (active && everyMs > 30_000) { window.clearTimeout(soon); soon = window.setTimeout(load, 20_000); }
       }
     };
     void load();
     const timer = window.setInterval(load, everyMs);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => { active = false; window.clearInterval(timer); window.clearTimeout(soon); };
   }, [url, everyMs]);
   return state.url === url ? state : { data: null, failed: false };
 }

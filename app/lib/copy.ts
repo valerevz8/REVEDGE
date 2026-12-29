@@ -9,12 +9,15 @@ export const money = (value: number, id: boolean) => `$${value.toLocaleString(id
 export const signed = (value: number, id: boolean, digits = 1) => `${Math.abs(value) < 0.5 / 10 ** digits ? "" : value > 0 ? "+" : "−"}${num(Math.abs(value), id, digits)}%`;
 export const big = (value: number, id: boolean) => value >= 1e12 ? `$${num(value / 1e12, id, 2)}T` : `$${num(value / 1e9, id, 0)}B`;
 /** What readers call each asset. */
-export const nameOf = (asset: Asset, id: boolean) => (asset === "GOLD" ? (id ? "Emas" : "Gold") : asset === "SPX" ? "S&P 500" : asset === "USDIDR" ? "USD/IDR" : asset);
+export const nameOf = (asset: Asset, id: boolean) => (asset === "GOLD" ? "XAU/USD" : asset === "SPX" ? "S&P 500" : asset === "USDIDR" ? "USD/IDR" : asset);
 /** A holding time in words. Markets that close are counted in trading days. */
 export function spanOf(asset: Asset, key: HorizonKey, id: boolean, short = false) {
-  if (ASSETS[asset].kind !== "session") return id ? { h4: "4 jam", h24: "24 jam", h72: "3 hari", d7: "7 hari" }[key] : { h4: short ? "4 h" : "4 hours", h24: short ? "24 h" : "24 hours", h72: "3 days", d7: "7 days" }[key];
+  // Buttons use the names every charting app uses, in both languages.
+  if (short) return { h4: "4H", h24: "1D", h72: "3D", d7: "1W" }[key];
+  if (key === "h4") return id ? "4 jam" : "4 hours";
+  if (ASSETS[asset].kind !== "session") return id ? { h4: "4 jam", h24: "24 jam", h72: "3 hari", d7: "7 hari" }[key] : { h4: "4 hours", h24: "24 hours", h72: "3 days", d7: "7 days" }[key];
   const n = { h4: 1, h24: 1, h72: 3, d7: 5 }[key];
-  return id ? `${n} hari${short ? "" : " bursa"}` : `${n} ${short ? "" : "trading "}day${n > 1 ? "s" : ""}`;
+  return id ? `${n} hari bursa` : `${n} trading day${n > 1 ? "s" : ""}`;
 }
 const JAKARTA = { timeZone: "Asia/Jakarta" } as const;
 export const clock = (at: string | number) => `${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...JAKARTA })} WIB`;

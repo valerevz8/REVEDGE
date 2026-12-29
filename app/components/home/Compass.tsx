@@ -30,7 +30,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
   const horizons = (["h4", "h24", "h72", "d7"] as HorizonKey[]).filter((key) => key !== "h4" || risk?.horizons.h4);
   const steps = [
     () => ask<Plan>(id ? `Kamu lagi gimana sama ${name}?` : `Where are you with ${name}?`, [["look", id ? "Belum masuk, belum tahu arahnya" : "Not in yet, no direction"], ["long", id ? "Mau Long" : "Thinking of a Long"], ["short", id ? "Mau Short" : "Thinking of a Short"], ["hold", id ? "Sudah pegang posisi" : "Already in a position"]], setPlan),
-    () => ask<HorizonKey>(id ? "Mau ditahan berapa lama?" : "How long will you hold?", horizons.map((key) => [key, spanOf(asset, key, id)]), setHorizon),
+    () => ask<HorizonKey>(id ? "Mau ditahan berapa lama?" : "How long will you hold?", horizons.map((key) => [key, spanOf(asset, key, id, true), spanOf(asset, key, id)]), setHorizon),
     ...(basket ? [] : [() => ask<number>(id ? "Pakai leverage berapa?" : "How much leverage?", [[1, id ? "Tanpa leverage" : "None"], [5, "2x – 5x"], [10, "6x – 10x"], [20, "11x – 20x"], [50, id ? "Di atas 20x" : "Above 20x"]], setLever)]),
   ];
 

@@ -1,4 +1,5 @@
 import { binanceKlines, usdtTickers } from "../halver/binance";
+import { getSpotGold } from "./gold";
 import { memo, readBlob, writeBlob } from "../store";
 
 const COINS = [{ symbol: "BTC", name: "Bitcoin" }, { symbol: "ETH", name: "Ethereum" }, { symbol: "SOL", name: "Solana" }, { symbol: "BNB", name: "BNB" }];
@@ -67,7 +68,9 @@ async function yahoo(symbol: string): Promise<{ value: number | null; changePct:
 }
 
 const getMacro = () => memo("market-macro", 60_000, async () => {
-  const [dxy, yields10y, nasdaq, gold, spx, usdidr] = await Promise.all([yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X")]);
+  const [spot, dxy, yields10y, nasdaq, contract, spx, usdidr] = await Promise.all([getSpotGold(), yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X")]);
+  // The day's change is the contract's, the price is spot.
+  const gold = { value: spot.price ?? (contract.value === null ? null : contract.value * spot.ratio), changePct: contract.changePct };
   return { dxy, yields10y, nasdaq, gold, spx, usdidr };
 });
 
@@ -88,7 +91,7 @@ export const getMarket = () => memo("market", 5_000, async () => {
     goldChange: gold.value === null ? null : gold.changePct,
     crossAsset,
     quotes: { GOLD: gold, SPX: spx, USDIDR: usdidr },
-    source: "Binance + CoinGecko + Yahoo Finance",
+    source: "Binance + CoinGecko + Yahoo Finance + Swissquote",
     // When the prices were actually observed, not when this response was built.
     dataAt: new Date(Math.min(...coins.map((coin) => coin.at))).toISOString(),
     updatedAt: new Date().toISOString(),

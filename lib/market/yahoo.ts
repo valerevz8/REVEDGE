@@ -7,7 +7,7 @@ export async function yahooChart(symbol: string, range: string, interval: "1d" |
   const offset = Number(result.meta?.gmtoffset ?? 0) * 1000, regular = result.meta?.currentTradingPeriod?.regular;
   const bars = (result.timestamp as number[]).flatMap((t, i) => {
     const c = Number(quote.close?.[i]), h = Number(quote.high?.[i]), l = Number(quote.low?.[i]);
-    return c > 0 && h > 0 && l > 0 ? [{ t: t * 1000, h: Math.max(h, c), l: Math.min(l, c), c }] : [];
+    return c > 0 && h > 0 && l > 0 ? [{ t: t * 1000, h: Math.max(h, c), l: Math.min(l, c), c, v: Number(quote.volume?.[i]) || 0 }] : [];
   });
   const now = Date.now(), open = regular && now >= regular.start * 1000 && now < regular.end * 1000;
   return { bars, offset, running: open ? new Date(now + offset).toISOString().slice(0, 10) : null };

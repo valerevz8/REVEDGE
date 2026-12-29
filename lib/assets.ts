@@ -11,7 +11,7 @@ export const ASSETS = {
   BNB: { kind: "coin", name: "BNB" },
   TOTAL2: { kind: "basket", name: "TOTAL2" },
   TOTAL3: { kind: "basket", name: "TOTAL3" },
-  GOLD: { kind: "session", name: "Gold" },
+  GOLD: { kind: "session", name: "XAU/USD" },
   SPX: { kind: "session", name: "S&P 500" },
   USDIDR: { kind: "session", name: "USD/IDR" },
 } as const;
@@ -29,5 +29,5 @@ export function price(value: number, asset: Asset, id: boolean) {
   if (asset === "USDIDR") return `Rp${n(value, 0)}`;
   if (asset === "SPX") return n(value, 0);
   if (asset === "TOTAL2" || asset === "TOTAL3") return value >= 1e12 ? `$${n(value / 1e12, 3)}T` : `$${n(value / 1e9, 1)}B`;
-  return `$${n(value, value >= 1000 ? 0 : 2)}`;
+  return `$${n(value, value >= 1000 && asset !== "GOLD" ? 0 : 2)}`;
 }

@@ -4,6 +4,7 @@ import { BAR_MS } from "../forecast/model";
 import { binanceKlines } from "../halver/binance";
 import { getTotals } from "../market/market";
 import { yahooChart } from "../market/yahoo";
+import { xauDays } from "./xau-history";
 
 /** A closed candle: opened at t, closed at end. `date` is the local trading day of markets that close. */
 export type Candle = { t: number; end: number; h: number; l: number; c: number; date: string };
@@ -58,6 +59,16 @@ export function clean(bars: Candle[]) {
   });
 }
 
+/** Spot gold up to early 2022, then the COMEX contract from the point where Yahoo follows one that really trades. */
+async function goldCandles(long: boolean): Promise<Candle[]> {
+  const { bars, offset, running } = await yahooChart(YAHOO.GOLD, long ? "5y" : "2y", "1d"), thin = bars.findLastIndex((b, i) => i < bars.length - 3 && b.v < 5000 && bars[i + 1].v < 5000);
+  const recent = bars.slice(thin + 2).map((b): Candle => ({ t: b.t, end: b.t + DAY, h: b.h, l: b.l, c: b.c, date: isoDay(b.t + offset) })).filter((b) => { const week = new Date(`${b.date}T00:00:00Z`).getUTCDay(); return week > 0 && week < 6 && b.date !== running; });
+  if (!long) return recent;
+  const old = xauDays().filter((b) => b.t < recent[0].t), scale = recent[0].c / old[old.length - 1].c;
+  // The two stretches are joined without a jump: only the size of moves matters here, not the price level.
+  return [...old.map((b): Candle => ({ t: b.t, end: b.t + DAY, h: b.h * scale, l: b.l * scale, c: b.c * scale, date: isoDay(b.t) })), ...recent];
+}
+
 async function sessionCandles(asset: keyof typeof YAHOO, range: string): Promise<Candle[]> {
   const { bars, offset, running } = await yahooChart(YAHOO[asset], range, "1d");
   const days = new Map<string, Candle>();
@@ -80,6 +91,7 @@ export async function recentHours(asset: Asset, count: number): Promise<Candle[]
 /** Closed candles, oldest first. `long` is everything used for training, otherwise just enough for today's volatility. */
 export function candles(asset: Asset, long: boolean, weights?: Weights): Promise<Candle[]> {
   const kind = ASSETS[asset].kind;
+  if (asset === "GOLD") return goldCandles(long);
   if (kind === "session") return sessionCandles(asset as keyof typeof YAHOO, long ? "10y" : "2y");
   if (kind === "basket") return basketCandles(weights!, long ? 11000 : 3000);
   return loadBars(`${asset}USDT`, long ? 11000 : 3000).then((list) => list.map((b) => ({ t: b.t, end: b.t + BAR_MS, h: b.h, l: b.l, c: b.c, date: isoDay(b.t) })));

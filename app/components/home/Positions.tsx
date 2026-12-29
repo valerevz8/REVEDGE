@@ -67,7 +67,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const [purse, setPurse] = useState({ capital: "1000", risk: "1", unit: "$" as "$" | "Rp" });
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(PURSE) ?? "null"); if (saved?.capital && saved?.risk) setPurse({ capital: String(saved.capital), risk: String(saved.risk), unit: saved.unit === "Rp" ? "Rp" : "$" }); } catch { /* start from the example */ } }, []);
   const keep = (next: typeof purse) => { setPurse(next); try { localStorage.setItem(PURSE, JSON.stringify(next)); } catch { /* not remembered */ } };
-  const digits = asset === "USDIDR" || (now ?? 0) >= 1000 ? 0 : 2, write = (v: number) => (digits ? num(v, id, digits) : String(Math.round(v)));
+  const digits = asset === "USDIDR" || ((now ?? 0) >= 1000 && asset !== "GOLD") ? 0 : 2, write = (v: number) => (digits ? num(v, id, digits) : String(Math.round(v)));
   const fill = (to: "long" | "short", at: number) => { if (!h) return; const away = distanceFor(h, 0.2, to === "long"), sign = to === "long" ? 1 : -1; setText((t) => ({ ...t, entry: write(at), stop: write(at * (1 - sign * away)), target: write(at * (1 + sign * away * 2)) })); };
   // A new asset, or levels sent from the chart, replace the form; price ticks do not.
   const loaded = Boolean(h && now);

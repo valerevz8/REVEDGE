@@ -127,7 +127,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p>Binance, CoinGecko, Yahoo Finance</p></footer>
+      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p>Binance, CoinGecko, Yahoo Finance, Swissquote</p></footer>
       <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
       {saved.list.map((p) => <Watch key={p.key} position={p} market={market.data} id={id} onStatus={report} />)}
       {lost && <Compass asset={asset} risk={mine} forecast={data} breakout={broke} price={price?.price} id={id} onClose={() => setLost(false)} onOpen={(next, horizon) => { setView("trade"); setSide(next); setWish({ horizon }); }} />}

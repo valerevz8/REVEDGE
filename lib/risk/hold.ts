@@ -1,5 +1,6 @@
 import { ASSETS, isCoin, type Asset } from "../assets";
 import { binanceKlines } from "../halver/binance";
+import { getSpotGold } from "../market/gold";
 import { yahooChart } from "../market/yahoo";
 import { memo } from "../store";
 import { YAHOO, clean, type Candle } from "./series";
@@ -56,6 +57,8 @@ export const getHold = (asset: Asset) => memo(`hold-${asset}`, 60 * 60 * 1000, a
     const near = alike.length >= 60 ? stats(alike, [0]) : null;
     return [{ months, apart: Math.floor((n - 1) / ahead), once: stats(once, dips), monthly: stats(monthly, drops), alike: near && { n: near.n, up: near.up, q50: near.q50 } }];
   });
+  // Gold candles follow the COMEX contract; the prices shown are spot.
+  const scale = asset === "GOLD" ? (await getSpotGold()).ratio : 1;
   const back = Math.round(36 * month), every = isCoin(asset) ? 7 : 5;
-  return { asset, price: c[n - 1], since: days[0].t, fall: short(fall), history: days.slice(-back).filter((_, i, list) => (list.length - 1 - i) % every === 0).map((d) => [Number(d.c.toPrecision(6)), d.t]), spans };
+  return { asset, price: c[n - 1] * scale, since: days[0].t, fall: short(fall), history: days.slice(-back).filter((_, i, list) => (list.length - 1 - i) % every === 0).map((d) => [Number((d.c * scale).toPrecision(6)), d.t]), spans };
 });

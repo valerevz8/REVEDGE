@@ -5,6 +5,7 @@ import { ASSETS, type Asset, type Kind } from "../assets";
 import { BAR_MS } from "../forecast/model";
 import { memo, readBlob, writeBlob } from "../store";
 import { END_MAX, END_STEP, Z_STEP, cutsFor, endBelow, type Horizon, type HorizonKey } from "./math";
+import { getSpotGold } from "../market/gold";
 import { basketWeights, recentHours, candles, hourly, type Candle, type Weights, type YAHOO } from "./series";
 
 /**
@@ -15,11 +16,11 @@ import { basketWeights, recentHours, candles, hourly, type Candle, type Weights,
  */
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const Z = 61, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
-const keyFor = (asset: Asset) => `risk-model-v4-${asset}`;
+const keyFor = (asset: Asset) => `risk-model-v5-${asset}`;
 /** The four-hour horizon exists only for markets that never close. */
 type PerHorizon<T> = { h4?: T } & Record<Exclude<HorizonKey, "h4">, T>;
 type Setup = { bars: number; weights: [number, number, number]; stops: number[] };
-type Plan = { year: number; month: number; perDay: number; refit: number; setup: PerHorizon<Setup> };
+type Plan = { year: number; month: number; perDay: number; refit: number; /** How slowly the recent reading forgets. */ fade?: number; setup: PerHorizon<Setup> };
 // Volatility = recent, 30-day and one-year readings. The longer the horizon, the more it returns to normal.
 const AROUND: Plan = { year: 2190, month: 180, perDay: 6, refit: 180, setup: {
   h4: { bars: 1, weights: [0.6, 0.2, 0.2], stops: [0.004, 0.006, 0.01, 0.015, 0.025] },
@@ -33,6 +34,10 @@ const SESSION: Plan = { year: 252, month: 21, perDay: 1, refit: 60, setup: {
   h72: { bars: 3, weights: [0.4, 0.2, 0.4], stops: [] },
   d7: { bars: 5, weights: [0.3, 0.3, 0.4], stops: [] },
 } };
+/** Gold trades almost around the clock, so its four hours come from two years of one-hour candles. */
+const HOURLY = { year: 1500, month: 480, perDay: 23, refit: 250, fade: 0.985, setup: { h4: { bars: 4, weights: [0.4, 0.4, 0.2], stops: [] } } } as unknown as Plan;
+const byHour = (asset: Asset) => asset === "GOLD";
+const goldHours = (range: string) => hourly("GOLD", range).then((bars) => bars.filter((b) => b.end <= Date.now()));
 const planOf = (kind: Kind) => (kind === "session" ? SESSION : AROUND);
 const keysOf = (plan: Plan): HorizonKey[] => (plan.setup.h4 ? ["h4", "h24", "h72", "d7"] : ["h24", "h72", "d7"]);
 
@@ -77,13 +82,13 @@ type Stored = { trainedAt: number; weights?: Weights; stretch: Record<ImpactType
 
 type Vol = readonly [number, number, number];
 /** Volatility per candle at the close of every candle; empty until a year of history exists. */
-function volatility(bars: Candle[], { year, month }: Plan) {
+function volatility(bars: Candle[], { year, month, fade = 0.94 }: Plan) {
   const squares = bars.map((b, i) => (i ? Math.log(b.c / bars[i - 1].c) ** 2 : 0));
   const sums = [0];
   for (const s of squares) sums.push(sums[sums.length - 1] + s);
   let recent = 0;
   return bars.map((_, i): Vol | null => {
-    recent = 0.94 * recent + 0.06 * squares[i];
+    recent = fade * recent + (1 - fade) * squares[i];
     if (i < year) return null;
     return [recent, (sums[i + 1] - sums[i + 1 - month]) / month, (sums[i + 1] - sums[i + 1 - year]) / year];
   });
@@ -115,7 +120,7 @@ function outcomes(bars: Candle[], vols: Array<Vol | null>, plan: Plan, key: Hori
     let hi = 0, lo = 0;
     for (let k = 1; k <= setup.bars; k += 1) { hi = Math.max(hi, Math.log(bars[i + k].h / bars[i].c)); lo = Math.max(lo, -Math.log(bars[i + k].l / bars[i].c)); }
     const s = sigmaOf(vols[i]!, setup);
-    rows.push({ t: bars[i].end, slot: slotOf(bars[i].end), z: Math.log(bars[i].c / bars[i - 1].c) / s, s, up: hi, down: lo, end: Math.log(bars[i + setup.bars].c / bars[i].c) });
+    rows.push({ t: bars[i].end, slot: slotOf(bars[i].end), z: Math.log(bars[i].c / bars[i - setup.bars].c) / s, s, up: hi, down: lo, end: Math.log(bars[i + setup.bars].c / bars[i].c) });
   }
   return rows;
 }
@@ -158,7 +163,7 @@ function trainHorizon(rows: Row[], plan: Plan, key: HorizonKey): Trained {
       from: rows[start].t, to: rows[rows.length - 1].t, days: Math.floor((rows.length - start) / plan.perDay), buckets, stops: [stops[0], stops[stops.length - 1]],
       error: Number((buckets.reduce((s, b) => s + Math.abs(b.said - b.was) * b.n, 0) / total).toFixed(4)),
       rose: Number((rows.filter((r) => r.end > 0).length / rows.length).toFixed(4)), since: rows[0].t, covered: Number((inside / (rows.length - start)).toFixed(4)),
-      zones: Number((spots.reduce((s, b) => s + Math.abs(b.said - b.was), 0) / spotted).toFixed(4)), ...(short ? { turn: { hit: Number((right / (rows.length - start)).toFixed(4)), n: rows.length - start } } : {}),
+      zones: Number((spots.reduce((s, b) => s + Math.abs(b.said - b.was), 0) / spotted).toFixed(4)), ...(short ? { turn: { hit: Number((right / (rows.length - start)).toFixed(4)), n: Math.floor((rows.length - start) / ahead) } } : {}),
     },
   };
 }
@@ -184,9 +189,10 @@ async function train(asset: Asset): Promise<Stored> {
   const bars = await candles(asset, true, weights);
   if (bars.length < plan.year * 3) throw new Error(`not enough ${asset} candles`);
   const vols = volatility(bars, plan), rows = Object.fromEntries(keysOf(plan).map((key) => [key, outcomes(bars, vols, plan, key)])) as Record<HorizonKey, Row[]>;
+  const short = byHour(asset) ? await goldHours("2y") : null, extra = short ? { h4: trainHorizon(outcomes(short, volatility(short, HOURLY), HOURLY, "h4"), HOURLY, "h4") } : {};
   return {
     trainedAt: Date.now(), ...(weights ? { weights } : {}), stretch: releaseStretch(bars, rows.h24, kind),
-    horizons: Object.fromEntries(keysOf(plan).map((key) => [key, trainHorizon(rows[key], plan, key)])) as Stored["horizons"],
+    horizons: { ...Object.fromEntries(keysOf(plan).map((key) => [key, trainHorizon(rows[key], plan, key)])), ...extra } as Stored["horizons"],
   };
 }
 
@@ -218,7 +224,7 @@ export type RiskHorizon = Horizon & {
 export type Point = [number, number, number, number];
 export type AssetRisk = {
   asset: Asset; price: number; /** Volatility now against its one-year normal. */ pace: number;
-  at: string; trainedAt: string; closedAt: string; /** Candles per day in `history`. */ perDay: number; history: Point[]; /** The last 48 one-hour candles, coins only. */ hours?: Point[];
+  at: string; trainedAt: string; closedAt: string; /** Candles per day in `history`. */ perDay: number; history: Point[]; /** The last 48 one-hour candles, coins and gold. */ hours?: Point[];
   horizons: PerHorizon<RiskHorizon>;
 };
 
@@ -240,33 +246,38 @@ async function history(asset: Asset, bars: Candle[]): Promise<{ perDay: number; 
 
 export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, async (): Promise<AssetRisk> => {
   const model = await getModel(asset), { kind } = ASSETS[asset], plan = planOf(kind), session = kind === "session";
-  const bars = await candles(asset, false, model.weights), [past, fine] = await Promise.all([history(asset, bars), kind === "coin" ? recentHours(asset, 48).catch(() => []) : []]);
+  const half = byHour(asset) ? await goldHours("6mo").catch(() => []) : [], scale = asset === "GOLD" ? (await getSpotGold()).ratio : 1;
+  const bars = await candles(asset, false, model.weights), [past, loaded] = await Promise.all([history(asset, bars), kind === "coin" ? recentHours(asset, 48).catch(() => []) : []]);
+  const fine = byHour(asset) ? half.slice(-48) : loaded;
   const now = Date.now(), last = bars[bars.length - 1], vols = volatility(bars, plan), vol = vols[vols.length - 1];
   // Four days covers a long weekend; for coins one missed candle is already too old.
   if (!vol || now - last.end > (session ? 5 * DAY : BAR_MS + 10 * 60 * 1000)) throw new Error(`latest ${asset} candles are missing`);
   const releases = EVENTS.flatMap((e) => { const type = releaseType(e.title), utcMs = etToUtcMs(e.date, e.timeET); return type && utcMs && utcMs > now ? [{ type, title: e.title, utcMs }] : []; });
   const start = session ? now : last.end;
-  const horizons = Object.fromEntries(keysOf(plan).map((key) => {
-    const { touch, report, ends, q80, clock, turns } = model.horizons[key]!, setup = plan.setup[key]!, days = setup.bars / plan.perDay;
-    if (clock && turns) {
-      // Counted from this moment, not from the last candle, and across the two slots it runs through.
-      const until = now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR), base = sigmaOf(vol, setup);
-      const lively = Math.sqrt(left * clock[slotOf(now)] ** 2 + (1 - left) * clock[slotOf(until)] ** 2), calm = base * lively;
-      const events = releases.filter((e) => e.utcMs < until).map((e): RiskEvent => ({ ...e, at: (e.utcMs - now) / (4 * HOUR) }));
-      const sigma = events.reduce((s, e) => s * (1 + (RUSH[e.type] - 1) * Math.sqrt(1 - e.at)), calm);
-      const close = fine.at(-1)?.c, before = fine.at(-5)?.c, z = close && before ? Math.log(close / before) / base : null;
-      // The reading is used only where its own test beat a coin flip by more than luck allows.
-      const tested = Boolean(report.turn && report.turn.hit > 0.5 + 1 / Math.sqrt(report.turn.n));
-      const turn = z === null ? undefined : { up: tested ? turnUp(turns, z) : report.rose, last: (close! / before! - 1) * 100, back: turns.share[turnOf(z)], n: turns.n[turnOf(z)], tested };
-      return [key, { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, clock: lively, ...(turn ? { turn } : {}) }];
-    }
+  /** The next four hours, counted from this moment and across the two slots they run through. */
+  const four = (base: number): RiskHorizon => {
+    const { touch, report, ends, q80, clock, turns } = model.horizons.h4!, until = session ? addTrading(now, 1 / 6) : now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR);
+    const lively = Math.sqrt(left * clock![slotOf(now)] ** 2 + (1 - left) * clock![slotOf(until)] ** 2), calm = base * lively;
+    const events = releases.filter((e) => e.utcMs < until).map((e): RiskEvent => ({ ...e, at: Math.min(1, (e.utcMs - now) / (until - now)) }));
+    const sigma = events.reduce((s, e) => s * (1 + (RUSH[e.type] - 1) * Math.sqrt(1 - e.at)), calm);
+    const close = fine.at(-1)?.c, before = fine.at(-5)?.c, z = close && before ? Math.log(close / before) / base : null;
+    // The reading is used only where its own test beat a coin flip by more than luck allows.
+    const tested = Boolean(report.turn && report.turn.hit > 0.5 + 1 / Math.sqrt(report.turn.n));
+    const turn = z === null ? undefined : { up: tested ? turnUp(turns!, z) : report.rose, last: (close! / before! - 1) * 100, back: turns!.share[turnOf(z)], n: turns!.n[turnOf(z)], tested };
+    return { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, clock: lively, ...(turn ? { turn } : {}) };
+  };
+  const hourVol = half.length > HOURLY.year ? volatility(half, HOURLY).at(-1) : null;
+  const short = !model.horizons.h4 ? null : byHour(asset) ? (hourVol ? four(sigmaOf(hourVol, HOURLY.setup.h4!)) : null) : four(sigmaOf(vol, plan.setup.h4!));
+  const horizons = Object.fromEntries([...(short ? [["h4", short]] : []), ...keysOf(plan).filter((key) => key !== "h4").map((key) => {
+    const { touch, report, ends, q80 } = model.horizons[key]!, setup = plan.setup[key]!, days = setup.bars / plan.perDay;
     const calm = sigmaOf(vol, setup), until = session ? addTrading(start, days) : start + days * DAY;
     const events = releases.filter((e) => e.utcMs < Math.max(until, now + (session ? 0 : days * DAY))).map((e): RiskEvent => ({ ...e, at: Math.max(0, Math.min(1, (session ? tradingMs(start, e.utcMs) : e.utcMs - start) / (days * DAY))) }));
     // A release widens its own day; over several days that extra is spread out.
     const extra = events.reduce((s, e) => s + (model.stretch[e.type] ** 2 - 1) / days, 0), sigma = calm * Math.sqrt(1 + extra);
     return [key, { sigma, calm, touch, ends, events, report, until, range: q80 * sigma }];
-  })) as PerHorizon<RiskHorizon>;
-  return { asset, price: digits(last.c), pace: Math.sqrt(vol[0] / vol[2]), at: new Date(now).toISOString(), trainedAt: new Date(model.trainedAt).toISOString(), closedAt: new Date(last.end).toISOString(), ...past, ...(fine.length ? { hours: fine.map((b): Point => [digits(b.c), digits(b.h), digits(b.l), b.t]) } : {}), horizons };
+  })]) as PerHorizon<RiskHorizon>;
+  const sized = (list: Point[]) => (scale === 1 ? list : list.map(([c, h, l, t]): Point => [digits(c * scale), digits(h * scale), digits(l * scale), t]));
+  return { asset, price: digits((fine.at(-1)?.c ?? last.c) * scale), pace: Math.sqrt(vol[0] / vol[2]), at: new Date(now).toISOString(), trainedAt: new Date(model.trainedAt).toISOString(), closedAt: new Date(last.end).toISOString(), perDay: past.perDay, history: sized(past.history), ...(fine.length ? { hours: sized(fine.map((b): Point => [digits(b.c), digits(b.h), digits(b.l), b.t])) } : {}), horizons };
 });
 
 /** One finished day: the range HALVER's method gave at its start, and where price ended. */
@@ -287,5 +298,6 @@ export const getBrief = (asset: Asset) => memo(`brief-${asset}`, 5 * 60 * 1000, 
     const extra = events.reduce((s, type) => s + model.stretch[type] ** 2 - 1, 0), reach = model.horizons.h24.q80 * sigmaOf(v, setup) * Math.sqrt(1 + extra), move = Math.log(end.c / bars[i].c);
     days.push({ t: kind === "session" ? end.t : bars[i].end, low: digits(bars[i].c * Math.exp(-reach)), high: digits(bars[i].c * Math.exp(reach)), close: digits(end.c), move: Math.exp(move) - 1, inside: Math.abs(move) <= reach, events });
   }
-  return { asset, price: digits(bars[bars.length - 1].c), pace: Math.sqrt(vol[0] / vol[2]), ...(model.horizons.h4?.clock ? { clock: model.horizons.h4.clock } : {}), days: days.reverse() };
+  const scale = asset === "GOLD" ? (await getSpotGold()).ratio : 1;
+  return { asset, price: digits(bars[bars.length - 1].c * scale), pace: Math.sqrt(vol[0] / vol[2]), ...(model.horizons.h4?.clock ? { clock: model.horizons.h4.clock } : {}), days: days.reverse() };
 });
