@@ -11,7 +11,6 @@ import { getRisk, type AssetRisk } from "../risk/risk";
 const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: v > 1000 ? 0 : 2 })}`;
 const wib = (ms: number) => new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Jakarta", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB";
-const ok = <T,>(work: Promise<T>) => work.catch(() => null);
 
 const WORDS: Array<[Asset, RegExp]> = [["ETH", /\b(eth|ethereum)\b/i], ["SOL", /\b(sol|solana)\b/i], ["BNB", /\bbnb\b/i], ["TOTAL2", /\btotal ?2\b/i], ["TOTAL3", /\b(total ?3|alts?|altcoins?)\b/i], ["GOLD", /\b(gold|emas|xau(usd)?)\b/i], ["SPX", /\b(spx|sp500|s&p(\s?500)?|us500)\b/i], ["USDIDR", /\b(idr|rupiah|usd\/?idr)\b/i], ["BTC", /\b(btc|bitcoin)\b/i]];
 /** The assets a question is about, at most four, so that the data sent along stays short. */
@@ -19,11 +18,29 @@ export function assetsIn(question: string, screen: string): Asset[] {
   const named = WORDS.filter(([, word]) => word.test(question)).map(([asset]) => asset), shown = screen.split(/[ ,]/)[0];
   return [...new Set<Asset>([...named, ...(isAsset(shown) ? [shown] : []), "BTC"])].slice(0, 4);
 }
-/** A model that still has to be trained can take a while; the answer goes ahead without it. */
-const soon = <T,>(work: Promise<T>) => Promise.race([ok(work), new Promise<null>((done) => setTimeout(() => done(null), 12_000))]);
+/**
+ * The page's own answers are already waiting in the CDN, so they are read from there first; computing them
+ * again would use up most of the time Netlify gives one request. Whatever is not ready in time is left out.
+ */
+const FACTS_MS = 3500;
+async function ready<T>(origin: string | null, path: string, direct: () => Promise<T>): Promise<T | null> {
+  const near = async () => {
+    if (!origin) return direct();
+    const response = await fetch(origin + path, { signal: AbortSignal.timeout(FACTS_MS) });
+    if (!response.ok) throw new Error(`${path} ${response.status}`);
+    return (await response.json()) as T;
+  };
+  return Promise.race([near().catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), FACTS_MS))]);
+}
+/** This site's own address, never one taken from an unknown host header. */
+export const ownOrigin = (host: string | null) => (host && (/^([a-z0-9-]+--)?halver\.netlify\.app$/.test(host) || (process.env.URL && host === new URL(process.env.URL).host)) ? `https://${host}` : null);
+export const riskOf = (origin: string | null, asset: Asset) => ready<AssetRisk>(origin, `/api/halver/risk?asset=${asset}`, () => getRisk(asset));
 
-export async function gatherFacts(assets: Asset[]) {
-  const [forecast, risks, breakouts, market, news] = await Promise.all([soon(getForecast()), Promise.all(assets.map((asset) => soon(getRisk(asset)))), soon(getBreakouts()), ok(getMarket()), ok(getEvents())]);
+export async function gatherFacts(assets: Asset[], origin: string | null) {
+  const [forecast, risks, breakouts, market, news] = await Promise.all([
+    ready(origin, "/api/halver/forecast", getForecast), Promise.all(assets.map((asset) => riskOf(origin, asset))),
+    ready(origin, "/api/halver/breakout", getBreakouts), ready(origin, "/api/market", getMarket), ready(origin, "/api/intelligence", getEvents),
+  ]);
   const now = Date.now();
   const events = EVENTS.flatMap((e) => { const type = releaseType(e.title), ms = etToUtcMs(e.date, e.timeET); return type && ms && ms > now ? [{ type, title: e.title, ms }] : []; }).sort((a, b) => a.ms - b.ms).slice(0, 5);
   return { now, assets, forecast, risks: risks.filter((r): r is AssetRisk => r !== null), breakouts, market, news, events };
@@ -50,7 +67,7 @@ export function describeFacts(f: Facts): string {
   return out.join("\n");
 }
 
-export type PositionInput = { asset?: string; side?: string; entry?: number; stop?: number; target?: number; leverage?: number; horizon?: string };
+export type PositionInput = { asset?: string; side?: string; entry?: number; stop?: number; stop_percent?: number; target?: number; target_percent?: number; leverage?: number; horizon?: string };
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
 /** The position checker, in numbers. Used as the assistant's tool so that it never does this arithmetic itself. */
@@ -61,7 +78,8 @@ export function checkPosition(input: PositionInput, risk: AssetRisk | null, live
   const key: HorizonKey = input.horizon === "3d" ? "h72" : input.horizon === "7d" ? "d7" : "h24";
   const h = a.horizons[key], entry = num(input.entry) ?? live ?? a.price, now = live ?? a.price;
   const at = (level: number) => { const away = level / now - 1; return { level: usd(level), away: pct(away, 2), chance_of_touching: pct(touchChance(h, Math.abs(away), away < 0), 0) }; };
-  const leverage = Math.min(200, num(input.leverage) ?? 1), stop = num(input.stop), target = num(input.target);
+  const leverage = Math.min(200, num(input.leverage) ?? 1), far = (v: unknown, sign: number) => { const p = num(v); return p === null ? null : entry * (1 + (sign * p) / 100); };
+  const stop = num(input.stop) ?? far(input.stop_percent, long ? -1 : 1), target = num(input.target) ?? far(input.target_percent, long ? 1 : -1);
   const wrong = stop !== null && (long ? stop >= entry : stop <= entry);
   const liq = entry * (long ? 1 - liquidationDistance(leverage) : 1 + liquidationDistance(leverage));
   return {
