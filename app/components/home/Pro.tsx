@@ -29,12 +29,12 @@ export default function Pro({ id }: { id: boolean }) {
     ["Penjaga posisi", "Simpan posisimu. HALVER menghitung ulang risikonya terus dan memberi tahu saat ada yang berubah, bukan setiap kali harga bergerak."],
     ["Alarm jebakan", "Dapat kabar begitu ada tembusan, lengkap dengan peluang bertahannya dan alasannya."],
     ["Watchlist pribadi", "Cek risiko dan jebakan untuk koin pilihanmu, di luar sembilan aset yang sudah ada."],
-    ["Tanya tanpa batas harian", "Ngobrol dengan HALVER soal rencanamu sepuasnya, dan ia ingat posisi yang kamu simpan."],
+    ["HALVER AI", "Tanya rencanamu pakai bahasa sehari-hari. Jawabannya selalu pakai angka yang sedang berjalan, lengkap dengan alasannya."],
   ] : [
     ["Position guard", "Save your position. HALVER keeps recalculating its risk and speaks up when something changes, not every time price moves."],
     ["Trap alarm", "Hear about a breakout the moment it happens, with its chance of holding and the reasons."],
     ["Personal watchlist", "Risk and trap checks for the coins you choose, beyond the nine already here."],
-    ["Ask without a daily limit", "Talk your plan through with HALVER as long as you like. It remembers the positions you saved."],
+    ["HALVER AI", "Ask about your plan in plain words. Every answer uses live numbers and gives its reasons."],
   ];
   return (
     <section className={`hv-pro${seen ? " seen" : ""}`} id="pro" ref={box}>

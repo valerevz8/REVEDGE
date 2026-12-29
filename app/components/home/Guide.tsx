@@ -9,20 +9,31 @@ type Block = string | { steps: string[] } | { points: string[] } | { table: Arra
 type Section = { key: string; title: string; blocks: Block[] };
 
 const ID: Section[] = [
+  { key: "apa", title: "HALVER itu apa", blocks: [
+    "HALVER adalah pengukur risiko untuk trader. Tidak ada alat yang bisa memastikan harga naik atau turun, dan HALVER tidak pura-pura bisa. Yang bisa diukur dengan baik adalah seberapa jauh harga bisa bergerak, dan itu yang menentukan apakah posisimu bertahan.",
+    { table: [
+      ["Seberapa jauh harga bisa bergerak?", "Peluang naik dan turun, lengkap dengan besar persennya."],
+      ["Stop-ku aman tidak?", "Peluang stop, target, dan likuidasi tersentuh, sebelum kamu masuk."],
+      ["Ini asli atau jebakan?", "Peluang tembusan bertahan 24 jam."],
+      ["CPI atau FOMC sebentar lagi, gimana?", "Seberapa keras guncangannya, dan berapa jarak stop yang dibutuhkan."],
+      ["Angkanya bisa dipercaya?", "Semua diuji ke masa lalu, dan selisihnya ditampilkan di tab Rekam jejak."],
+    ] },
+  ] },
   { key: "mulai", title: "Membaca halaman Data", blocks: [
     { table: [
       ["Baris harga", "Sembilan aset yang bisa dipilih. Klik satu, seluruh halaman ikut berganti. Tiga angka di ujung kanan (dolar, yield, Nasdaq) hanya untuk dilihat."],
       ["Grafik kiri", "Harga yang sudah terjadi. Garis titik-titik tegak artinya sekarang."],
-      ["Garis di kanan", "132 potongan masa lalu yang benar-benar terjadi, ditempel mulai dari harga sekarang. Lebarnya disesuaikan dengan seliarnya market hari ini. Ini bukan ramalan satu garis, tapi gambaran seberapa jauh harga biasanya pergi."],
-      ["Panel kanan", "Arah, atau cek posisi kalau kamu memilih Long atau Short."],
+      ["Kipas di kanan", "Zona tempat harga bisa berakhir. Hijau di atas harga sekarang, merah di bawah. Angka di tiap zona adalah peluangnya, dan kalau semua dijumlah hasilnya 100%. Makin pekat warnanya, makin besar peluangnya. Sentuh satu zona untuk melihat harganya."],
+      ["Panel kanan", "Peluang naik dan turun beserta besarnya. Pilih Long atau Short untuk mengecek posisi."],
+      ["Sempat menyentuh", "Peluang harga menyentuh jarak itu kapan saja selama jangka waktunya, walaupun kemudian balik lagi. Karena itu angkanya lebih besar daripada peluang berakhir di sana."],
       ["Baris angka di bawah grafik", "Volatilitas, volume, pembeli agresif, perubahan 7 hari, dan rilis berikutnya."],
       ["Tab di bawah", "Jebakan, event, berita, kondisi market, dan rekam jejak."],
     ] },
-    "Geser jari atau kursor di grafik untuk melihat harga di satu waktu.",
+    "Pilih 24 jam, 3 hari, atau 7 hari di atas grafik untuk mengganti jangkanya.",
   ] },
   { key: "posisi", title: "Mengecek posisi sebelum entry", blocks: [
     { steps: ["Pilih aset di baris harga.", "Pilih Long atau Short di panel kanan.", "Geser garis Stop dan Target langsung di grafik, atau pakai slider.", "Atur leverage kalau kamu memakainya.", "Lihat angka merah besar: itu peluang stop-mu tersentuh.", "Bandingkan 24 jam, 3 hari, dan 7 hari. Makin lama ditahan, makin besar peluangnya kena."] },
-    "Warna garis di grafik ikut berubah: merah menyentuh stop, hijau menyentuh target lebih dulu tanpa kena stop, emas tidak menyentuh keduanya.",
+    "Grafik ikut berubah: area merah adalah di luar stop-mu, area hijau di luar target, masing-masing dengan peluang tersentuhnya.",
     { table: [["Di bawah 12%", "Stop longgar."], ["12% sampai 32%", "Jaraknya wajar."], ["32% sampai 50%", "Agak dekat. Gerakan biasa saja bisa menyentuhnya."], ["Di atas 50%", "Terlalu dekat. Lebih sering kena daripada tidak."]] },
     "Stop yang jauh bukan berarti lebih baik. Kalau stop dijauhkan, ukuran posisi perlu dikecilkan supaya kerugian maksimalnya tetap sama.",
   ] },
@@ -33,9 +44,9 @@ const ID: Section[] = [
   ] },
   { key: "arah", title: "Arah 24 jam", blocks: [
     "Untuk BTC, ETH, SOL, dan BNB, HALVER menghitung peluang harga lebih tinggi 24 jam lagi dari sembilan bacaan: tren, momentum, posisi di rentang 30 hari, pembeli agresif, kekuatan relatif, dolar, Nasdaq, dan yield. Batang di sebelah tiap alasan menunjukkan ke mana dan seberapa kuat bacaan itu mendorong.",
-    "Arah jangka pendek sangat sulit ditebak. Waktu diuji, arahnya benar sedikit di atas 50%, hampir seperti lempar koin. Karena itu HALVER sering menampilkan Netral, dan angka akurasinya selalu ditulis apa adanya. Pakai arah sebagai konteks, bukan alasan masuk.",
-    "Yang bisa diandalkan adalah rentangnya: sekitar 8 dari 10 kali harga berakhir di dalamnya.",
-    "Emas, S&P 500, USD/IDR, TOTAL2, dan TOTAL3 belum punya prediksi arah. Yang ditampilkan adalah seberapa sering aset itu naik di masa lalu.",
+    "Arah jangka pendek sangat sulit ditebak. Waktu diuji, arahnya benar sedikit di atas 50%, hampir seperti lempar koin. Hal yang sama berlaku untuk aturan tren di jangka 7 dan 30 hari. Karena itu peluang naik dan turunnya sering dekat 50%, dan angka akurasinya selalu ditulis apa adanya. Pakai arah sebagai konteks, bukan alasan masuk.",
+    "Yang bisa diandalkan adalah besarnya gerakan: peluang tiap zona dan rentang 8 dari 10.",
+    "Emas, S&P 500, USD/IDR, TOTAL2, dan TOTAL3 belum punya prediksi arah. Peluang naik dan turunnya diambil dari seberapa sering aset itu naik di masa lalu. Hal yang sama dipakai untuk jangka 3 dan 7 hari di semua aset.",
   ] },
   { key: "jebakan", title: "Asli atau jebakan", blocks: [
     "Tembusan dihitung saat candle 4 jam ditutup di luar harga tertinggi atau terendah 3 hari. HALVER lalu memberi peluang apakah harga masih di luar level itu 24 jam kemudian, dari lima hal:",
@@ -61,9 +72,9 @@ const ID: Section[] = [
     "Emas, S&P 500, dan USD/IDR dihitung dalam hari bursa. Akhir pekan tidak dihitung.",
     "Likuidasi dihitung untuk margin isolated dengan maintenance margin 0,5%. Angka di bursa atau brokermu bisa berbeda.",
   ] },
-  { key: "ai", title: "Tanya HALVER", blocks: [
-    "Tombol logo di kanan bawah. Pertanyaan cepat dijawab langsung dari data di halaman. Pertanyaan yang kamu ketik dijawab AI yang hanya boleh memakai data HALVER dan alat cek posisi yang sama.",
-    { points: ["Sebutkan aset, long atau short, stop, dan leverage. Contoh: long emas 10x, stop 1%, ditahan 3 hari.", "Ada batas pertanyaan per hari.", "AI bisa keliru. Cocokkan dengan angka di halaman.", "Jangan kirim data pribadi."] },
+  { key: "ai", title: "HALVER AI (Pro)", blocks: [
+    "Tombol logo di kanan bawah. HALVER AI menjawab pertanyaan soal rencanamu dengan bahasa sehari-hari, hanya memakai data HALVER dan alat cek posisi yang sama. Fitur ini khusus Pro dan segera hadir.",
+    "AI bisa keliru, jadi angkanya selalu bisa dicocokkan dengan halaman ini.",
   ] },
   { key: "batas", title: "Yang tidak bisa HALVER lakukan", blocks: [
     { points: ["Memastikan arah harga.", "Menjamin stop dieksekusi di harga yang kamu pasang. Saat market lompat, harganya bisa lebih buruk.", "Memperkirakan kejadian yang belum pernah ada di data."] },
@@ -72,20 +83,31 @@ const ID: Section[] = [
 ];
 
 const EN: Section[] = [
+  { key: "apa", title: "What HALVER is", blocks: [
+    "HALVER measures risk for traders. No tool can be sure whether price goes up or down, and HALVER does not pretend to. What can be measured well is how far price may move, and that decides whether your position survives.",
+    { table: [
+      ["How far can price move?", "The odds of a rise and a fall, with their size in percent."],
+      ["Is my stop safe?", "The chance that your stop, target or liquidation is touched, before you enter."],
+      ["Is this real or a trap?", "The chance that a breakout holds for 24 hours."],
+      ["CPI or FOMC is close, now what?", "How hard the shock usually is, and how much room the stop needs."],
+      ["Can I trust the numbers?", "All of them are tested on the past, and the gap is shown in the Track record tab."],
+    ] },
+  ] },
   { key: "mulai", title: "Reading the Data page", blocks: [
     { table: [
       ["Price row", "Nine assets to choose from. Pick one and the whole page follows. The three readings on the far right (dollar, yield, Nasdaq) are for reference."],
       ["Chart, left", "Price that already happened. The dotted upright line is now."],
-      ["Lines, right", "132 real stretches from the past, placed at today's price and scaled to how wild the market is today. Not one predicted line, but a picture of how far price usually travels."],
-      ["Side panel", "Direction, or a position check once you choose Long or Short."],
+      ["Fan, right", "Zones where price can end. Green above today's price, red below. The number in each zone is its chance, and together they add up to 100%. The stronger the color, the higher the chance. Touch a zone to see its prices."],
+      ["Side panel", "The odds of a rise and a fall with their size. Choose Long or Short to check a position."],
+      ["Touches", "The chance that price touches that distance at any moment within the horizon, even if it comes back. That is why it is higher than the chance of ending there."],
       ["Numbers under the chart", "Volatility, volume, taker buys, 7-day change and the next release."],
       ["Tabs below", "Traps, events, news, market conditions and the track record."],
     ] },
-    "Move across the chart to read price at one moment.",
+    "Pick 24 hours, 3 days or 7 days above the chart to change the horizon.",
   ] },
   { key: "posisi", title: "Checking a position before you enter", blocks: [
     { steps: ["Pick the asset in the price row.", "Choose Long or Short in the side panel.", "Drag the Stop and Target lines in the chart, or use the sliders.", "Set the leverage if you use it.", "Read the large red number: the chance your stop is touched.", "Compare 24 hours, 3 days and 7 days. The longer you hold, the higher the chance."] },
-    "The lines in the chart change with you: red touches the stop, green touches the target without hitting the stop, gold touches neither.",
+    "The chart changes with you: the red area lies beyond your stop, the green area beyond your target, each with its chance of being touched.",
     { table: [["Below 12%", "The stop has plenty of room."], ["12% to 32%", "A fair distance."], ["32% to 50%", "A bit close. An ordinary move can reach it."], ["Above 50%", "Too close. Hit more often than not."]] },
     "A wider stop is not simply better. When you move it away, the position has to shrink to keep the same maximum loss.",
   ] },
@@ -96,9 +118,9 @@ const EN: Section[] = [
   ] },
   { key: "arah", title: "24-hour direction", blocks: [
     "For BTC, ETH, SOL and BNB, HALVER estimates the chance that price is higher 24 hours from now, from nine readings: trend, momentum, place in the 30-day range, taker buys, relative strength, the dollar, Nasdaq and yields. The bar beside each reason shows which way it pushes and how hard.",
-    "Short-term direction is very hard to call. In testing it was right only slightly more than 50% of the time, close to a coin flip. That is why HALVER often says Neutral and always prints its real accuracy. Use direction as context, not as a reason to enter.",
-    "The range is the dependable part: about 8 times out of 10, price ends inside it.",
-    "Gold, the S&P 500, USD/IDR, TOTAL2 and TOTAL3 have no direction forecast. The page shows how often they rose in the past instead.",
+    "Short-term direction is very hard to call. In testing it was right only slightly more than 50% of the time, close to a coin flip. The same went for trend rules over 7 and 30 days. That is why the odds often sit near 50%, and the real accuracy is always printed. Use direction as context, not as a reason to enter.",
+    "The size of the move is the dependable part: the chance of each zone and the 8-in-10 range.",
+    "Gold, the S&P 500, USD/IDR, TOTAL2 and TOTAL3 have no direction forecast. Their odds come from how often they rose in the past. The 3-day and 7-day odds of every asset work the same way.",
   ] },
   { key: "jebakan", title: "Real or trap", blocks: [
     "A breakout counts when a 4-hour candle closes beyond the 3-day high or low. HALVER then gives the chance that price is still beyond that level 24 hours later, from five things:",
@@ -124,9 +146,9 @@ const EN: Section[] = [
     "Gold, the S&P 500 and USD/IDR are counted in trading days. Weekends do not count.",
     "Liquidation assumes isolated margin with a 0.5% maintenance margin. Your exchange or broker can use another figure.",
   ] },
-  { key: "ai", title: "Ask HALVER", blocks: [
-    "The logo button in the bottom right corner. Suggested questions are answered straight from the page's data. Typed questions are answered by an AI that may only use HALVER's data and the same position checker.",
-    { points: ["Name the asset, long or short, the stop and the leverage. For example: long gold 10x, stop 1%, held 3 days.", "There is a daily limit on questions.", "The AI can be wrong. Check it against the page.", "Do not send personal data."] },
+  { key: "ai", title: "HALVER AI (Pro)", blocks: [
+    "The logo button in the bottom right corner. HALVER AI answers questions about your plan in plain words, using only HALVER's data and the same position checker. It is part of Pro and coming soon.",
+    "The AI can be wrong, so its numbers can always be checked against this page.",
   ] },
   { key: "batas", title: "What HALVER cannot do", blocks: [
     { points: ["Be certain about direction.", "Guarantee that your stop fills at the price you set. When the market jumps, the fill can be worse.", "Foresee events that never appeared in the data."] },

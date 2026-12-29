@@ -73,7 +73,11 @@ function liveOf({ market }: Awaited<ReturnType<typeof gatherFacts>>, asset: Asse
   return market.coins.find((c) => c.symbol === asset)?.price ?? null;
 }
 
+/** HALVER AI is part of Pro. Until Pro accounts exist, only a caller holding ASK_PRO_KEY gets an answer, so it costs nothing. */
+const isPro = (request: NextRequest) => Boolean(process.env.ASK_PRO_KEY) && request.headers.get("x-halver-pro") === process.env.ASK_PRO_KEY;
+
 export async function POST(request: NextRequest) {
+  if (!isPro(request)) return reply(403, { ok: false, reason: "pro" });
   let body: { messages?: unknown; context?: unknown };
   try { body = await request.json(); } catch { return reply(400, { ok: false, reason: "invalid" }); }
   const history = (Array.isArray(body.messages) ? body.messages : []).slice(-6)

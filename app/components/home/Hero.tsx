@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer } from "react";
 import type { AssetForecast, Forecast } from "../../../lib/forecast/forecast";
 import type { AssetBreakout } from "../../../lib/risk/breakout";
-import { HORIZON_HOURS, distanceFor, liquidationDistance, touchChance, type HorizonKey } from "../../../lib/risk/math";
-import type { AssetRisk, Path, Point } from "../../../lib/risk/risk";
+import { HORIZON_HOURS, cutsFor, distanceFor, liquidationDistance, touchChance, usualMoves, zonesFor, type HorizonKey } from "../../../lib/risk/math";
+import type { AssetRisk, Point } from "../../../lib/risk/risk";
 import { ASSETS, price as priceText, type Asset } from "../../../lib/assets";
-import { clock, day, leanText, leanTone, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
+import { clock, day, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
 import { ticks } from "../../lib/cone";
 import { Choice, Waiting } from "./ui";
 
@@ -20,8 +20,8 @@ type Props = {
 };
 
 /**
- * The opening: past price on the left, and on the right what really followed on days as nervous as today.
- * Every thread is one past day. Set a stop and the days that would have hit it turn red.
+ * Past price on the left. On the right, how likely price is to end in each zone by the end of the horizon,
+ * or, with a position, how likely it is to touch the stop and the target. Both can be dragged.
  */
 export default function Hero({ asset, forecast, data, risk, breakout, live, side, onSide, onShare, onContext, next, waiting, id }: Props) {
   const frame = useRef<HTMLDivElement>(null);
@@ -31,12 +31,13 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
   const [lever, setLever] = useState(3); // index into LEVERS
   const [own, setOwn] = useState<{ stop?: number; target?: number }>({});
   const [step, setStep] = useState<number | null>(null);
+  const [zone, setZone] = useState<number | null>(null);
   const drag = useRef<"stop" | "target" | null>(null);
 
   useEffect(() => {
     const node = frame.current;
     if (!node) return;
-    const observer = new ResizeObserver(([entry]) => { const width = Math.round(entry.contentRect.width); setBox({ width, height: width < 700 ? 330 : 452 }); });
+    const observer = new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect; setBox({ width: Math.round(width), height: Math.round(height) }); });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
@@ -68,12 +69,14 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
 
   /* geometry */
   const { width, height } = box, small = width < 700;
-  const right = small ? 74 : 104, top = 26, bottom = 34;
+  const right = small ? 62 : 124, top = 26, bottom = 34;
   const nowX = Math.round(width * (small ? 0.34 : 0.4)), endX = width - right;
   const start = Date.parse(risk?.closedAt ?? forecast?.candleClosedAt ?? "") || 0, until = h?.until ?? start + hours * 3600_000;
   const all: Point[] = risk?.history ?? data!.history.map(([c, up, down], i, list) => [c, up, down, start - (list.length - i) * BAR]);
   const past = all.slice(-(risk?.perDay ?? 6) * (session ? { "3": 3, "7": 5, "30": 22 }[span] : Number(span)));
-  const threads: Path[] = h?.paths ?? [];
+  // Coins have a direction reading for 24 hours; everything else uses how often it rose in the past.
+  const up = data && horizon === "h24" ? data.up : h?.report.rose ?? 0.5;
+  const zones = h ? zonesFor(h, up) : [], usual = h ? usualMoves(h) : null, cuts = h ? cutsFor(h.sigma) : [], strongest = Math.max(0.01, ...zones.map((z) => z.chance));
   const reach = h ? h.sigma * 2.5 : Math.log(data!.high / data!.price) * 1.4;
   const lo = Math.min(price * Math.exp(-reach), ...past.map((b) => b[2]), open ? Math.max(price * Math.exp(-reach * 1.25), Math.min(levelOf(stop, true), levelOf(target, false))) : price);
   const hi = Math.max(price * Math.exp(reach), ...past.map((b) => b[1]), open ? Math.min(price * Math.exp(reach * 1.25), Math.max(levelOf(stop, true), levelOf(target, false))) : price);
@@ -81,19 +84,16 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
   const slot = nowX / (past.length + 0.5), xPast = (i: number) => slot * (i + 0.5);
   const xAhead = (share: number) => nowX + (endX - nowX) * share;
 
-  const lines = useMemo(() => {
-    if (!h || !width) return [];
-    return threads.map((t) => {
-      let d = `M${nowX} ${y(price).toFixed(1)}`;
-      t.p.forEach((z, k) => { d += `L${xAhead((k + 1) / 24).toFixed(1)} ${y(price * Math.exp((z / 100) * h.sigma)).toFixed(1)}`; });
-      return d;
-    });
-    // y and xAhead only depend on the values listed here
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threads, h?.sigma, width, height, lo, hi, price]);
-  const stopZ = h ? Math.log(levelOf(stop, true) / price) / h.sigma * 100 : 0, targetZ = h ? Math.log(levelOf(target, false) / price) / h.sigma * 100 : 0;
-  const fate = (t: Path) => !open ? (t.p[23] >= 0 ? "rise" : "fall") : (long ? t.lo <= stopZ : t.hi >= stopZ) ? "hit" : (long ? t.hi >= targetZ : t.lo <= targetZ) ? "win" : "calm";
-  const fates = threads.map(fate), hits = fates.filter((f) => f === "hit").length, rises = fates.filter((f) => f === "rise").length;
+  // A zone starts at today's price and widens with the square root of time, the way past moves did.
+  const edge = Math.max(reach, open ? reach * 1.25 : 0);
+  const wedge = (from: number, to: number) => {
+    const at = (m: number) => Array.from({ length: 25 }, (_, i) => `${xAhead(i / 24).toFixed(1)} ${y(price * Math.exp(m * Math.sqrt(i / 24))).toFixed(1)}`);
+    return `M${at(from).join("L")}L${at(to).reverse().join("L")}Z`;
+  };
+  const logOf = (v: number | null, high: boolean) => (v === null ? (high ? edge : -edge) : Math.log(1 + v));
+  const step1 = (v: number) => `${v > 0 ? "+" : "−"}${num(Math.abs(v) * 100, id, Math.abs(v) * 100 % 1 ? (Math.abs(v) < 0.01 ? 2 : 1) : 0).replace(/([.,]\d)0$/, "$1")}%`;
+  const zoneText = (z: (typeof zones)[number]) => z.to === null ? `${id ? "lebih dari" : "more than"} ${step1(z.from!)}` : z.from === null ? `${id ? "lebih dari" : "more than"} ${step1(z.to)}` : z.up ? `${z.from ? step1(z.from) : "0%"} ${id ? "sampai" : "to"} ${step1(z.to)}` : `${z.to ? step1(z.to) : "0%"} ${id ? "sampai" : "to"} ${step1(z.from)}`;
+  const zoneMoney = (z: (typeof zones)[number]) => z.to === null ? `> ${money(price * (1 + z.from!))}` : z.from === null ? `< ${money(price * (1 + z.to))}` : `${money(price * (1 + z.from))} – ${money(price * (1 + z.to))}`;
 
   const move = (e: ReactPointer<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
@@ -103,21 +103,23 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
       setOwn((o) => ({ ...o, [drag.current!]: round(Math.max(least, Math.min(most, signedAway))) }));
       return;
     }
-    setStep(px < nowX ? -Math.max(1, Math.min(past.length, Math.ceil((nowX - px) / slot))) : px <= endX ? Math.max(1, Math.min(24, Math.round(((px - nowX) / (endX - nowX)) * 24))) : null);
+    setStep(px < nowX ? -Math.max(1, Math.min(past.length, Math.ceil((nowX - px) / slot))) : null);
+    const v = Math.log((lo + (1 - (py - top) / (height - top - bottom)) * (hi - lo)) / price), t = Math.max(0.02, Math.min(1, (px - nowX) / (endX - nowX)));
+    const found = px < nowX ? -1 : zones.findIndex((z) => { const m = v / Math.sqrt(t); return m >= logOf(z.from, false) && m < logOf(z.to, true); });
+    setZone(open || found < 0 ? null : found);
   };
   const grab = (which: "stop" | "target") => (e: ReactPointer<SVGGElement>) => { drag.current = which; setStep(null); e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId); e.stopPropagation(); };
   const drop = () => { drag.current = null; };
 
   const stamp = (t: number) => `${day(t, id)}, ${clock(t)}`;
-  const seen = step !== null && step < 0 ? past[past.length + step] : null, ahead = step !== null && step > 0 ? step : null;
-  const above = ahead && threads.length ? threads.filter((t) => t.p[ahead - 1] >= 0).length : 0;
+  const seen = step !== null ? past[past.length + step] : null, spot = zone === null ? null : zones[zone] ?? null;
   const tag = (v: number, kind: "stop" | "target", name: string, away: number) => (
     <g className={`hv-line ${kind}`}>
       <path d={`M0 ${y(v)}H${endX}`} />
       <g onPointerDown={grab(kind)} style={{ touchAction: "none" }}>
         <rect className="hit" x={endX - 60} y={y(v) - 24} width={right + 60} height={48} />
-        <rect x={endX + 4} y={y(v) - 18} width={right - 18} height={36} rx={10} />
-        <text x={endX + 14} y={y(v) - 3}>{name}</text><text x={endX + 14} y={y(v) + 12}>{small ? far(away) : money(v)}</text>
+        <rect x={endX + 4} y={y(v) - 18} width={right - (small ? 8 : 18)} height={36} rx={10} />
+        <text x={endX + (small ? 11 : 14)} y={y(v) - 3}>{name}</text><text x={endX + (small ? 11 : 14)} y={y(v) + 12}>{small ? far(away) : money(v)}</text>
       </g>
     </g>
   );
@@ -148,8 +150,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
   if (breakout) stats.push([id ? "Volume 24 jam" : "24h volume", times(breakout.now.volume), breakout.now.volume > 1.2 ? "up" : breakout.now.volume < 0.85 ? "flat" : ""], [id ? "Pembeli agresif" : "Taker buys", `${num(breakout.now.takers, id)}%`, breakout.now.takers > 50.5 ? "up" : breakout.now.takers < 49.5 ? "down" : ""]);
   stats.push([id ? "7 hari" : "7 days", week === null ? "—" : signed(week, id, asset === "USDIDR" ? 2 : 1), week === null ? "" : week >= 0 ? "up" : "down"], [id ? "Rentang 30 hari" : "30-day range", risk ? `${num(((price - low30) / (top30 - low30)) * 100, id, 0)}%` : "—"]);
   if (next) stats.push([id ? "Rilis berikutnya" : "Next release", next]);
-  const rose = report?.rose ?? 0.5;
-  const reasons = (data?.reasons ?? []).filter((r) => Math.abs(r.points) >= 0.05).slice(0, 4), scale = Math.max(0.5, ...reasons.map((r) => Math.abs(r.points)));
+  const reasons = (data?.reasons ?? []).filter((r) => Math.abs(r.points) >= 0.05).slice(0, 3), scale = Math.max(0.5, ...reasons.map((r) => Math.abs(r.points)));
 
   const list = (rows: Fact[], className: string) => <dl className={className}>{rows.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>;
 
@@ -159,19 +160,29 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
         <div className="hv-chart-bar">
           <div className="hv-price">
             {seen ? <><b>{money(seen[0])}</b><span>{stamp(seen[3])}</span></>
-              : ahead ? <><b>{session ? `${id ? "Hari bursa" : "Trading day"} ${Math.ceil((ahead / 24) * (hours === 168 ? 5 : hours / 24))}` : stamp(start + (ahead / 24) * hours * 3600_000)}</b><span>{id ? `${above} dari ${threads.length} di atas harga sekarang` : `${above} of ${threads.length} above today's price`}</span></>
+              : spot ? <><b className={spot.up ? "up" : "down"}>{pct(spot.chance)}</b><span>{zoneText(spot)}, {zoneMoney(spot)}</span></>
               : <><b>{money(price)}</b><span>{name} {live?.change != null && <em className={live.change >= 0 ? "up" : "down"}>{signed(live.change, id, asset === "USDIDR" ? 2 : 1)} {session ? (id ? "dari penutupan" : "since close") : id ? "24 jam" : "24h"}</em>}</span></>}
           </div>
           {open && <div className="hv-chance top"><b className="down">{chance ? pct(chance.stop) : "—"}</b><span>{id ? `kena stop, ${within}` : `stop hit, ${within}`}</span></div>}
           <div className="hv-picks"><Choice<HorizonKey> label={id ? "Berapa lama ditahan" : "How long you hold"} value={horizon} onChange={setHorizon} options={(["h24", "h72", "d7"] as HorizonKey[]).map((value) => ({ value, label: spanOf(asset, value, id, true) }))} />
             <Choice<"3" | "7" | "30"> label={id ? "Riwayat harga" : "Price history"} value={span} onChange={setSpan} options={[{ value: "3", label: "3D" }, { value: "7", label: "7D" }, { value: "30", label: "30D" }]} /></div>
         </div>
-        <div className="hv-stage" ref={frame} style={{ height }}>
-        {width > 0 && <svg width={width} height={height} role="img" onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => { if (!drag.current) setStep(null); }}
-          aria-label={open && chance ? (id ? `Peluang kena stop dalam ${within}: ${pct(chance.stop)}` : `Chance of hitting the stop within ${within}: ${pct(chance.stop)}`) : id ? `Grafik ${name} dan ${threads.length} kemungkinan jalan harga dari hari serupa` : `${name} chart with ${threads.length} paths from similar past days`}>
-          <defs><linearGradient id="hv-fade" x1="0" x2="1"><stop offset="0" stopColor="var(--desk)" /><stop offset="1" stopColor="var(--desk)" stopOpacity="0" /></linearGradient></defs>
-          {ticks([lo, hi], small ? 4 : 5).filter((v) => y(v) > 14 && y(v) < height - bottom && !(open && [levelOf(stop, true), levelOf(target, false)].some((l) => Math.abs(y(l) - y(v)) < 26))).map((v) => <g key={v}><path className="grid" d={`M0 ${y(v)}H${endX}`} /><text className="axis" x={endX + 10} y={y(v) + 4}>{money(v)}</text></g>)}
-          <g className="threads" key={`${asset}-${horizon}`}>{lines.map((d, i) => <path key={i} d={d} pathLength={1} className={fates[i]} style={{ animationDelay: `${(i % 33) * 14}ms` }} />)}</g>
+        <div className="hv-stage" ref={frame}>
+        {width > 0 && <svg width={width} height={height} role="img" onPointerDown={move} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => { if (!drag.current) { setStep(null); setZone(null); } }}
+          aria-label={open && chance ? (id ? `Peluang kena stop dalam ${within}: ${pct(chance.stop)}` : `Chance of hitting the stop within ${within}: ${pct(chance.stop)}`) : `${name}, ${within}: ${zones.map((z) => `${zoneText(z)} ${pct(z.chance)}`).join("; ")}`}>
+          <defs><clipPath id="hv-plot"><rect x="0" y="8" width={endX} height={height - bottom - 8} /></clipPath><linearGradient id="hv-fade" x1="0" x2="1"><stop offset="0" stopColor="var(--desk)" /><stop offset="1" stopColor="var(--desk)" stopOpacity="0" /></linearGradient></defs>
+          {ticks([lo, hi], small ? 4 : 5).filter(() => open || !h).filter((v) => y(v) > 14 && y(v) < height - bottom && !(open && [levelOf(stop, true), levelOf(target, false)].some((l) => Math.abs(y(l) - y(v)) < 26))).map((v) => <g key={v}><path className="grid" d={`M0 ${y(v)}H${endX}`} /><text className="axis" x={endX + 10} y={y(v) + 4}>{money(v)}</text></g>)}
+          {h && !open && <g className="hv-zones" clipPath="url(#hv-plot)" key={`${asset}-${horizon}`}>{zones.map((z, i) => {
+            const from = logOf(z.from, false), to = logOf(z.to, true), yMid = y(price * Math.exp((from + to) / 2));
+            return <g key={i} className={`${z.up ? "up" : "down"}${zone === i ? " on" : ""}`}><path d={wedge(from, to)} style={{ "--o": 0.1 + 0.42 * (z.chance / strongest) } as CSSProperties} /><text x={endX - 10} y={Math.max(18, Math.min(height - bottom - 4, yMid)) + 5} textAnchor="end">{pct(z.chance)}</text></g>;
+          })}</g>}
+          {h && !open && cuts.flatMap((c) => [c, -c]).filter((c) => y(price * (1 + c)) > 12 && y(price * (1 + c)) < height - bottom).map((c) => <g key={c} className="hv-steps"><text x={endX + 10} y={y(price * (1 + c)) + 4} className={c > 0 ? "up" : "down"}>{step1(c)}{!small && <tspan dx="7">{money(price * (1 + c))}</tspan>}</text></g>)}
+          {h && open && chance && <g className="hv-zones" clipPath="url(#hv-plot)" key={`${asset}-${horizon}-${side}`}>
+            <path className="mid" d={wedge(Math.min(Math.log(levelOf(stop, true) / price), Math.log(levelOf(target, false) / price)), Math.max(Math.log(levelOf(stop, true) / price), Math.log(levelOf(target, false) / price)))} />
+            {([["down", levelOf(stop, true), !long, chance.stop, id ? "kena stop" : "hit stop"], ["up", levelOf(target, false), long, chance.target, id ? "kena target" : "hit target"]] as const).map(([tone, level, above, value, label]) => {
+              const from = Math.log(level / price), to = above ? Math.max(edge, from * 1.15) : Math.min(-edge, from * 1.15), at = y(price * Math.exp(from)) + (above ? -14 : 26);
+              return <g key={tone} className={tone}><path d={above ? wedge(from, to) : wedge(to, from)} style={{ "--o": 0.16 + value * 0.6 } as CSSProperties} /><text x={endX - 10} y={Math.max(18, Math.min(height - bottom - 4, at))} textAnchor="end">{pct(value)} {label}</text></g>;
+            })}</g>}
           {past.length > 90 ? <path className="line" d={past.map((b, i) => `${i ? "L" : "M"}${xPast(i).toFixed(1)} ${y(b[0]).toFixed(1)}`).join("") + `L${nowX} ${y(price)}`} /> : past.map((b, i) => {
             const from = i ? past[i - 1][0] : b[0], rise = b[0] >= from, body = Math.max(2, slot * 0.58), a = y(Math.max(from, b[0])), z = y(Math.min(from, b[0]));
             return <g key={i} className={rise ? "up" : "down"}><path d={`M${xPast(i)} ${y(b[1])}V${y(b[2])}`} /><rect x={xPast(i) - body / 2} y={a} width={body} height={Math.max(1.5, z - a)} rx={Math.min(1.5, body / 4)} /></g>;
@@ -183,21 +194,19 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
             {tag(levelOf(target, false), "target", "Target", target)}{tag(levelOf(stop, true), "stop", "Stop", stop)}
           </>}
           <path className="now" d={`M${nowX} 22V${height - bottom}`} /><circle className="pulse" cx={nowX} cy={y(price)} r="5" /><circle className="dot" cx={nowX} cy={y(price)} r="5" />
-          {step !== null && <path className="cursor" d={`M${seen ? xPast(past.length + step) : xAhead(step / 24)} 22V${height - bottom}`} />}
+          {step !== null && <path className="cursor" d={`M${xPast(past.length + step)} 22V${height - bottom}`} />}
           <text className="axis" x={small ? 12 : 24} y={height - 12}>{past[0] ? day(past[0][3], id) : ""}</text>
           <text className="axis strong" x={nowX} y={height - 12} textAnchor="middle">{id ? "sekarang" : "now"}</text>
           <text className="axis" x={endX} y={height - 12} textAnchor="end">{session ? day(until, id) : stamp(until)}</text>
         </svg>}
         </div>
-        <p className="hv-legend">{threads.length > 0 && (open
-          ? <><span><i className="down" />{hits} {id ? "kena stop" : "hit the stop"}</span><span><i className="up" />{fates.filter((f) => f === "win").length} {id ? "kena target" : "hit the target"}</span><span><i className="gold" />{fates.filter((f) => f === "calm").length} {id ? "tidak keduanya" : "neither"}</span></>
-          : <><span><i className="up" />{rises} {id ? "naik" : "up"}</span><span><i className="down" />{threads.length - rises} {id ? "turun" : "down"}</span></>)}
-          <span className="end">{threads.length > 0 && `${threads.length} ${id ? "jalur historis" : "past paths"}, `}{session ? `${id ? "penutupan" : "close"} ${day(start, id)}, Yahoo` : `candle ${clock(start)}, ${lever1 ? "CoinGecko" : "Binance"}`}</span></p>
+        <p className="hv-legend"><span>{!h ? "" : open ? (id ? `Peluang harga menyentuh stop dan target, ${within}` : `Chance of touching the stop and the target, ${within}`) : id ? `Peluang harga berakhir di tiap zona, ${within}` : `Chance of ending in each zone, ${within}`}</span>
+          <span className="end">{session ? `${id ? "penutupan" : "close"} ${day(start, id)}, Yahoo` : `candle ${clock(start)}, ${lever1 ? "CoinGecko" : "Binance"}`}</span></p>
         {list(stats, "hv-stats")}
       </div>
 
       <aside className="hv-side">
-        <Choice<Side> label={id ? "Posisimu" : "Your position"} value={side} onChange={onSide} options={[{ value: "none", label: id ? "Arah" : "Direction" }, { value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />
+        <Choice<Side> label={id ? "Posisimu" : "Your position"} value={side} onChange={onSide} options={[{ value: "none", label: id ? "Peluang" : "Odds" }, { value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />
         {open ? <>
           <div className="hv-chance" aria-live="polite"><b className="down">{chance ? pct(chance.stop) : "—"}</b><span>{id ? <>peluang kena stop<br />{within}</> : <>chance of hitting the stop<br />{within}</>}</span></div>
           {verdict && <p className={`hv-verdict ${verdict.tone}`}>{verdict.text}</p>}
@@ -211,21 +220,20 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
               <input type="range" min={0} max={LEVERS.length - 1} step={1} value={lever} onChange={(e) => setLever(Number(e.target.value))} aria-valuetext={`${leverage}x`} style={{ "--at": `${(lever / (LEVERS.length - 1)) * 100}%` } as CSSProperties} /></label>}
           </div>
           {list([[id ? "Peluang kena target" : "Chance of target", chance ? pct(chance.target) : "—", "up"], ...(lever1 ? [] : [[id ? "Peluang likuidasi" : "Chance of liquidation", !chance || leverage === 1 ? "—" : pct(chance.liq), chance && chance.liq >= 0.03 ? "down" : ""] as Fact]), ...why, ...(near ? [[id ? `Uji: dibilang ${pct(near.said)}` : `Tested: said ${pct(near.said)}`, id ? `terjadi ${pct(near.was)}` : `happened ${pct(near.was)}`] as Fact] : [])], "hv-rows")}
-        </> : data ? <>
-          <div className="hv-lean"><p>{asset}, {id ? "24 jam ke depan" : "next 24 hours"}</p>
-            <h2 className={leanTone(data.lean)}>{leanText(data.lean, id)}</h2>
-            <div className="hv-odds"><div className="hv-odds-bar" role="img" aria-label={`${pct(data.up)} bullish, ${pct(1 - data.up)} bearish`}><i style={{ width: `${data.up * 100}%` }} /></div>
-              <div><span className="up">{Math.round(data.up * 100)}% bullish</span><span className="down">{100 - Math.round(data.up * 100)}% bearish</span></div></div></div>
-          <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Alasan" : "Reasons"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
-            <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>
-          {list([[id ? "Rentang 24 jam" : "24h range", `${money(data.low)} – ${money(data.high)}`, "gold"], [id ? "Uji: rentang tepat" : "Tested: range right", `${num(data.test.range.covered * 100, id)}%`], [id ? "Uji: arah tepat" : "Tested: direction right", `${num(data.test.hitRate * 100, id)}%`], [id ? "Hari diuji" : "Days tested", num(data.test.independent, id, 0)]], "hv-rows")}
-          <button type="button" className="hv-btn" onClick={onShare}>{id ? "Bagikan" : "Share"}</button>
-        </> : waiting ? <Waiting failed={false} id={id} lines={8} /> : h && report && <>
-          <div className="hv-lean"><p>{name}, {within}, {id ? "sejak" : "since"} {new Date(report.since).getFullYear()}</p>
-            <h2 className={rose >= 0.53 ? "up" : rose <= 0.47 ? "down" : "flat"}>{rose >= 0.53 ? (id ? "Lebih sering naik" : "More often up") : rose <= 0.47 ? (id ? "Lebih sering turun" : "More often down") : id ? "Hampir imbang" : "Almost even"}</h2>
-            <div className="hv-odds"><div className="hv-odds-bar" role="img" aria-label={id ? `${pct(rose)} naik` : `${pct(rose)} up`}><i style={{ width: `${rose * 100}%` }} /></div>
-              <div><span className="up">{Math.round(rose * 100)}% {id ? "naik" : "up"}</span><span className="down">{100 - Math.round(rose * 100)}% {id ? "turun" : "down"}</span></div></div></div>
-          {list([[id ? "Rentang" : "Range", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"], [id ? "Uji: rentang tepat" : "Tested: range right", `${num(report.covered * 100, id)}%`], [id ? "Hari diuji" : "Days tested", num(report.days, id, 0)], ...(ASSETS[asset].kind === "coin" ? [] : [[id ? "Prediksi arah" : "Direction forecast", id ? "khusus koin" : "coins only"] as Fact])], "hv-rows")}
+        </> : waiting ? <Waiting failed={false} id={id} lines={8} /> : <>
+          <div className="hv-split">
+            <div><p>{id ? "Naik" : "Up"}</p><b className="up">{Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="up">+{far(usual.up)}</em><br />{money(price * (1 + usual.up))}</span>}</div>
+            <div><p>{id ? "Turun" : "Down"}</p><b className="down">{100 - Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="down">−{far(Math.abs(usual.down))}</em><br />{money(price * (1 + usual.down))}</span>}</div>
+            <div className="hv-odds-bar" role="img" aria-label={`${pct(up)} ${id ? "naik" : "up"}, ${pct(1 - up)} ${id ? "turun" : "down"}`}><i style={{ width: `${up * 100}%` }} /></div>
+          </div>
+          {h && <table className="hv-touch"><thead><tr><th scope="col">{id ? "Sempat menyentuh" : "Touches"}</th><th scope="col">{id ? "Naik" : "Up"}</th><th scope="col">{id ? "Turun" : "Down"}</th></tr></thead>
+            <tbody>{cuts.map((c) => <tr key={c}><th scope="row">{step1(c).slice(1)}</th><td><b>{pct(touchChance(h, c, false))}</b>{money(price * (1 + c))}</td><td><b>{pct(touchChance(h, c, true))}</b>{money(price * (1 - c))}</td></tr>)}</tbody></table>}
+          {data && horizon === "h24" && reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Yang mendorong" : "What pushes it"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
+            <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>}
+          {list([...(h ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"] as Fact] : data ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(data.low)} – ${money(data.high)}`, "gold"] as Fact] : []),
+            ...(report ? [[id ? "Uji zona, selisih" : "Zones tested, off by", `${num(report.zones * 100, id)} ${id ? "poin" : "points"}`] as Fact] : []),
+            data && horizon === "h24" ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(data.test.hitRate * 100, id)}%`] as Fact : [id ? "Naik/turun dari riwayat sejak" : "Up/down from history since", report ? String(new Date(report.since).getFullYear()) : "—"] as Fact], "hv-rows")}
+          {data && <button type="button" className="hv-btn" onClick={onShare}>{id ? "Bagikan" : "Share"}</button>}
         </>}
       </aside>
     </section>
