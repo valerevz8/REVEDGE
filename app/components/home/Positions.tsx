@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ASSETS, LOT, digitsOf, isPair, pipsIn, price as priceText, type Asset } from "../../../lib/assets";
+import { ASSETS, LOT, digitsOf, groupOf, isPair, pipsIn, price as priceText, type Asset } from "../../../lib/assets";
 import { distanceFor, liquidationDistance, touchChance } from "../../../lib/risk/math";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import { clock, day, nameOf, num, signed } from "../../lib/copy";
@@ -98,7 +98,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const field = (key: string, label: string, value: string, set: (v: string) => void, unit?: string) => <label key={key} className="hv-field"><span>{label}</span><span>{unit && <i>{unit}</i>}<input id={`hv-${key}`} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => set(e.target.value)} /></span></label>;
   type Fact = [string, string, string?];
   const out: Fact[] = [
-    [id ? "Modal yang dipakai" : "Margin used", margin ? cash(margin) : "—"], ...(lots ? [[id ? "Ukuran lot" : "Lot size", `${num(lots, id, lots < 0.1 ? 3 : 2)} lot`] as Fact] : []), ...(units && !pair ? [[id ? "Jumlah" : "Amount", `${num(units, id, units < 1 ? 5 : 3)} ${asset === "GOLD" ? "oz" : asset === "SPX" ? "unit" : asset}`] as Fact] : []),
+    [id ? "Modal yang dipakai" : "Margin used", margin ? cash(margin) : "—"], ...(lots ? [[id ? "Ukuran lot" : "Lot size", `${num(lots, id, lots < 0.1 ? 3 : 2)} lot`] as Fact] : []), ...(units && !pair ? [[id ? "Jumlah" : "Amount", `${num(units, id, units < 1 ? 5 : 3)} ${asset === "GOLD" ? "oz" : groupOf(asset) === "index" ? "unit" : asset}`] as Fact] : []),
     [id ? "Kalau kena stop" : "If the stop is hit", loss && size ? `−${cash(loss)}${pips(stop)}` : "—", "down"], [id ? "Kalau kena target" : "If the target is hit", size && gain ? `+${cash(size * gain)}${pips(target)}` : "—", "up"],
     [id ? "Untung banding rugi" : "Reward to risk", rr ? `${num(rr, id)} : 1` : "—", rr && rr >= 2 ? "up" : ""], [id ? "Peluang kena stop, 24 jam" : "Chance of the stop, 24 hours", chance === null ? "—" : pct(chance), chance && chance > 0.5 ? "down" : ""],
   ];

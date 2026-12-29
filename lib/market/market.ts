@@ -74,7 +74,7 @@ const getMacro = () => memo("market-macro", 60_000, async () => {
   const [spot, dxy, yields10y, nasdaq, contract, spx, usdidr, eurusd, gbpusd, usdjpy] = await Promise.all([getSpotGold(), yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X"), yahoo("EURUSD=X"), yahoo("GBPUSD=X"), yahoo("JPY=X")]);
   // The day's change is the contract's, the price is spot.
   const gold = { value: spot.price ?? (contract.value === null ? null : contract.value * spot.ratio), changePct: contract.changePct };
-  return { dxy, yields10y, nasdaq, quotes: { GOLD: gold, EURUSD: eurusd, GBPUSD: gbpusd, USDJPY: usdjpy, SPX: spx, USDIDR: usdidr } };
+  return { dxy, yields10y, nasdaq, quotes: { GOLD: gold, EURUSD: eurusd, GBPUSD: gbpusd, USDJPY: usdjpy, SPX: spx, NASDAQ: nasdaq, DXY: dxy, USDIDR: usdidr } };
 });
 
 const getSparklines = () => memo("market-sparklines", 5 * 60_000, () => Promise.all(COINS.map(({ symbol }) =>

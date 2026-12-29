@@ -4,7 +4,7 @@ export type Market = {
   coins: Array<{ symbol: string; price: number; change: number }>;
   total2: number; total2Change: number | null; total3: number; total3Change: number | null; goldChange: number | null;
   crossAsset?: Record<"dxy" | "yields10y" | "nasdaq", { value: number | null; changePct: number }>;
-  quotes?: Record<"GOLD" | "SPX" | "USDIDR" | Pair, { value: number | null; changePct: number }>;
+  quotes?: Record<"GOLD" | "SPX" | "NASDAQ" | "DXY" | "USDIDR" | Pair, { value: number | null; changePct: number }>;
   dataAt?: string | null;
 };
 export type Engine = {
