@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type MarketCoin = { symbol: string; price: number; change: number; sparkline?: number[] };
-type MarketData = { dataAt?: string | null; coins: MarketCoin[]; total2: number; total2Change: number; total3: number; total3Change: number };
+type MarketData = { dataAt?: string | null; coins: MarketCoin[]; total2: number; total2Change: number | null; total3: number; total3Change: number | null };
 
 const fallback: MarketData = {
   coins: [

@@ -4,7 +4,7 @@ import { binanceKlines } from "../../../../lib/halver/binance";
 type Candle = [number, string, string, string, string, string, number, string, number, string, string, string];
 type Market = {
   coins: Array<{ symbol: string; price: number; change: number }>;
-  total3Change: number;
+  total3Change: number | null;
   goldChange?: number | null;
   crossAsset?: {
     dxy?: { value: number | null; changePct: number };
@@ -125,15 +125,18 @@ export async function GET(request: Request) {
 
     const tradeability = Math.round(clamp(vexScore * 0.55 + cross.score * 0.2 + flow * 0.15 + breadthScore * 0.1));
     const reversalRisk = lq.imbalance >= 30 || (Math.abs(st.trend) < 0.15 && vexScore < 65) ? "HIGH" : lq.imbalance >= 18 ? "MEDIUM" : "LOW";
-    const decision = bias === "BULLISH" ? "LONG" : bias === "BEARISH" ? "SHORT" : "WAIT";
+    // The page states that a setup is unconfirmed below 7 of 9 checks, so no LONG/SHORT is shown before that.
+    const confirmed = checklist.filter((item) => item.ok).length >= 7;
+    const decision = !confirmed ? "WAIT" : bias === "BULLISH" ? "LONG" : bias === "BEARISH" ? "SHORT" : "WAIT";
     const phase = eventMs && Date.now() < eventMs ? "PRE_EVENT" : "POST_EVENT";
 
     const scenarioBase = clamp(35 + (100 - vexScore) * 0.2 + lq.imbalance * 0.25);
     const bullish = clamp(Math.round(50 + biasScore * 0.45));
     const bearish = 100 - bullish;
     const whipsaw = clamp(Math.round(scenarioBase));
-    const scenarioBull = clamp(Math.round((bullish + (100 - whipsaw) * 0.35) / 1.35));
-    const scenarioBear = clamp(100 - whipsaw - scenarioBull);
+    // The three scenarios are exclusive, so they share 100%: what whipsaw leaves is split by directional odds.
+    const scenarioBull = Math.round((100 - whipsaw) * bullish / 100);
+    const scenarioBear = 100 - whipsaw - scenarioBull;
     const reactionLabel = lq.buyStops > lq.sellStops ? "Upside liquidity is denser; a sweep before continuation is possible." : lq.sellStops > lq.buyStops ? "Downside liquidity is denser; a downside probe is possible." : "Liquidity is balanced; wait for the event to reveal the side of acceptance.";
     const transmission = `${cross.dxy >= 0 ? "DXY firm" : "DXY soft"} · ${cross.yields >= 0 ? "yields firm" : "yields ease"} · ${cross.nasdaq >= 0 ? "Nasdaq supportive" : "Nasdaq weak"} · ETH ${cross.eth >= 0 ? "up" : "down"} · SOL ${cross.sol >= 0 ? "up" : "down"}`;
 
@@ -148,7 +151,7 @@ export async function GET(request: Request) {
         { id: "BEARISH_CONTINUATION", label: "Bearish Continuation", probability: scenarioBear, note: "Support fails with cross-asset confirmation and breadth contracts." },
       ],
       liquidity: { buyStops: Math.round(lq.buyStops), sellStops: Math.round(lq.sellStops), imbalance: Math.round(lq.imbalance), buySideLevel: lq.high, sellSideLevel: lq.low, highClusters: lq.highClusters, lowClusters: lq.lowClusters, sweepRisk: reversalRisk },
-      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: breadth, dxy: observed(market.crossAsset?.dxy), yields10y: observed(market.crossAsset?.yields10y), nasdaq: observed(market.crossAsset?.nasdaq), gold: market.goldChange ?? null },
+      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: market.total3Change, dxy: observed(market.crossAsset?.dxy), yields10y: observed(market.crossAsset?.yields10y), nasdaq: observed(market.crossAsset?.nasdaq), gold: market.goldChange ?? null },
       checklist,
       decision: { phase, decision, tradeability, reversalRisk, thesisStatus: phase === "PRE_EVENT" ? "PENDING" : "VALIDATING", trigger: reactionLabel, invalidation: bias === "BULLISH" ? "BTC loses the pre-event structure with cross-asset confirmation." : bias === "BEARISH" ? "BTC reclaims the pre-event structure with cross-asset confirmation." : "Price and cross-asset signals remain misaligned.", transmissionRead: transmission },
       structure: { trendPct: st.trend, positionPct: st.position, recentHigh: st.recentHigh, recentLow: st.recentLow },

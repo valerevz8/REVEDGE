@@ -10,7 +10,7 @@ type Intelligence = {
   bias: { bias: "BULLISH" | "BEARISH" | "NEUTRAL"; score: number; bullishProbability: number; bearishProbability: number };
   scenarios: Array<{ id: string; label: string; probability: number; note: string }>;
   liquidity: { buyStops: number; sellStops: number; imbalance: number; buySideLevel: number; sellSideLevel: number; highClusters: number; lowClusters: number; sweepRisk: "LOW" | "MEDIUM" | "HIGH" };
-  market: { btc: number; eth: number; sol: number; total3: number; dxy: number | null; yields10y: number | null; nasdaq: number | null; gold: number | null };
+  market: { btc: number; eth: number; sol: number; total3: number | null; dxy: number | null; yields10y: number | null; nasdaq: number | null; gold: number | null };
   checklist: Array<{ label: string; ok: boolean }>;
   decision: { phase: string; decision: string; tradeability: number; reversalRisk: "LOW" | "MEDIUM" | "HIGH"; thesisStatus: string; trigger: string; invalidation: string; transmissionRead: string };
   structure: { trendPct: number; positionPct: number; recentHigh: number; recentLow: number };

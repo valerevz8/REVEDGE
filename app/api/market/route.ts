@@ -33,9 +33,37 @@ async function yahooChange(symbol: string) {
   }
 }
 
+// 24h change of the market excluding given coins, from the caps and price moves of the top 250.
+// CoinGecko's own "global" 24h change also moves when coins are listed, delisted or re-counted, and
+// has shown TOTAL3 at -6% on a day when BTC, ETH and every tracked sector were up.
+async function topCoins(): Promise<any[] | null> {
+  try {
+    const response = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h", { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    const rows = await response.json();
+    return Array.isArray(rows) && rows.length >= 100 ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
+function changeExcluding(rows: any[] | null, excluded: string[]): number | null {
+  if (!rows) return null;
+  let now = 0;
+  let before = 0;
+  for (const row of rows) {
+    const cap = Number(row?.market_cap);
+    const move = Number(row?.price_change_percentage_24h);
+    if (excluded.includes(row?.id) || row?.price_change_percentage_24h == null || !(cap > 0) || !(move > -100)) continue;
+    now += cap;
+    before += cap / (1 + move / 100);
+  }
+  return before > 0 ? pctChange(now, before) : null;
+}
+
 export async function GET() {
   try {
-    const [marketResponse, globalResponse, dxy, yields10y, nasdaq, gold] = await Promise.all([
+    const [marketResponse, globalResponse, dxy, yields10y, nasdaq, gold, top] = await Promise.all([
       fetch(
         `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=3&page=1&sparkline=true&price_change_percentage=24h`,
         { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) },
@@ -49,6 +77,7 @@ export async function GET() {
       yahooChange("^TNX"),
       yahooChange("^IXIC"),
       yahooChange("GC=F"),
+      topCoins(),
     ]);
 
     if (!marketResponse.ok || !globalResponse.ok) throw new Error("Market data request failed");
@@ -63,15 +92,6 @@ export async function GET() {
 
     const total2 = Math.max(0, totalMarketCap - btcCap);
     const total3 = Math.max(0, totalMarketCap - btcCap - ethCap);
-
-    const totalChange = Number(globalData?.market_cap_change_percentage_24h_usd ?? 0);
-    const btcChange = Number(btc?.price_change_percentage_24h ?? 0);
-    const ethChange = Number(eth?.price_change_percentage_24h ?? 0);
-    const altCapBefore = totalMarketCap / (1 + totalChange / 100);
-    const btcBefore = btcCap / (1 + btcChange / 100);
-    const ethBefore = ethCap / (1 + ethChange / 100);
-    const total2Before = Math.max(1, altCapBefore - btcBefore);
-    const total3Before = Math.max(1, altCapBefore - btcBefore - ethBefore);
 
     const coins = symbols.map(({ id, symbol, name }) => {
       const coin = data.find((item: any) => item.id === id);
@@ -99,9 +119,9 @@ export async function GET() {
       {
         coins,
         total2,
-        total2Change: pctChange(total2, total2Before),
+        total2Change: changeExcluding(top, ["bitcoin"]),
         total3,
-        total3Change: pctChange(total3, total3Before),
+        total3Change: changeExcluding(top, ["bitcoin", "ethereum"]),
         goldChange: gold.value === null ? null : gold.changePct,
         crossAsset: {
           dxy: { value: dxy.value, changePct: dxy.changePct },
