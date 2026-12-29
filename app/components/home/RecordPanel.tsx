@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { ForecastRecord } from "../../../lib/forecast/log";
-import { day, leanText, leanTone, money, num, signed } from "../../lib/copy";
+import { ASSETS, type Asset } from "../../../lib/assets";
+import type { AssetRisk } from "../../../lib/risk/risk";
+import { day, leanText, leanTone, money, nameOf, num, signed, spanOf } from "../../lib/copy";
 import { Choice, Term, Waiting, toneOf } from "./ui";
 import { useLive } from "./use-live";
 
@@ -33,10 +35,38 @@ function RangeStrip({ bars, id }: { bars: Bar[]; id: boolean }) {
   );
 }
 
-export default function RecordPanel({ asset, id }: { asset: "BTC" | "ETH"; id: boolean }) {
+const SAY = (id: boolean) => (id ? "Kalau HALVER bilang peluangnya 30%, seharusnya itu terjadi 3 dari 10 kali. Begini hasilnya saat dicocokkan dengan masa lalu." : "If HALVER says 30%, it should happen 3 times out of 10. Here is how that held up against the past.");
+
+/** Said against happened. A perfect forecaster has every pair level. */
+function Honesty({ risk, id }: { risk: AssetRisk; id: boolean }) {
+  const [pick, setPick] = useState<number | null>(null);
+  const { report } = risk.horizons.h24, list = report.buckets, b = pick === null ? null : list[pick], pct = (v: number) => `${num(v * 100, id, 0)}%`;
+  const top = Math.max(...list.flatMap((x) => [x.said, x.was])) * 1.12, dp = ASSETS[risk.asset].kind === "session" ? 1 : 0, span = `${num(report.stops[0] * 100, id, dp)}% ${id ? "sampai" : "to"} ${num(report.stops[1] * 100, id, dp)}%`;
+  return (
+    <div className="hv-cols">
+      <section className="hv-block">
+        <h3>{id ? "Kata HALVER dan kenyataannya" : "What HALVER said and what happened"}</h3>
+        <p className="hv-strip-read">{b ? (id ? <>Saat HALVER bilang sekitar {pct(b.said)}, kejadiannya <b className="gold">{pct(b.was)}</b>.</> : <>When HALVER said about {pct(b.said)}, it happened <b className="gold">{pct(b.was)}</b> of the time.</>) : id ? "Sentuh satu pasang untuk melihat angkanya." : "Touch a pair to see the numbers."}</p>
+        <div className="hv-pairs" onPointerLeave={() => setPick(null)}>{list.map((x, i) => <button key={x.said} type="button" className={i === pick ? "on" : ""} onPointerEnter={() => setPick(i)} onFocus={() => setPick(i)} onClick={() => setPick(i)} aria-label={id ? `Dibilang ${pct(x.said)}, terjadi ${pct(x.was)}` : `Said ${pct(x.said)}, happened ${pct(x.was)}`}><i className="said" style={{ height: `${(x.said / top) * 100}%` }} /><i className="was" style={{ height: `${(x.was / top) * 100}%` }} /><span>{pct(x.said)}</span></button>)}</div>
+        <p className="hv-key"><span><i className="said" />{id ? "Kata HALVER" : "HALVER said"}</span><span><i className="was" />{id ? "Kenyataan" : "What happened"}</span></p>
+      </section>
+      <section className="hv-block">
+        <ul className="hv-scores">
+          <li><b>{num(report.error * 100, id)}</b><span>{id ? "poin persen, selisih rata-rata antara peluang yang disebut dan kenyataannya." : "percentage points, the average gap between the stated chance and reality."}</span></li>
+          <li><b>{num(report.days, id, 0)}</b><span>{id ? `hari diuji, ${day(report.from, id, true)} sampai ${day(report.to, id, true)}. Tiap jawaban hanya memakai data sebelum hari itu.` : `days tested, ${day(report.from, id, true)} to ${day(report.to, id, true)}. Each answer used only data from before that day.`}</span></li>
+        </ul>
+        <p className="hv-fine">{id ? `Yang diuji: peluang ${nameOf(risk.asset, id)} menyentuh jarak ${span} dalam ${spanOf(risk.asset, "h24", id)}, ke atas dan ke bawah. Ini angka yang kamu lihat saat mengecek stop.` : `Tested: the chance of ${nameOf(risk.asset, id)} touching a distance of ${span} within ${spanOf(risk.asset, "h24", id)}, up and down. This is the number you see when you check a stop.`}</p>
+      </section>
+    </div>
+  );
+}
+
+export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: AssetRisk | null; id: boolean }) {
   const { data, failed } = useLive<ForecastRecord>("/api/halver/record", 5 * 60_000);
-  const [mode, setMode] = useState<"test" | "live">("test");
-  const mine = data?.assets.find((a) => a.asset === asset);
+  const [picked, setMode] = useState<"risk" | "test" | "live">("risk");
+  const mine = data?.assets.find((a) => a.asset === asset), mode = mine ? picked : "risk";
+  // Only coins have a direction forecast; everything has a risk record.
+  if (!mine && risk && (data || failed)) return <div className="hv-record"><div className="hv-block-head"><p className="hv-say">{SAY(id)}</p></div><Honesty risk={risk} id={id} /></div>;
   if (!data || !mine) return <Waiting failed={failed} id={id} lines={6} />;
   const pct = (e: number) => (Math.exp(e) - 1) * 100;
   const { test, live } = mine;
@@ -47,14 +77,14 @@ export default function RecordPanel({ asset, id }: { asset: "BTC" | "ETH"; id: b
 
   return (
     <div className="hv-record">
-      <div className="hv-block-head"><p className="hv-say">{mode === "test"
+      <div className="hv-block-head"><p className="hv-say">{mode === "risk" ? SAY(id) : mode === "test"
         ? (id ? <>Simulasi di masa lalu: model hanya diberi data yang sudah ada di hari itu, lalu tebakannya dicocokkan dengan kenyataan.</> : <>A simulation on past data: the model only sees what was known that day, then its answer is compared with what happened.</>)
         : (id ? <>Prediksi asli yang tayang di situs ini. Dicatat sebelum hasilnya diketahui dan tidak pernah diubah.</> : <>Real forecasts shown on this site, saved before the outcome was known and never edited.</>)}</p>
-        <Choice<"test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={[{ value: "test", label: id ? "Uji historis" : "Past test" }, { value: "live", label: id ? "Tayang asli" : "Live" }]} /></div>
-      <div className="hv-cols">
+        <Choice<"risk" | "test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={[{ value: "risk", label: id ? "Risiko" : "Risk" }, { value: "test", label: id ? "Rentang & arah" : "Range & direction" }, { value: "live", label: id ? "Tayang asli" : "Live" }]} /></div>
+      {mode === "risk" ? (risk ? <Honesty risk={risk} id={id} /> : <Waiting failed={false} id={id} />) : <div className="hv-cols">
         <section className="hv-block">
           {bars.length > (mode === "live" ? 1 : 0) ? <><h3>{id ? `${bars.length} hari terakhir, ${asset}` : `Last ${bars.length} days, ${asset}`}</h3><RangeStrip key={`${mode}-${asset}`} bars={bars} id={id} /></>
-            : <><h3>{id ? "Baru mulai dicatat" : "Recording has just started"}</h3><p className="hv-advice">{id ? "HALVER menyimpan satu prediksi per hari untuk BTC dan ETH. Grafiknya muncul setelah ada beberapa hari, dan hasil tiap prediksi keluar 24 jam setelah dicatat." : "HALVER saves one forecast a day for BTC and ETH. The chart appears after a few days, and each result arrives 24 hours after it was saved."}</p></>}
+            : <><h3>{id ? "Baru mulai dicatat" : "Recording has just started"}</h3><p className="hv-advice">{id ? "HALVER menyimpan satu prediksi per hari untuk tiap koin. Grafiknya muncul setelah ada beberapa hari, dan hasil tiap prediksi keluar 24 jam setelah dicatat." : "HALVER saves one forecast a day for each coin. The chart appears after a few days, and each result arrives 24 hours after it was saved."}</p></>}
         </section>
         <section className="hv-block">
           {mode === "test" ? <>
@@ -72,7 +102,7 @@ export default function RecordPanel({ asset, id }: { asset: "BTC" | "ETH"; id: b
             {data.since && <p className="hv-fine">{id ? `Dicatat sejak ${day(data.since, id, true)}.` : `Recorded since ${day(data.since, id, true)}.`}</p>}
           </>}
         </section>
-      </div>
+      </div>}
       {mode === "live" && entries.length > 0 && <table className="hv-table"><thead><tr><th scope="col">{id ? "Tanggal" : "Date"}</th><th scope="col">{id ? "Prediksi" : "Forecast"}</th><th scope="col">{id ? "Rentang" : "Range"}</th><th scope="col">{id ? "Hasil" : "Result"}</th></tr></thead>
         <tbody>{entries.slice(0, 30).map((e) => <tr key={e.from}><th scope="row">{day(e.from, id)}</th><td className={leanTone(e.lean)}>{leanText(e.lean, id)}</td><td>{money(e.low, id)} – {money(e.high, id)}</td><td className={e.result ? toneOf(e.result.movePct) : "flat"}>{e.result ? <>{money(e.result.price, id)} ({signed(e.result.movePct, id)}), {e.result.inside ? (id ? "di dalam" : "inside") : id ? "meleset" : "missed"}</> : id ? "Menunggu" : "Pending"}</td></tr>)}</tbody></table>}
     </div>

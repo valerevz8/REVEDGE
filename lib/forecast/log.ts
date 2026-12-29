@@ -1,3 +1,4 @@
+import { COINS } from "../assets";
 import { appendBlob, memo, readBlob } from "../store";
 import { loadBars } from "./data";
 import { getModel, type Asset, type Forecast } from "./forecast";
@@ -37,8 +38,8 @@ export const getRecord = () => memo("forecast-record", 5 * 60 * 1000, async () =
   const entries = log?.entries ?? [];
   const oldest = Math.min(...entries.map((e) => e.from));
   const count = entries.length ? Math.ceil((Date.now() - oldest) / BAR_MS) + 2 : 0;
-  const closes = Object.fromEntries(await Promise.all((["BTC", "ETH"] as Asset[]).map(async (asset) =>
-    [asset, new Map(entries.length ? (await loadBars(`${asset}USDT`, count)).map((bar) => [bar.t + BAR_MS, bar.c]) : [])]))) as Record<Asset, Map<number, number>>;
+  const closes = Object.fromEntries(await Promise.all(COINS.map(async (asset) =>
+    [asset, new Map(entries.some((e) => e.asset === asset) ? (await loadBars(`${asset}USDT`, count)).map((bar) => [bar.t + BAR_MS, bar.c]) : [])]))) as Record<Asset, Map<number, number>>;
   const live = entries.map((e): ScoredEntry => {
     const until = e.from + DAY;
     const price = closes[e.asset].get(until);
@@ -55,8 +56,8 @@ export const getRecord = () => memo("forecast-record", 5 * 60 * 1000, async () =
   return {
     ok: true as const,
     since: entries.length ? new Date(oldest).toISOString() : null,
-    assets: (["BTC", "ETH"] as Asset[]).map((asset) => ({ asset, test: model.assets[asset].report, recent: model.assets[asset].recent, live: summary(asset) })),
-    entries: live.slice(0, 120),
+    assets: COINS.flatMap((asset) => { const m = model.assets[asset]; return m ? [{ asset, test: m.report, recent: m.recent, live: summary(asset) }] : []; }),
+    entries: live.slice(0, 240),
   };
 });
 export type ForecastRecord = Awaited<ReturnType<typeof getRecord>>;

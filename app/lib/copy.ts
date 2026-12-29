@@ -1,4 +1,6 @@
 import type { Reason } from "../../lib/forecast/forecast";
+import { ASSETS, type Asset } from "../../lib/assets";
+import type { HorizonKey } from "../../lib/risk/math";
 import { toIndonesian } from "./indonesian";
 import { NEWS_WORDS } from "./indonesian-news";
 
@@ -6,6 +8,14 @@ export const num = (value: number, id: boolean, digits = 1) => value.toLocaleStr
 export const money = (value: number, id: boolean) => `$${value.toLocaleString(id ? "id-ID" : "en-US", { maximumFractionDigits: value >= 1000 ? 0 : 2 })}`;
 export const signed = (value: number, id: boolean, digits = 1) => `${Math.abs(value) < 0.5 / 10 ** digits ? "" : value > 0 ? "+" : "−"}${num(Math.abs(value), id, digits)}%`;
 export const big = (value: number, id: boolean) => value >= 1e12 ? `$${num(value / 1e12, id, 2)}T` : `$${num(value / 1e9, id, 0)}B`;
+/** What readers call each asset. */
+export const nameOf = (asset: Asset, id: boolean) => (asset === "GOLD" ? (id ? "Emas" : "Gold") : asset === "SPX" ? "S&P 500" : asset === "USDIDR" ? "USD/IDR" : asset);
+/** A holding time in words. Markets that close are counted in trading days. */
+export function spanOf(asset: Asset, key: HorizonKey, id: boolean, short = false) {
+  if (ASSETS[asset].kind !== "session") return id ? { h24: "24 jam", h72: "3 hari", d7: "7 hari" }[key] : { h24: short ? "24 h" : "24 hours", h72: "3 days", d7: "7 days" }[key];
+  const n = { h24: 1, h72: 3, d7: 5 }[key];
+  return id ? `${n} hari${short ? "" : " bursa"}` : `${n} ${short ? "" : "trading "}day${n > 1 ? "s" : ""}`;
+}
 const JAKARTA = { timeZone: "Asia/Jakarta" } as const;
 export const clock = (at: string | number) => `${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...JAKARTA })} WIB`;
 export const day = (at: string | number, id: boolean, year = false) => new Date(at).toLocaleDateString(id ? "id-ID" : "en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), ...JAKARTA });

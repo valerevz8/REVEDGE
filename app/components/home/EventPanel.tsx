@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { IMPACT, releaseType } from "../../../lib/calendar/impact";
+import type { AssetForecast } from "../../../lib/forecast/forecast";
 import type { Recap } from "../../../lib/halver/recap";
-import { day, num, say, signed } from "../../lib/copy";
+import { distanceFor, touchChance } from "../../../lib/risk/math";
+import type { AssetRisk } from "../../../lib/risk/risk";
+import { day, leanText, leanTone, money, num, say, signed } from "../../lib/copy";
 import type { CalendarEvent, Engine, Live, Position, Surprise } from "./types";
 import { Choice, Term, Waiting, toneOf } from "./ui";
 import { useLive, useNow } from "./use-live";
@@ -76,7 +80,35 @@ function Recaps({ start, id }: { start: string; id: boolean }) {
   );
 }
 
-export default function EventPanel({ events, live, liveFailed, id }: { events: CalendarEvent[]; live: Live | null; liveFailed: boolean; id: boolean }) {
+/** Direction and force before a release: the first is close to even, the second is not. */
+function Shock({ event, risk, forecast, id }: { event: CalendarEvent; risk: AssetRisk | null; forecast: AssetForecast | null; id: boolean }) {
+  const type = releaseType(event.title);
+  if (!type) return null;
+  const i = IMPACT[type], h = risk?.horizons.h24;
+  const usual = h ? { sigma: h.calm, touch: h.touch } : null, onDay = h ? { sigma: h.calm * i.stretch, touch: h.touch } : null;
+  const stop = usual ? Math.round(distanceFor(usual, 0.25, true) * 1000) / 1000 : 0, need = onDay ? distanceFor(onDay, 0.25, true) : 0;
+  const bars = [[id ? "15 menit pertama" : "First 15 minutes", i.shock.m15], [id ? "1 jam pertama" : "First hour", i.shock.h1], [id ? "24 jam" : "24 hours", i.shock.h24]] as const;
+  const upShare = i.up / i.n;
+  return (
+    <div className="hv-cols">
+      <section className="hv-block">
+        <h3>{id ? `Seberapa keras ${type} mengguncang BTC` : `How hard ${type} shakes BTC`}</h3>
+        <ul className="hv-shock">{bars.map(([name, x]) => <li key={name}><span>{name}</span><i><i className={x > 1.25 ? "hot" : ""} style={{ width: `${(x / 2.6) * 100}%` }} /></i><b>{num(x, id)}x</b></li>)}</ul>
+        <p className="hv-fine">{id ? `Dibanding hari biasa di jam yang sama (garis tegak). Dari ${i.n} rilis ${type} sejak Februari 2023.` : `Compared with an ordinary day at the same hour (the upright line). From ${i.n} ${type} releases since February 2023.`}</p>
+        {usual && onDay && i.stretch > 1 && <p className="hv-advice">{id ? <>Stop {num(stop * 100, id)}% yang biasanya kena 25% dari waktu, di hari {type} kena <b className="down">{num(touchChance(onDay, stop, true) * 100, id, 0)}%</b>. Untuk risiko yang sama, jaraknya perlu {num(need * 100, id)}%.</> : <>A {num(stop * 100, id)}% stop that is normally hit 25% of the time is hit <b className="down">{num(touchChance(onDay, stop, true) * 100, id, 0)}%</b> of the time on {type} day. For the same risk it needs {num(need * 100, id)}%.</>}</p>}
+        {usual && i.stretch === 1 && <p className="hv-advice">{id ? `Kagetnya cepat hilang: setelah sehari penuh, ${type} tidak lebih berbahaya untuk stop-mu daripada hari biasa.` : `The jolt fades quickly: over a full day, ${type} is no harder on your stop than an ordinary day.`}</p>}
+      </section>
+      <section className="hv-block">
+        <h3>{id ? `Arah BTC setelah ${type}` : `Where BTC went after ${type}`}</h3>
+        <div className="hv-dots" role="img" aria-label={id ? `${i.up} naik, ${i.n - i.up} turun` : `${i.up} up, ${i.n - i.up} down`}>{Array.from({ length: i.n }, (_, k) => <i key={k} className={k < i.up ? "up" : "down"} />)}</div>
+        <p className="hv-say">{id ? <>24 jam setelah rilis, BTC <b>naik {i.up} kali dan turun {i.n - i.up} kali</b>. {Math.abs(upShare - 0.5) < 0.08 ? "Hampir imbang." : "Sedikit lebih sering naik, tapi belum cukup untuk jadi pegangan."} Tren sebelum rilis juga tidak bisa menebaknya, jadi yang disiapkan jarak stop-nya, bukan tebakannya.</> : <>24 hours after the release BTC was <b>up {i.up} times and down {i.n - i.up} times</b>. {Math.abs(upShare - 0.5) < 0.08 ? "Almost even." : "Slightly more often up, but not enough to lean on."} The trend before the release did not predict it either, so prepare the distance of your stop, not a guess.</>}</p>
+        {forecast && <p className="hv-advice">{id ? "Bacaan HALVER untuk BTC sekarang" : "HALVER's BTC reading now"}: <b className={leanTone(forecast.lean)}>{leanText(forecast.lean, id).toLowerCase()}</b>. {id ? `Rentang 24 jam ${money(forecast.low, id)} sampai ${money(forecast.high, id)}, dihitung ulang tiap 4 jam sampai rilis.` : `24-hour range ${money(forecast.low, id)} to ${money(forecast.high, id)}, recalculated every 4 hours until the release.`}</p>}
+      </section>
+    </div>
+  );
+}
+
+export default function EventPanel({ events, live, liveFailed, risk, forecast, id }: { events: CalendarEvent[]; live: Live | null; liveFailed: boolean; risk: AssetRisk | null; forecast: AssetForecast | null; id: boolean }) {
   const now = useNow(1000);
   const event = useMemo(() => currentEvent(events, now || Date.now()), [events, now]);
   const type = event ? eventType(event.title) : "NFP";
@@ -121,6 +153,8 @@ export default function EventPanel({ events, live, liveFailed, id }: { events: C
           </> : <Waiting failed={false} id={id} />}
         </section>
       </div>
+
+      <Shock event={event} risk={risk} forecast={forecast} id={id} />
 
       <div className="hv-cols">
         <section className="hv-block">

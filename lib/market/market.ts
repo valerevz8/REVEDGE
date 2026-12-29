@@ -1,12 +1,14 @@
 import { binanceKlines, usdtTickers } from "../halver/binance";
 import { memo, readBlob, writeBlob } from "../store";
 
-const COINS = [{ symbol: "BTC", name: "Bitcoin" }, { symbol: "ETH", name: "Ethereum" }, { symbol: "SOL", name: "Solana" }];
+const COINS = [{ symbol: "BTC", name: "Bitcoin" }, { symbol: "ETH", name: "Ethereum" }, { symbol: "SOL", name: "Solana" }, { symbol: "BNB", name: "BNB" }];
 const TOTALS_FRESH = 5 * 60 * 1000;
 const TOTALS_USABLE = 60 * 60 * 1000;
 const NO_TOTALS = { total2: 0, total2Change: null, total3: 0, total3Change: null, totalsAt: null };
 
-type Totals = { total2: number; total2Change: number | null; total3: number; total3Change: number | null; at: number };
+type Totals = { total2: number; total2Change: number | null; total3: number; total3Change: number | null; at: number;
+  /** Market value per CoinGecko id, and of everything pegged to a dollar. Used to rebuild TOTAL2 and TOTAL3 candles. */
+  caps?: Record<string, number>; stable: number };
 
 async function coingecko(path: string) {
   const response = await fetch(`https://api.coingecko.com/api/v3/${path}`, { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
@@ -29,8 +31,8 @@ function changeExcluding(rows: any[], excluded: string[]): number | null {
 }
 
 /** CoinGecko refuses anonymous callers quickly, so it is asked at most every five minutes and its last answer is kept. */
-const getTotals = () => memo("market-totals", 60_000, async (): Promise<Totals | null> => {
-  const saved = await readBlob<Totals>("market-totals-v2");
+export const getTotals = () => memo("market-totals", 60_000, async (): Promise<Totals | null> => {
+  const saved = await readBlob<Totals>("market-totals-v3");
   if (saved && Date.now() - saved.at < TOTALS_FRESH) return saved;
   try {
     const [global, top] = await Promise.all([coingecko("global"), coingecko("coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h")]);
@@ -41,8 +43,10 @@ const getTotals = () => memo("market-totals", 60_000, async (): Promise<Totals |
       total2: Math.max(0, total - cap("bitcoin")), total2Change: changeExcluding(top, ["bitcoin"]),
       total3: Math.max(0, total - cap("bitcoin") - cap("ethereum")), total3Change: changeExcluding(top, ["bitcoin", "ethereum"]),
       at: Date.now(),
+      caps: Object.fromEntries(top.slice(0, 120).map((row: any) => [String(row.id), Number(row.market_cap) || 0])),
+      stable: top.filter((row: any) => Math.abs(Number(row.current_price) - 1) < 0.02 && Math.abs(Number(row.price_change_percentage_24h)) < 0.6).reduce((sum: number, row: any) => sum + (Number(row.market_cap) || 0), 0),
     };
-    await writeBlob("market-totals-v2", fresh);
+    await writeBlob("market-totals-v3", fresh);
     return fresh;
   } catch {
     return saved && Date.now() - saved.at < TOTALS_USABLE ? saved : null;
@@ -63,8 +67,8 @@ async function yahoo(symbol: string): Promise<{ value: number | null; changePct:
 }
 
 const getMacro = () => memo("market-macro", 60_000, async () => {
-  const [dxy, yields10y, nasdaq, gold] = await Promise.all([yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F")]);
-  return { dxy, yields10y, nasdaq, gold };
+  const [dxy, yields10y, nasdaq, gold, spx, usdidr] = await Promise.all([yahoo("DX-Y.NYB"), yahoo("^TNX"), yahoo("^IXIC"), yahoo("GC=F"), yahoo("^GSPC"), yahoo("IDR=X")]);
+  return { dxy, yields10y, nasdaq, gold, spx, usdidr };
 });
 
 const getSparklines = () => memo("market-sparklines", 5 * 60_000, () => Promise.all(COINS.map(({ symbol }) =>
@@ -77,12 +81,13 @@ export const getMarket = () => memo("market", 5_000, async () => {
     if (!ticker) throw new Error(`${symbol} price unavailable`);
     return { symbol, name, price: ticker.price, change: ticker.change, sparkline: [...sparklines[i].slice(0, -1), ticker.price], at: ticker.at };
   });
-  const { gold, ...crossAsset } = macro;
+  const { gold, spx, usdidr, ...crossAsset } = macro;
   return {
     coins: coins.map(({ at, ...coin }) => coin),
     ...(totals ? { total2: totals.total2, total2Change: totals.total2Change, total3: totals.total3, total3Change: totals.total3Change, totalsAt: new Date(totals.at).toISOString() } : NO_TOTALS),
     goldChange: gold.value === null ? null : gold.changePct,
     crossAsset,
+    quotes: { GOLD: gold, SPX: spx, USDIDR: usdidr },
     source: "Binance + CoinGecko + Yahoo Finance",
     // When the prices were actually observed, not when this response was built.
     dataAt: new Date(Math.min(...coins.map((coin) => coin.at))).toISOString(),

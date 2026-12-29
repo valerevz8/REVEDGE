@@ -28,6 +28,7 @@ const TERMS: Record<string, { en: [string, string]; id: [string, string] }> = {
   riskon: { en: ["Risk-on and risk-off", "Risk-on: money moves into riskier assets such as crypto. Risk-off: money moves to safety such as the dollar."], id: ["Risk-on dan risk-off", "Risk-on: uang masuk ke aset berisiko seperti crypto. Risk-off: uang pindah ke tempat aman seperti dolar."] },
   total3: { en: ["TOTAL2 and TOTAL3", "TOTAL2 is the value of all crypto without BTC. TOTAL3 leaves out BTC and ETH, so it shows how altcoins are doing."], id: ["TOTAL2 dan TOTAL3", "TOTAL2 itu nilai semua crypto tanpa BTC. TOTAL3 tanpa BTC dan ETH, jadi menunjukkan kondisi altcoin."] },
   reclaim: { en: ["Trigger and invalidation", "Trigger: what must happen before the idea counts. Invalidation: what proves the idea wrong."], id: ["Pemicu dan batal", "Pemicu: yang harus terjadi dulu supaya idenya berlaku. Batal: yang membuktikan idenya salah."] },
+  liquidation: { en: ["Liquidation", "The exchange closes your position because the margin has run out. The more leverage, the closer that price sits. Calculated for isolated margin; your exchange's figure can differ a little."], id: ["Likuidasi", "Bursa menutup paksa posisimu karena marginnya habis. Makin besar leverage, makin dekat harganya. Dihitung untuk margin isolated; angka di bursamu bisa sedikit berbeda."] },
   neutral: { en: ["Neutral", "The odds are within 2 points of 50%, so HALVER names no side."], id: ["Netral", "Peluangnya cuma beda kurang dari 2 poin dari 50%, jadi HALVER tidak memilih arah."] },
 };
 
