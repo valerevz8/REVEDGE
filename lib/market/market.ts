@@ -1,5 +1,4 @@
 import { binanceKlines, usdtTickers } from "../halver/binance";
-import { timed } from "../debug";
 import { memo, readBlob, writeBlob } from "../store";
 
 const COINS = [{ symbol: "BTC", name: "Bitcoin" }, { symbol: "ETH", name: "Ethereum" }, { symbol: "SOL", name: "Solana" }];
@@ -31,7 +30,7 @@ function changeExcluding(rows: any[], excluded: string[]): number | null {
 
 /** CoinGecko refuses anonymous callers quickly, so it is asked at most every five minutes and its last answer is kept. */
 const getTotals = () => memo("market-totals", 60_000, async (): Promise<Totals | null> => {
-  const saved = await readBlob<Totals>("market-totals");
+  const saved = await readBlob<Totals>("market-totals-v2");
   if (saved && Date.now() - saved.at < TOTALS_FRESH) return saved;
   try {
     const [global, top] = await Promise.all([coingecko("global"), coingecko("coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h")]);
@@ -43,7 +42,7 @@ const getTotals = () => memo("market-totals", 60_000, async (): Promise<Totals |
       total3: Math.max(0, total - cap("bitcoin") - cap("ethereum")), total3Change: changeExcluding(top, ["bitcoin", "ethereum"]),
       at: Date.now(),
     };
-    await writeBlob("market-totals", fresh);
+    await writeBlob("market-totals-v2", fresh);
     return fresh;
   } catch {
     return saved && Date.now() - saved.at < TOTALS_USABLE ? saved : null;
@@ -72,7 +71,7 @@ const getSparklines = () => memo("market-sparklines", 5 * 60_000, () => Promise.
   binanceKlines({ symbol: `${symbol}USDT`, interval: "1h", limit: 24 }).then((rows) => rows.map((row) => Number(row[4]))).catch(() => [] as number[]))));
 
 export const getMarket = () => memo("market", 5_000, async () => {
-  const [tickers, sparklines, totals, macro] = await Promise.all([timed("tickers", usdtTickers()), timed("spark", getSparklines()), timed("totals", getTotals()), timed("macro", getMacro())]);
+  const [tickers, sparklines, totals, macro] = await Promise.all([usdtTickers(), getSparklines(), getTotals(), getMacro()]);
   const coins = COINS.map(({ symbol, name }, i) => {
     const ticker = tickers.get(symbol);
     if (!ticker) throw new Error(`${symbol} price unavailable`);

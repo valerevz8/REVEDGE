@@ -95,6 +95,7 @@ export default function DirectionForecast() {
               {test && <p>{id
                 ? `Rekam uji: ${test.independent.toLocaleString("id-ID")} hari yang belum pernah dilihat model. Arah ${data.assets.map((asset) => `${asset.asset} benar ${num(asset.test.hitRate * 100, id)}%`).join(", ")}. Tebakan acak itu 50%, jadi pakai arah ini sebagai konteks, bukan sinyal entry.`
                 : `Track record in testing: ${test.independent.toLocaleString("en-US")} days the model had never seen. Direction right ${data.assets.map((asset) => `${num(asset.test.hitRate * 100, id)}% for ${asset.asset}`).join(", ")}. A coin flip is 50%, so read direction as context, not an entry signal.`}</p>}
+              {data.assets.some((asset) => asset.test.leaning.hitRate !== null) && <p>{id ? "Khusus hari saat HALVER condong ke satu sisi: " : "Only on days when HALVER leaned to one side: "}{data.assets.filter((asset) => asset.test.leaning.hitRate !== null).map((asset) => `${asset.asset} ${num(asset.test.leaning.hitRate! * 100, id)}% (${asset.test.leaning.independent} ${id ? "hari" : "days"})`).join(", ")}.</p>}
             </div>
           </>
         )}
