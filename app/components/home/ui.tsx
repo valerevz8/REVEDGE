@@ -70,4 +70,4 @@ export function Waiting({ failed, id, lines = 4 }: { failed: boolean; id: boolea
   return <div className="hv-wait" aria-label={id ? "Memuat" : "Loading"}>{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
 }
 
-export const toneOf = (value: number | null | undefined, dead = 0) => (value == null || Math.abs(value) <= dead ? "flat" : value > 0 ? "up" : "down");
+export const toneOf = (value: number | null | undefined, dead = 0.05) => (value == null || Math.abs(value) <= dead ? "flat" : value > 0 ? "up" : "down");

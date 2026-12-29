@@ -62,6 +62,13 @@ function buildMarketInput(market: any, params: URLSearchParams, fast: any = null
   };
 }
 
+/** What would confirm or cancel the forecast before a release, in the forecast's own direction. */
+const PLAN = {
+  BULLISH: { trigger: "BTC reclaims and holds the catalyst level with cross-asset confirmation.", invalidation: "BTC loses the pre-event structure or macro transmission turns against risk." },
+  BEARISH: { trigger: "BTC loses the key structure, then confirms a failed reclaim with breadth weakness.", invalidation: "BTC reclaims the failed level and holds with cross-asset confirmation." },
+  NEUTRAL: { trigger: "Wait for price and breadth to align.", invalidation: "No clean directional confirmation." },
+};
+
 function buildReactionInput(reaction: any, market: any): HalverInput["reaction"] {
   const expected = Math.max(0.1, Number(reaction.expectedMovePct ?? 0.5));
   const dxy = Number(market?.crossAsset?.dxy?.changePct ?? 0);
@@ -128,6 +135,8 @@ export async function GET(request: NextRequest) {
       decision: "WAIT" as const,
       ...(btcForecast ? {
         bias: btcForecast.lean,
+        ...PLAN[btcForecast.lean],
+        warnings: evaluated.warnings.filter((line) => !/directional edge/i.test(line)),
         biasScore: Math.round((btcForecast.up - 0.5) * 200),
         bullishProbability: Math.round(btcForecast.up * 100),
         bearishProbability: 100 - Math.round(btcForecast.up * 100),

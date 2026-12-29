@@ -28,10 +28,11 @@ export const getRecap = (type: string) => memo(`recap-${type}`, 10 * 60 * 1000, 
   const releases = pastReleases(type, Date.now());
   const rows = (await Promise.all(releases.map((release) => one(release).catch(() => null)))).filter((row): row is RecapRow => row !== null);
   if (releases.length && !rows.length) throw new Error("recap candles unavailable");
-  const average = (key: RecapStep) => {
-    const known = rows.flatMap((row) => row.moves[key] ?? []);
-    return known.length ? Number((known.reduce((s, v) => s + Math.abs(v), 0) / known.length).toFixed(2)) : null;
+  // The middle value: with six releases, one crash day would otherwise set the "usual" move by itself.
+  const usual = (key: RecapStep) => {
+    const sizes = rows.flatMap((row) => row.moves[key] ?? []).map(Math.abs).sort((a, b) => a - b), mid = sizes.length >> 1;
+    return sizes.length ? Number((sizes.length % 2 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2).toFixed(2)) : null;
   };
-  return { ok: true as const, type, rows, typical: { m15: average("m15"), h1: average("h1"), h4: average("h4"), h24: average("h24") }, source: "Binance spot 5m klines" };
+  return { ok: true as const, type, rows, typical: { m15: usual("m15"), h1: usual("h1"), h4: usual("h4"), h24: usual("h24") }, source: "Binance spot 5m klines" };
 });
 export type Recap = Awaited<ReturnType<typeof getRecap>>;

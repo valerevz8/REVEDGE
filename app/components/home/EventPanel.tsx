@@ -67,8 +67,8 @@ function Recaps({ start, id }: { start: string; id: boolean }) {
         <Choice label={id ? "Jenis rilis" : "Release type"} value={type} onChange={setType} options={RECAPS.map((value) => ({ value, label: value }))} /></div>
       {!data ? <Waiting failed={failed} id={id} /> : <>
         <p className="hv-say">{data.typical.h1 !== null && data.typical.h24 !== null && (id
-          ? <>Setelah {type}, BTC rata-rata gerak <b>{num(data.typical.h1, id)}%</b> di jam pertama dan <b>{num(data.typical.h24, id)}%</b> dalam 24 jam, naik atau turun.</>
-          : <>After {type}, BTC moved <b>{num(data.typical.h1, id)}%</b> on average in the first hour and <b>{num(data.typical.h24, id)}%</b> within 24 hours, up or down.</>)}</p>
+          ? <>Setelah {type}, BTC biasanya bergerak sekitar <b>{num(data.typical.h1, id)}%</b> di jam pertama dan <b>{num(data.typical.h24, id)}%</b> dalam 24 jam, naik atau turun.</>
+          : <>After {type}, BTC usually moved about <b>{num(data.typical.h1, id)}%</b> in the first hour and <b>{num(data.typical.h24, id)}%</b> within 24 hours, up or down.</>)}</p>
         <table className="hv-table"><thead><tr><th scope="col">{id ? "Rilis" : "Release"}</th><th scope="col" className="wide">{id ? "24 jam" : "24 hours"}</th><th scope="col">{id ? "15 mnt" : "15 min"}</th><th scope="col">{id ? "1 jam" : "1 hour"}</th><th scope="col">{id ? "4 jam" : "4 hours"}</th><th scope="col">{id ? "24 jam" : "24 hours"}</th></tr></thead>
           <tbody>{data.rows.map((row) => <tr key={row.date} className={row === latest && Date.now() - row.utcMs < 48 * HOUR ? "new" : ""}><th scope="row">{day(row.utcMs, id)}</th><td className="wide"><Spark path={row.path} /></td>{(["m15", "h1", "h4", "h24"] as const).map((k) => <td key={k} className={toneOf(row.moves[k], 0.05)}>{row.moves[k] === null ? "—" : signed(row.moves[k]!, id)}</td>)}</tr>)}</tbody></table>
       </>}
