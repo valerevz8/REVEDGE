@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
         biasScore: Math.round((btcForecast.up - 0.5) * 200),
         bullishProbability: Math.round(btcForecast.up * 100),
         bearishProbability: 100 - Math.round(btcForecast.up * 100),
-        rationale: [`Market state: ${evaluated.marketState}.`],
+        rationale: [`Short-term move: ${evaluated.marketState}.`],
       } : {}),
     };
     const profile = classifyEvent(eventType, searchParams.get("eventCategory") || "");

@@ -29,7 +29,7 @@ const copyID={
 function splitTitle(title:string):[string,string|null]{const at=title.lastIndexOf(" — ");const month=at>0?title.slice(at+3):"";return monthID[month]?[title.slice(0,at),month]:[title,null]}
 function titleOf(e:Event,id:boolean){if(!id)return e.title;const[base,month]=splitTitle(e.title);return `${titleID[base]??base}${month?` — ${monthID[month]}`:""}`}
 function noteOf(e:Event,id:boolean){return id?(noteID[splitTitle(e.title)[0]]??e.note):e.note}
-function daysUntil(ms:number,id:boolean){const d=ms-Date.now();if(d<=0)return id?"HARI INI":"TODAY";const n=Math.ceil(d/86400000);return id?`${n} HARI`:n===1?"1 DAY":`${n} DAYS`}
+function daysUntil(ms:number,id:boolean){const d=ms-Date.now();const day=(t:number)=>Math.floor((t+7*3600000)/86400000);const n=day(ms)-day(Date.now());if(d<=0||n<=0)return id?"HARI INI":"TODAY";return id?`${n} HARI`:n===1?"1 DAY":`${n} DAYS`}
 function keyOf(d:Date){return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`}
 function monthTitle(d:Date,id:boolean){return d.toLocaleDateString(id?"id-ID":"en-US",{month:"long",year:"numeric",timeZone:"UTC"})}
 function impactForDay(events:Event[],date:string,filter:Filter){const list=events.filter(e=>e.date===date&&(filter==="ALL"||filter==="HIGH"?(filter==="ALL"||e.impact==="HIGH"):e.category===filter));return{events:list,high:list.some(e=>e.impact==="HIGH"),medium:list.some(e=>e.impact==="MEDIUM")}}

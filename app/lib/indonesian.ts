@@ -381,7 +381,7 @@ const PHRASES: Record<string, string> = {
 
 const MONTHS: Record<string, string> = { January: "Januari", February: "Februari", March: "Maret", April: "April", May: "Mei", June: "Juni", July: "Juli", August: "Agustus", September: "September", October: "Oktober", November: "November", December: "Desember" };
 const RELEASES: Record<string, string> = { "JOLTS Job Openings": "Lowongan Kerja JOLTS", "Employment Situation / NFP": "Laporan Ketenagakerjaan / NFP", "U.S. Trade Balance": "Neraca Perdagangan AS", "PCE / Personal Income & Outlays": "PCE / Pendapatan & Pengeluaran Pribadi" };
-const STATES: Record<string, string> = { "NO EDGE": "BELUM ADA EDGE", "REVERSAL WATCH": "PANTAU PEMBALIKAN" };
+const STATES: Record<string, string> = { "EARLY BULLISH": "mulai naik", "BULLISH": "naik", "CONFIRMED BULLISH": "naik kuat", "EARLY BEARISH": "mulai turun", "BEARISH": "turun", "CONFIRMED BEARISH": "turun kuat", "NO EDGE": "datar", "REVERSAL WATCH": "bisa berbalik" };
 const WORDS: Array<[RegExp, string]> = [[/\bDXY firm\b/, "DXY menguat"], [/\bDXY soft\b/, "DXY melunak"], [/\byields firm\b/, "yield naik"], [/\byields ease\b/, "yield turun"], [/\bNasdaq supportive\b/, "Nasdaq mendukung"], [/\bNasdaq weak\b/, "Nasdaq lemah"], [/\bETH up\b/, "ETH naik"], [/\bETH down\b/, "ETH turun"], [/\bSOL up\b/, "SOL naik"], [/\bSOL down\b/, "SOL turun"], [/— = DATA UNAVAILABLE/, "— = DATA TIDAK TERSEDIA"]];
 
 export function toIndonesian(text: string): string {
