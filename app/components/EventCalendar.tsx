@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { sharedFetch } from "../lib/shared-fetch";
 import { usePreferences } from "./Preferences";
 
 type Event = { id:string; date:string; timeET:string; title:string; category:"MACRO"|"FED"|"LABOR"; impact:"HIGH"|"MEDIUM"; source:string; note:string; wib:string; et:string; uk:string; utcMs:number; timed?:boolean };
@@ -47,7 +48,7 @@ export default function EventCalendar(){
   const {language}=usePreferences(); const id=language==="id";
   const [events,setEvents]=useState<Event[]>([]);const [filter,setFilter]=useState<Filter>("ALL");const [loading,setLoading]=useState(true);
   const [cursor,setCursor]=useState(()=>{const d=new Date();return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1))});const [selectedDate,setSelectedDate]=useState(()=>keyOf(new Date()));const detailRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{fetch("/api/calendar?range=all",{cache:"no-store"}).then(r=>r.json()).then(d=>setEvents(d.events??[])).catch(()=>setEvents([])).finally(()=>setLoading(false))},[]);
+  useEffect(()=>{sharedFetch("/api/calendar?range=all").then(r=>r.json()).then(d=>setEvents(d.events??[])).catch(()=>setEvents([])).finally(()=>setLoading(false))},[]);
   const filtered=useMemo(()=>events.filter(e=>filter==="ALL"||filter==="HIGH"?(filter==="ALL"||e.impact==="HIGH"):e.category===filter),[events,filter]);
   const nextHigh=events.find(e=>e.impact==="HIGH"&&e.timed!==false&&e.utcMs>=Date.now());const upcomingCount=events.filter(e=>e.utcMs>=Date.now()-86400000&&e.utcMs<=Date.now()+35*86400000).length;const first=(cursor.getUTCDay()+6)%7;const days=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,0)).getUTCDate();
   const cells=Array.from({length:Math.ceil((first+days)/7)*7},(_,i)=>{const n=i-first;return n<0||n>=days?null:new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),n+1))});const selected=filtered.filter(e=>e.date===selectedDate);const selectedIntel=selected[0]?intel(selected[0],id):null;const todayKey=keyOf(new Date());

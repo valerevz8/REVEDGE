@@ -49,7 +49,8 @@ function asOf<T extends { readyAt: number }>(rows: T[], t: number): T | null {
   return found >= 0 && t - rows[found].readyAt < 7 * DAY_MS ? rows[found] : null;
 }
 
-export type Row = { t: number; close: number; x: number[]; raw: Record<Feature, number | null>; vol: number };
+export type Row = { t: number; close: number; x: number[]; raw: Record<Feature, number | null>; /** Per-candle volatility used for the price range. */
+  vol: number };
 
 export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
   const n = bars.length;
@@ -69,6 +70,10 @@ export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
   for (let i = WARMUP; i < n; i += 1) {
     const vol = sd(lr.slice(i - 179, i + 1));
     if (!(vol > 0)) continue;
+    let ew = 0, ws = 0;
+    for (let j = 0; j < 60; j += 1) { const weight = 0.94 ** j; ew += weight * lr[i - j] ** 2; ws += weight; }
+    // Ranges follow recent volatility, tempered by the 30-day level so one calm day does not shrink them.
+    const rangeVol = Math.sqrt(0.7 * (ew / ws) + 0.3 * vol ** 2);
     const at = bars[i].t + BAR_MS;
     const c = bars[i].c;
     const back = (m: number) => Math.log(c / bars[i - m].c);
@@ -83,7 +88,7 @@ export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
     rows.push({
       t: at,
       close: c,
-      vol,
+      vol: rangeVol,
       raw: {
         trend: (c / emas[i] - 1) * 100,
         momentum1d: (Math.exp(back(6)) - 1) * 100,
@@ -160,38 +165,70 @@ export function predict(model: Fitted, x: number[]) {
 
 export type TestReport = {
   from: number; to: number; calls: number; independent: number;
-  hitRate: number; upRate: number; brier: number; brierCoin: number;
-  strong: { calls: number; independent: number; hitRate: number | null };
-  buckets: Array<{ from: number; to: number; n: number; predicted: number; actual: number }>;
+  hitRate: number; upRate: number;
+  /** Results only for candles where the page would have named a side. */
+  leaning: { independent: number; hitRate: number | null };
+  range: { target: number; covered: number };
 };
+export type Evaluation = { report: TestReport; slope: number };
 
-export function walkForward(rows: Row[], horizon: number, minTrain = 6 * 365, refitEvery = 180): TestReport | null {
+/** Closer to 50% than this and the page says neutral instead of naming a side. */
+export const LEAN_EDGE = 0.02;
+export const RANGE_TARGET = 0.8;
+
+const logit = (p: number) => Math.log(p / (1 - p));
+/** Pulls a raw probability towards 50% by the amount past forecasts turned out to be overconfident. */
+export const calibrate = (p: number, slope: number) => sigmoid(slope * logit(p));
+
+export function lookahead(rows: Row[], horizon: number) {
   const byTime = new Map(rows.map((r) => [r.t, r.close]));
-  const label = (r: Row) => { const later = byTime.get(r.t + horizon * BAR_MS); return later === undefined ? null : later > r.close ? 1 : 0; };
-  const usable = rows.map((r) => ({ r, y: label(r) })).filter((e): e is { r: Row; y: 0 | 1 } => e.y !== null);
-  const scored: Array<{ p: number; y: number; t: number }> = [];
+  return rows.flatMap((r) => {
+    const later = byTime.get(r.t + horizon * BAR_MS);
+    return later === undefined ? [] : [{ r, y: later > r.close ? 1 : 0, size: Math.abs(Math.log(later / r.close)) / (r.vol * Math.sqrt(horizon)) }];
+  });
+}
+
+export function quantile(values: number[], q: number) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+}
+
+/** One-parameter calibration: the slope that best maps raw log-odds to what happened, kept in 0..1. */
+function calibrationSlope(scored: Array<{ p: number; y: number }>, horizon: number) {
+  let a = 0.5;
+  for (let step = 0; step < 25; step += 1) {
+    let g = 0, h = 0;
+    for (const s of scored) { const z = logit(s.p), q = sigmoid(a * z); g += (q - s.y) * z / horizon; h += q * (1 - q) * z * z / horizon; }
+    if (!(h > 0)) break;
+    const next = clamp(a - g / h, 0, 1);
+    if (Math.abs(next - a) < 1e-6) { a = next; break; }
+    a = next;
+  }
+  return a;
+}
+
+export function walkForward(rows: Row[], horizon: number, minTrain = 6 * 365, refitEvery = 540): Evaluation | null {
+  const usable = lookahead(rows, horizon);
+  const scored: Array<{ p: number; y: number; t: number; inside: boolean }> = [];
   for (let start = minTrain; start < usable.length; start += refitEvery) {
     const cutoff = usable[start].r.t - horizon * BAR_MS;
     const train = usable.slice(0, start).filter((e) => e.r.t <= cutoff);
     const model = fit(train.map((e) => e.r.x), train.map((e) => e.y), horizon);
-    for (const e of usable.slice(start, start + refitEvery)) scored.push({ p: predict(model, e.r.x).up, y: e.y, t: e.r.t });
+    const width = quantile(train.map((e) => e.size), RANGE_TARGET);
+    for (const e of usable.slice(start, start + refitEvery)) scored.push({ p: predict(model, e.r.x).up, y: e.y, t: e.r.t, inside: e.size <= width });
   }
   if (scored.length < 500) return null;
+  const slope = calibrationSlope(scored, horizon);
   const hit = (list: typeof scored) => list.filter((s) => (s.p >= 0.5 ? 1 : 0) === s.y).length / list.length;
-  const strong = scored.filter((s) => Math.abs(s.p - 0.5) >= STRONG_EDGE);
-  const edges = [0, 0.44, 0.47, 0.5, 0.53, 0.56, 1];
+  const leaning = scored.filter((s) => Math.abs(calibrate(s.p, slope) - 0.5) >= LEAN_EDGE);
   return {
-    from: scored[0].t, to: scored[scored.length - 1].t,
-    calls: scored.length, independent: Math.floor(scored.length / horizon),
-    hitRate: hit(scored), upRate: mean(scored.map((s) => s.y)),
-    brier: mean(scored.map((s) => (s.p - s.y) ** 2)), brierCoin: 0.25,
-    strong: { calls: strong.length, independent: Math.floor(strong.length / horizon), hitRate: strong.length ? hit(strong) : null },
-    buckets: edges.slice(0, -1).map((from, i) => {
-      const inside = scored.filter((s) => s.p >= from && s.p < edges[i + 1]);
-      return { from, to: edges[i + 1], n: inside.length, predicted: mean(inside.map((s) => s.p)), actual: mean(inside.map((s) => s.y)) };
-    }).filter((b) => b.n > 0),
+    slope,
+    report: {
+      from: scored[0].t, to: scored[scored.length - 1].t,
+      calls: scored.length, independent: Math.floor(scored.length / horizon),
+      hitRate: hit(scored), upRate: mean(scored.map((s) => s.y)),
+      leaning: { independent: Math.floor(leaning.length / horizon), hitRate: leaning.length >= 30 * horizon ? hit(leaning) : null },
+      range: { target: RANGE_TARGET, covered: mean(scored.map((s) => (s.inside ? 1 : 0))) },
+    },
   };
 }
-
-/** Below this distance from 50% the page says neutral instead of naming a side. */
-export const STRONG_EDGE = 0.03;

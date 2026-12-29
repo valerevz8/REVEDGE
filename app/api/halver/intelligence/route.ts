@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { binanceKlines } from "../../../../lib/halver/binance";
+import { getForecast } from "../../../../lib/forecast/forecast";
+import { getMarket } from "../../../../lib/market/market";
+import { cdn } from "../../../../lib/store";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type Candle = [number, string, string, string, string, string, number, string, number, string, string, string];
 type Market = {
@@ -79,12 +85,8 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const eventMs = Number(url.searchParams.get("eventMs") ?? 0);
-    const [marketResponse, btc] = await Promise.all([
-      fetch(new URL("/api/market", url), { cache: "no-store" }),
-      candles("BTCUSDT"),
-    ]);
-    if (!marketResponse.ok) throw new Error("Market snapshot unavailable");
-    const market = (await marketResponse.json()) as Market;
+    const [market, btc, forecast] = await Promise.all([getMarket(), candles("BTCUSDT"), getForecast().catch(() => null)]);
+    const btcForecast = forecast?.assets.find((asset) => asset.asset === "BTC");
     const lq = liquidity(btc);
     const st = structure(btc);
     const flow = flowScore(btc);
@@ -109,7 +111,8 @@ export async function GET(request: Request) {
     const vexScore = Math.round(components.reduce((sum, item) => sum + item.score * item.weight, 0) / 100);
     const directional = macroScore * 0.25 + marketStructure * 0.2 + cryptoAlignment * 0.2 + breadthScore * 0.15 + cross.score * 0.2;
     const biasScore = Math.round((directional - 50) * 2);
-    const bias = biasScore >= 12 ? "BULLISH" : biasScore <= -12 ? "BEARISH" : "NEUTRAL";
+    // One direction for the whole page: the tested forecast, with the local score only as a fallback.
+    const bias = btcForecast?.lean ?? (biasScore >= 12 ? "BULLISH" : biasScore <= -12 ? "BEARISH" : "NEUTRAL");
 
     const checklist = [
       { label: "Macro catalyst defined", ok: eventMs > 0 },
@@ -131,7 +134,7 @@ export async function GET(request: Request) {
     const phase = eventMs && Date.now() < eventMs ? "PRE_EVENT" : "POST_EVENT";
 
     const scenarioBase = clamp(35 + (100 - vexScore) * 0.2 + lq.imbalance * 0.25);
-    const bullish = clamp(Math.round(50 + biasScore * 0.45));
+    const bullish = btcForecast ? Math.round(btcForecast.up * 100) : clamp(Math.round(50 + biasScore * 0.45));
     const bearish = 100 - bullish;
     const whipsaw = clamp(Math.round(scenarioBase));
     // The three scenarios are exclusive, so they share 100%: what whipsaw leaves is split by directional odds.
@@ -157,8 +160,9 @@ export async function GET(request: Request) {
       structure: { trendPct: st.trend, positionPct: st.position, recentHigh: st.recentHigh, recentLow: st.recentLow },
       reaction: { initial: "WICK ≠ ACCEPTANCE", note: "A spike is only an initial reaction. HALVER waits for the level to hold and for cross-asset transmission to confirm." },
       sources: { candles: "Binance public market data", market: "HALVER /api/market", flow: "Binance taker-buy volume proxy" },
-    }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+    }, { headers: cdn(15, "eventMs") });
+  } catch (error) {
+    console.error("HALVER suite error", error);
     return NextResponse.json({ ok: false, error: "HALVER intelligence temporarily unavailable" }, { status: 503 });
   }
 }

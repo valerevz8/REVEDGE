@@ -1,5 +1,5 @@
 {
-  "name": "revedge",
+  "name": "halver",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@netlify/blobs": "^11.0.1",
-    "@netlify/functions": "^4.2.1",
     "next": "^15.4.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
@@ -20,5 +19,8 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.10"
   }
 }

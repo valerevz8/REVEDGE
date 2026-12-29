@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cdn } from "../../../lib/store";
 import { EVENTS, etToUtcMs } from "../../../lib/calendar/events";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,9 +30,6 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => a.utcMs - b.utcMs);
 
   return NextResponse.json({ events, updatedAt: new Date().toISOString(), windowDays: WINDOW_DAYS }, {
-    headers: {
-      "Cache-Control": "public, max-age=0, s-maxage=600",
-      "Netlify-Vary": "query=range",
-    },
+    headers: cdn(600, "range"),
   });
 }

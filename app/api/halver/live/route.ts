@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getForecast } from "../../../../lib/forecast/forecast";
+import { getEvents } from "../../../../lib/halver/events";
+import { getFastMarket } from "../../../../lib/halver/fast";
+import { getReaction } from "../../../../lib/halver/reaction";
+import { getMarket } from "../../../../lib/market/market";
+import { cdn } from "../../../../lib/store";
 import { evaluateHalver, type CrossAsset, type HalverInput } from "../../../../lib/halver/decision-engine";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const maxDuration = 60;
 
 const clamp = (n: number, min = -1, max = 1) => Math.max(min, Math.min(max, n));
 const pctSignal = (value: number, scale: number) => clamp(value / scale);
@@ -14,13 +20,13 @@ function num(params: URLSearchParams, key: string, fallback = 0) {
 
 function classifyEvent(title = "", category = "") {
   const t = `${title} ${category}`.toUpperCase();
-  if (t.includes("FOMC")) return { type: "FOMC", policyPressure: 0.915, sensitivity: 1.0 };
-  if (t.includes("CPI")) return { type: "CPI", policyPressure: 0.65, sensitivity: 0.95 };
-  if (t.includes("PCE")) return { type: "PCE", policyPressure: 0.65, sensitivity: 0.95 };
-  if (t.includes("PPI")) return { type: "PPI", policyPressure: 0.45, sensitivity: 0.8 };
-  if (t.includes("NFP") || t.includes("EMPLOYMENT SITUATION")) return { type: "NFP", policyPressure: 0.35, sensitivity: 0.8 };
-  if (t.includes("JOLTS")) return { type: "JOLTS", policyPressure: 0.2, sensitivity: 0.6 };
-  return { type: "MACRO", policyPressure: 0.15, sensitivity: 0.55 };
+  if (t.includes("FOMC")) return { type: "FOMC", sensitivity: 1.0 };
+  if (t.includes("CPI")) return { type: "CPI", sensitivity: 0.95 };
+  if (t.includes("PCE")) return { type: "PCE", sensitivity: 0.95 };
+  if (t.includes("PPI")) return { type: "PPI", sensitivity: 0.8 };
+  if (t.includes("NFP") || t.includes("EMPLOYMENT SITUATION")) return { type: "NFP", sensitivity: 0.8 };
+  if (t.includes("JOLTS")) return { type: "JOLTS", sensitivity: 0.6 };
+  return { type: "MACRO", sensitivity: 0.55 };
 }
 
 function buildMarketInput(market: any, params: URLSearchParams, fast: any = null, intelSignal = 0): HalverInput["market"] {
@@ -38,11 +44,9 @@ function buildMarketInput(market: any, params: URLSearchParams, fast: any = null
   const cryptoRegime = clamp(fastRegime * 0.60 + slowRegime * 0.20 + intelSignal * 0.20);
   const fastTransmission = clamp((Number(fast?.btc?.score ?? 0) * 0.55 + Number(fast?.breadth ?? 0) / 100 * 0.25 + intelSignal * 0.20));
   const transmission = clamp(fastTransmission * 0.65 + (nasdaq / 1.5 - dxy / 1.5 - yields / 0.5 + total3 / 2) / 4 * 0.35);
-  const policyPressure = params.has("policyPressure")
-    ? num(params, "policyPressure")
-    : params.has("preset")
-      ? num(params, "policyPressure", profile.policyPressure)
-      : profile.policyPressure;
+  // Neutral until the release is known. Fixed hawkish values here used to pull every FOMC, CPI, PCE,
+  // PPI and NFP towards bearish before any number was out.
+  const policyPressure = num(params, "policyPressure", 0);
 
   return {
     regime: cryptoRegime,
@@ -93,29 +97,21 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const eventMs = num(searchParams, "eventMs", 0);
-    const expectedMovePct = searchParams.get("expectedMovePct");
+    const expectedMovePct = num(searchParams, "expectedMovePct", 0);
     const eventType = searchParams.get("eventType") || classifyEvent(searchParams.get("event") || "", searchParams.get("eventCategory") || "").type;
 
-    const [marketResponse, fastResponse, intelligenceResponse] = await Promise.all([
-      fetch(new URL("/api/market", request.url), { cache: "no-store", headers: { accept: "application/json" } }),
-      fetch(new URL("/api/halver/fast-market", request.url), { cache: "no-store", headers: { accept: "application/json" } }),
-      fetch(new URL("/api/intelligence", request.url), { cache: "no-store", headers: { accept: "application/json" } }),
+    // Called directly rather than over HTTP: one visitor request used to start four function invocations.
+    const [market, fast, intelligence, forecast] = await Promise.all([
+      getMarket(),
+      getFastMarket().catch(() => null),
+      getEvents().catch(() => null),
+      getForecast().catch(() => null),
     ]);
-    if (!marketResponse.ok) throw new Error("Market data unavailable");
-    const market = await marketResponse.json();
-    const fast = fastResponse.ok ? await fastResponse.json() : null;
-    const intelligence = intelligenceResponse.ok ? await intelligenceResponse.json() : null;
     const lead = intelligence?.events?.[0];
     const intelSignal = lead?.direction === "Risk-off" ? -0.85 : lead?.direction === "Risk-on" ? 0.85 : 0;
-
-    let reaction: any = null;
-    if (eventMs > 0 && eventMs <= Date.now()) {
-      const reactionUrl = new URL("/api/halver/reaction", request.url);
-      reactionUrl.searchParams.set("eventMs", String(eventMs));
-      if (expectedMovePct) reactionUrl.searchParams.set("expectedMovePct", expectedMovePct);
-      const reactionResponse = await fetch(reactionUrl, { cache: "no-store", headers: { accept: "application/json" } });
-      if (reactionResponse.ok) reaction = await reactionResponse.json();
-    }
+    const reaction: any = eventMs > 0 && eventMs <= Date.now()
+      ? await getReaction(eventMs, expectedMovePct > 0 ? expectedMovePct : undefined).catch(() => null)
+      : null;
 
     const input: HalverInput = {
       market: buildMarketInput(market, searchParams, fast, intelSignal),
@@ -123,14 +119,28 @@ export async function GET(request: NextRequest) {
       ...(reaction?.reaction ? { reaction: buildReactionInput(reaction, market) } : {}),
     };
 
-    const result = evaluateHalver(input);
+    const evaluated = evaluateHalver(input);
+    const btcForecast = forecast?.assets.find((asset) => asset.asset === "BTC");
+    // Before a release the only tested direction is the forecast, so its odds are the ones shown, and
+    // nothing is called LONG or SHORT until price has reacted.
+    const result = evaluated.phase !== "PRE_EVENT" ? evaluated : {
+      ...evaluated,
+      decision: "WAIT" as const,
+      ...(btcForecast ? {
+        bias: btcForecast.lean,
+        biasScore: Math.round((btcForecast.up - 0.5) * 200),
+        bullishProbability: Math.round(btcForecast.up * 100),
+        bearishProbability: 100 - Math.round(btcForecast.up * 100),
+        rationale: [`Market state: ${evaluated.marketState}.`],
+      } : {}),
+    };
     const profile = classifyEvent(eventType, searchParams.get("eventCategory") || "");
 
     return NextResponse.json({
       ok: true,
       engine: "HALVER Decision Engine v2",
       eventType: profile.type,
-      eventProfile: { policySensitivity: profile.policyPressure, directionalSensitivity: profile.sensitivity },
+      eventProfile: { directionalSensitivity: profile.sensitivity },
       mode: reaction?.reaction ? "POST_EVENT" : "PRE_EVENT",
       eventMs: eventMs || null,
       preset: searchParams.get("preset") || null,
@@ -155,7 +165,7 @@ export async function GET(request: NextRequest) {
         fastMarket: fast?.source ?? "Intraday market feed",
       },
       observedAt: new Date().toISOString(),
-    }, { headers: { "Cache-Control": "no-store" } });
+    }, { headers: cdn(15, "eventMs|eventType|eventCategory|event|expectedMovePct|policyPressure|expectations|positioning|surprise") });
   } catch (error) {
     console.error("HALVER live engine error", error);
     return NextResponse.json({ ok: false, error: "HALVER live engine unavailable" }, { status: 503 });

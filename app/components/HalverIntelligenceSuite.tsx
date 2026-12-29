@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { sharedFetch } from "../lib/shared-fetch";
 
 type ComponentScore = { name: string; score: number; weight: number };
 type Intelligence = {
@@ -32,12 +33,12 @@ export default function HalverIntelligenceSuite() {
     let active = true;
     const load = async () => {
       try {
-        const calendarResponse = await fetch("/api/calendar", { cache: "no-store" });
+        const calendarResponse = await sharedFetch("/api/calendar");
         const calendar = calendarResponse.ok ? await calendarResponse.json() : { events: [] };
         const fomc = (calendar.events ?? []).find((x: Event) => /FOMC Decision/i.test(x.title)) as Event | undefined;
         if (active) setEvent(fomc ?? null);
         const qs = fomc ? `?eventMs=${encodeURIComponent(String(fomc.utcMs))}` : "";
-        const response = await fetch(`/api/halver/intelligence${qs}`, { cache: "no-store" });
+        const response = await sharedFetch(`/api/halver/intelligence${qs}`);
         if (!response.ok) throw new Error("intelligence");
         const payload = await response.json();
         if (active && payload.ok) { setData(payload); setError(false); }
@@ -138,7 +139,7 @@ export default function HalverIntelligenceSuite() {
         </div>
 
         <div className="halver-suite-card">
-          <div className="halver-suite-title"><span>LIQUIDITY RADAR · BTC</span><b style={{ color: tone(data.liquidity.sweepRisk) }}>{data.liquidity.sweepRisk} SWEEP RISK</b></div>
+          <div className="halver-suite-title"><span>LIQUIDITY RADAR · BTC</span><b style={{ color: tone(data.liquidity.sweepRisk) }}>{`${data.liquidity.sweepRisk} SWEEP RISK`}</b></div>
           <div className="halver-liq">
             <div className="halver-stat"><span>BUY-SIDE LIQUIDITY</span><strong>{money(data.liquidity.buySideLevel)}</strong><small>cluster strength {data.liquidity.buyStops}% · {data.liquidity.highClusters} cluster(s)</small></div>
             <div className="halver-stat"><span>SELL-SIDE LIQUIDITY</span><strong>{money(data.liquidity.sellSideLevel)}</strong><small>cluster strength {data.liquidity.sellStops}% · {data.liquidity.lowClusters} cluster(s)</small></div>

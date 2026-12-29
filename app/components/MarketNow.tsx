@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sharedFetch } from "../lib/shared-fetch";
 
 type MarketCoin = { symbol: string; price: number; change: number; sparkline?: number[] };
 type MarketData = { dataAt?: string | null; coins: MarketCoin[]; total2: number; total2Change: number | null; total3: number; total3Change: number | null };
@@ -61,7 +62,7 @@ export default function MarketNow() {
     let mounted = true;
     const load = async () => {
       try {
-        const res = await fetch("/api/market", { cache: "no-store" });
+        const res = await sharedFetch("/api/market");
         if (!res.ok) throw new Error("market request failed");
         const data = await res.json();
         if (mounted) {

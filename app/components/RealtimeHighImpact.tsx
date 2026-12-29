@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { sharedFetch } from "../lib/shared-fetch";
+import DirectionForecast from "./DirectionForecast";
 import HighImpact from "./HighImpact";
 import PredictiveDecision from "./PredictiveDecision";
 import HalverBrainLive from "./HalverBrainLive";
@@ -26,7 +28,7 @@ export default function RealtimeHighImpact() {
 
   const poll = useCallback(async () => {
     try {
-      const response = await fetch("/api/intelligence", { cache: "default" });
+      const response = await sharedFetch("/api/intelligence");
       if (!response.ok) return;
       const data = await response.json();
       const top: IntelligenceEvent | undefined = data.events?.[0];
@@ -88,6 +90,7 @@ export default function RealtimeHighImpact() {
         }
       `}</style>
       <PredictiveDecision />
+      <DirectionForecast />
       <HighImpact key={tick} />
       <HalverBrainLive />
       <HalverIntelligenceSuite />

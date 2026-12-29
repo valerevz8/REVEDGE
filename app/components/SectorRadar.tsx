@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sharedFetch } from "../lib/shared-fetch";
 import { usePreferences } from "./Preferences";
 
 type Row = { symbol: string; change: number };
@@ -17,7 +18,7 @@ export default function SectorRadar() {
     let mounted = true;
     const load = async () => {
       try {
-        const response = await fetch("/api/sectors", { cache: "no-store" });
+        const response = await sharedFetch("/api/sectors");
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json();
         if (mounted) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cdn } from "../../../../lib/store";
 
 type Scenario = { id: string; label: string; consequence: string; reaction: string; transmission: string; pressure: "BULLISH" | "BEARISH" | "NEUTRAL" };
 
@@ -30,7 +31,7 @@ const PROFILES: Record<string, { unit: string; below: Scenario; inline: Scenario
   FOMC: {
     unit: "policy stance vs market expectation",
     below: { id: "DOVISH", label: "More dovish than expected", consequence: "Policy path becomes easier than priced.", reaction: "Bullish reaction is favored only if BTC accepts the move.", transmission: "Yields / DXY lower → Nasdaq / crypto liquidity → BTC → ETH/SOL/TOTAL3.", pressure: "BULLISH" },
-    inline: { id: "INLINE", label: "In line", consequence: "Policy outcome broadly matches pricing.", reaction: "Positioning unwind and Powell guidance may dominate the initial move.", transmission: "Wait for rates, DXY and BTC acceptance to resolve direction.", pressure: "NEUTRAL" },
+    inline: { id: "INLINE", label: "In line", consequence: "Policy outcome broadly matches pricing.", reaction: "Positioning unwind and the Chair's guidance may dominate the initial move.", transmission: "Wait for rates, DXY and BTC acceptance to resolve direction.", pressure: "NEUTRAL" },
     above: { id: "HAWKISH", label: "More hawkish than expected", consequence: "Policy path becomes tighter than priced.", reaction: "Bearish reaction is favored only if BTC loses the event level and macro confirms.", transmission: "Yields / DXY higher → liquidity tightens → BTC → alt breadth.", pressure: "BEARISH" },
   },
   JOLTS: {
@@ -64,5 +65,5 @@ export async function GET(request: Request) {
   const title = url.searchParams.get("title") || "Macro Catalyst";
   const type = typeOf(title, url.searchParams.get("eventType"));
   const profile = PROFILES[type];
-  return NextResponse.json({ ok: true, eventType: type, title, unit: profile.unit, scenarios: [profile.below, profile.inline, profile.above], note: "Scenario map only. It does not claim the actual release or a guaranteed market response. Acceptance and cross-asset transmission must validate the path." }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, eventType: type, title, unit: profile.unit, scenarios: [profile.below, profile.inline, profile.above], note: "Scenario map only. It does not claim the actual release or a guaranteed market response. Acceptance and cross-asset transmission must validate the path." }, { headers: cdn(86400, "title|eventType") });
 }
