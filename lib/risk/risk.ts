@@ -1,7 +1,7 @@
 import { EVENTS, etToUtcMs } from "../calendar/events";
 import { IMPACT, releaseType, type ImpactType } from "../calendar/impact";
 import { RELEASES } from "../calendar/releases";
-import { ASSETS, isPair, type Asset, type Kind } from "../assets";
+import { ASSETS, isPair, isStock, type Asset, type Kind } from "../assets";
 import { BAR_MS } from "../forecast/model";
 import { memo, readBlob, writeBlob } from "../store";
 import { END_MAX, END_STEP, Z_STEP, cutsFor, endBelow, type Horizon, type HorizonKey } from "./math";
@@ -10,7 +10,7 @@ import { basketWeights, recentHours, candles, hourly, type Candle, type Weights,
 
 /**
  * Stop risk: how often price touched a level this far away within the horizon, measured on every candle
- * of the last five years (ten for gold, currencies and the S&P 500) and scaled by current volatility.
+ * of the last five years (ten for gold, currencies and indices) and scaled by current volatility.
  * Direction is close to a coin flip; the size of moves is not, which is why this number can be trusted,
  * and every asset is tested the same way.
  */
@@ -34,9 +34,9 @@ const SESSION: Plan = { year: 252, month: 21, perDay: 1, refit: 60, setup: {
   h72: { bars: 3, weights: [0.4, 0.2, 0.4], stops: [] },
   d7: { bars: 5, weights: [0.3, 0.3, 0.4], stops: [] },
 } };
-/** Gold and the large currency pairs trade almost around the clock on weekdays, so their four hours come from two years of one-hour candles. */
+/** Gold, the dollar index and the large currency pairs trade almost around the clock on weekdays, so their four hours come from two years of one-hour candles. */
 const HOURLY = { year: 1500, month: 480, perDay: 23, refit: 250, fade: 0.985, setup: { h4: { bars: 4, weights: [0.4, 0.4, 0.2], stops: [] } } } as unknown as Plan;
-const byHour = (asset: Asset) => asset === "GOLD" || isPair(asset);
+const byHour = (asset: Asset) => asset === "GOLD" || asset === "DXY" || isPair(asset);
 const closedHours = (asset: Asset, range: string) => hourly(asset as keyof typeof YAHOO, range).then((bars) => bars.filter((b) => b.end <= Date.now()));
 const planOf = (kind: Kind) => (kind === "session" ? SESSION : AROUND);
 const keysOf = (plan: Plan): HorizonKey[] => (plan.setup.h4 ? ["h4", "h24", "h72", "d7"] : ["h24", "h72", "d7"]);
@@ -241,9 +241,9 @@ async function history(asset: Asset, bars: Candle[]): Promise<{ perDay: number; 
   if (ASSETS[asset].kind !== "session") return { perDay: 6, history: bars.slice(-180).map((b) => point([b])) };
   const fine = await hourly(asset as keyof typeof YAHOO, "1mo").catch(() => []);
   if (fine.length < 60) return { perDay: 1, history: bars.slice(-30).map((b) => point([b])) };
-  const size = asset === "SPX" ? 1 : 4, groups: Candle[][] = [];
+  const size = isStock(asset) ? 1 : 4, groups: Candle[][] = [];
   for (const b of fine) { const group = groups[groups.length - 1]; if (group && group.length < size && group[0].date === b.date) group.push(b); else groups.push([b]); }
-  return { perDay: asset === "SPX" ? 7 : 6, history: groups.map(point) };
+  return { perDay: isStock(asset) ? 7 : 6, history: groups.map(point) };
 }
 
 export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, async (): Promise<AssetRisk> => {
@@ -255,7 +255,7 @@ export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, as
   // Four days covers a long weekend; for coins one missed candle is already too old.
   if (!vol || now - last.end > (session ? 5 * DAY : BAR_MS + 10 * 60 * 1000)) throw new Error(`latest ${asset} candles are missing`);
   const releases = EVENTS.flatMap((e) => { const type = releaseType(e.title), utcMs = etToUtcMs(e.date, e.timeET); return type && utcMs && utcMs > now ? [{ type, title: e.title, utcMs }] : []; });
-  const start = session ? now : last.end, rush = isPair(asset) ? PAIR_RUSH : RUSH;
+  const start = session ? now : last.end, rush = isPair(asset) || asset === "DXY" ? PAIR_RUSH : RUSH;
   /** The next four hours, counted from this moment and across the two slots they run through. */
   const four = (base: number): RiskHorizon => {
     const { touch, report, ends, q80, clock, turns } = model.horizons.h4!, until = session ? addTrading(now, 1 / 6) : now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR);

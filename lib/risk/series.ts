@@ -1,4 +1,4 @@
-import { ASSETS, isPair, type Asset } from "../assets";
+import { ASSETS, isPair, isStock, type Asset } from "../assets";
 import { loadBars } from "../forecast/data";
 import { BAR_MS } from "../forecast/model";
 import { binanceKlines } from "../halver/binance";
@@ -11,7 +11,7 @@ export type Candle = { t: number; end: number; h: number; l: number; c: number; 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const YAHOO = { GOLD: "GC=F", EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", SPX: "^GSPC", USDIDR: "IDR=X" } as const;
+export const YAHOO = { GOLD: "GC=F", EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", SPX: "^GSPC", NASDAQ: "^IXIC", DXY: "DX-Y.NYB", USDIDR: "IDR=X" } as const;
 /** Yahoo gives today's clock offset for every candle, so in the other half of the year a day opens at 23:00 the evening before. */
 const sessionDay = (t: number, offset: number) => isoDay(t + offset + 2 * HOUR);
 const weekday = (date: string) => { const d = new Date(`${date}T00:00:00Z`).getUTCDay(); return d > 0 && d < 6; };
@@ -77,7 +77,7 @@ async function goldCandles(long: boolean): Promise<Candle[]> {
 async function sessionCandles(asset: keyof typeof YAHOO, range: string): Promise<Candle[]> {
   const { bars, offset, running } = await yahooChart(YAHOO[asset], range, "1d");
   const days = new Map<string, Candle>();
-  for (const b of bars) { const date = sessionDay(b.t, offset); if (weekday(date) && date !== running) days.set(date, { ...b, end: b.t + (asset === "SPX" ? 6.5 * HOUR : DAY), date }); }
+  for (const b of bars) { const date = sessionDay(b.t, offset); if (weekday(date) && date !== running) days.set(date, { ...b, end: b.t + (isStock(asset) ? 6.5 * HOUR : DAY), date }); }
   const list = [...days.values()].sort((a, b) => a.t - b.t);
   return noisy(asset) ? clean(list) : list;
 }

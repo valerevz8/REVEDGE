@@ -49,7 +49,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
 
   const session = ASSETS[asset].kind === "session", basket = ASSETS[asset].kind === "basket", pair = isPair(asset) ? asset : null;
   // Brokers close currency positions on the whole account, so one position has no liquidation price of its own.
-  const lever1 = basket || pair !== null, dp = pair || asset === "USDIDR" ? 2 : 1;
+  const lever1 = basket || pair !== null, dp = pair || asset === "USDIDR" || asset === "DXY" ? 2 : 1;
   const name = nameOf(asset, id), money = (v: number) => priceText(v, asset, id);
   const keys = (["h4", "h24", "h72", "d7"] as HorizonKey[]).filter((key) => key !== "h4" || (risk ? risk.horizons.h4 : !session)), fineBars = !session || Boolean(risk?.hours);
   const price = live?.price ?? data?.price ?? risk!.price;

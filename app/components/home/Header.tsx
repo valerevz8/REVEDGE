@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HeaderPreferences } from "../Preferences";
+import AccountDialog, { AccountButton } from "./Account";
 import { useIndonesian } from "./ui";
 
 export type Page = "data" | "guide" | "pro";
@@ -21,9 +22,10 @@ export default function Header({ page }: { page: Page }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <a className="brand" href="/" aria-label="HALVER"><img src="/halver-logo.png" alt="HALVER" width="138" height="39" /></a>
       <nav className="navlinks">{list}</nav>
-      <div className="navright"><HeaderPreferences />
+      <div className="navright"><HeaderPreferences /><AccountButton />
         <button type="button" className="hv-menu" aria-expanded={open} aria-controls="hv-menu" aria-label="Menu" onClick={() => setOpen(!open)}><i /><i /></button></div>
       {open && <nav className="hv-menu-list" id="hv-menu">{list}</nav>}
+      <AccountDialog />
     </header>
   );
 }
