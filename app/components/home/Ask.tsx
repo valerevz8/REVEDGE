@@ -32,7 +32,7 @@ function Locked({ id }: { id: boolean }) {
       <p>{id ? "Tanya rencanamu pakai bahasa sehari-hari. HALVER AI menjawab dengan angka yang sedang berjalan dan alasannya." : "Ask about your plan in plain words. HALVER AI answers with live numbers and the reasons behind them."}</p>
       <ul>{(id ? ["“Long emas 20x, stop 1%, aman ditahan 3 hari?”", "“BTC naik barusan itu asli atau jebakan?”", "“Stop yang pas sebelum CPI di mana?”"] : ["“Long gold 20x, 1% stop, safe for 3 days?”", "“Was that BTC move real or a trap?”", "“Where should my stop sit before CPI?”"]).map((q) => <li key={q}>{q}</li>)}</ul>
       <a className="hv-btn" href="/pro">{id ? "Lihat HALVER Pro" : "See HALVER Pro"}</a>
-      <p className="hv-fine">{id ? "Segera hadir. Semua data di halaman ini tetap gratis." : "Coming soon. All data on this page stays free."}</p>
+      <p className="hv-fine">{id ? "Segera hadir." : "Coming soon."}</p>
     </div>
   );
 }
