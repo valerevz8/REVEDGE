@@ -394,8 +394,8 @@ export function toIndonesian(text: string): string {
 
   const release = core.match(/^(.+) — (January|February|March|April|May|June|July|August|September|October|November|December)$/);
   if (release) return swap(`${RELEASES[release[1]] ?? release[1]} — ${MONTHS[release[2]]}`);
-  const state = core.match(/^Market state: (.+)\.$/);
-  if (state) return swap(`Kondisi market: ${STATES[state[1]] ?? state[1]}.`);
+  const state = core.match(/^Short-term move: (.+)\.$/);
+  if (state) return swap(`Gerakan jangka pendek: ${STATES[state[1]] ?? state[1]}.`);
   const age = core.match(/^(\d+)([mhd])$/);
   if (age) return swap(`${age[1]} ${{ m: "mnt", h: "jam", d: "hari" }[age[2] as "m" | "h" | "d"]}`);
   const span = core.match(/^(\d+)[–-](\d+)H$/i);

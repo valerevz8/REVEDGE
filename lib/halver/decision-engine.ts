@@ -201,7 +201,7 @@ export function evaluateHalver(input: HalverInput): HalverDecision {
     else if (directional) warnings.push("Pre-event directional edge detected, but price confirmation is still required.");
     else warnings.push("Directional edge is weak.");
     if (dataQuality < 0.8) warnings.push("Partial data: confirmation confidence reduced.");
-    rationale.push(`Market state: ${marketState}.`);
+    rationale.push(`Short-term move: ${marketState}.`);
     rationale.push(`Pre-event ${finalDirection.toLowerCase()} bias with ${finalBullish}% bullish reaction probability.`);
     rationale.push(`Edge quality: ${edgeQuality(finalScore).toLowerCase()}.`);
     return {
