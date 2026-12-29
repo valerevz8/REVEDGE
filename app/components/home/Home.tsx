@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Forecast } from "../../../lib/forecast/forecast";
+import type { Breakouts } from "../../../lib/risk/breakout";
+import { isCoin, type Asset } from "../../../lib/assets";
+import type { AssetRisk } from "../../../lib/risk/risk";
+import { nameOf, num, say } from "../../lib/copy";
+import Ask from "./Ask";
+import Compass from "./Compass";
+import EventPanel, { currentEvent, eventType, left } from "./EventPanel";
+import MarketPanel from "./MarketPanel";
+import NewsPanel, { ago, fresh } from "./NewsPanel";
+import Hero, { type Side } from "./Hero";
+import Header from "./Header";
+import Invest from "./Invest";
+import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
+import RecordPanel from "./RecordPanel";
+import ShareDialog from "./ShareDialog";
+import Tape, { quoteOf } from "./Tape";
+import TrapPanel from "./TrapPanel";
+import type { CalendarEvent, Live, Market, News, Suite } from "./types";
+import type { HorizonKey } from "../../../lib/risk/math";
+import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
+import { useLive, useNow } from "./use-live";
+
+const TABS = ["position", "trap", "event", "news", "market", "record"] as const;
+type Tab = (typeof TABS)[number];
+// Addresses the old page used keep working.
+const OLD: Record<string, Tab> = { impact: "news", sectors: "market" };
+
+export default function Home() {
+  const id = useIndonesian();
+  const now = useNow(30_000);
+  const [asset, setAsset] = useState<Asset>("BTC");
+  const [tab, setTab] = useState<Tab>("trap");
+  const [sharing, setSharing] = useState(false);
+  const work = useRef<HTMLElement>(null);
+
+  const forecast = useLive<Forecast>("/api/halver/forecast", 60_000);
+  const risk = useLive<AssetRisk>(`/api/halver/risk?asset=${asset}`, 3 * 60_000);
+  const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
+  const breakouts = useLive<Breakouts>("/api/halver/breakout", 3 * 60_000);
+  const [side, setSide] = useState<Side>("none");
+  const [context, setContext] = useState("");
+  const [view, setView] = useState<"trade" | "invest">("trade");
+  const [lost, setLost] = useState(false);
+  const [wish, setWish] = useState<{ horizon: HorizonKey } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [status, setStatus] = useState<Record<string, Status>>({});
+  const saved = usePositions(), alarms = saved.list.filter((p) => status[p.key]?.tone === "down").length;
+  const market = useLive<Market>("/api/market", 15_000);
+  const news = useLive<News>("/api/intelligence", 30_000);
+  const calendar = useLive<{ events: CalendarEvent[] }>("/api/calendar", 10 * 60_000);
+  const events = calendar.data?.events ?? [];
+  const event = calendar.data ? currentEvent(events, now || Date.now()) : null;
+  const fomc = events.find((e) => /FOMC Decision/i.test(e.title));
+  const type = event ? eventType(event.title) : null;
+  const live = useLive<Live>(event ? `/api/halver/live?${new URLSearchParams({ eventMs: String(event.utcMs), eventType: type!, ...(type === "FOMC" ? { preset: "fomc" } : {}) })}` : null, 15_000);
+  const suite = useLive<Suite>(calendar.data || calendar.failed ? `/api/halver/intelligence${fomc ? `?eventMs=${fomc.utcMs}` : ""}` : null, 15_000);
+
+  useEffect(() => {
+    const read = () => {
+      const hash = window.location.hash.slice(1), next = (TABS as readonly string[]).includes(hash) ? (hash as Tab) : OLD[hash];
+      if (!next) return;
+      setTab(next);
+      work.current?.scrollIntoView();
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const go = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(null, "", `#${next}`);
+    // Deep in a long section, a new one would otherwise open halfway down.
+    if (work.current && work.current.getBoundingClientRect().top < 0) work.current.scrollIntoView({ behavior: "instant" });
+  };
+
+  const data = forecast.data?.assets.find((a) => a.asset === asset) ?? null, dataBtc = forecast.data?.assets.find((a) => a.asset === "BTC") ?? null;
+  const stories = fresh(news.data);
+  const mine = risk.data;
+  const broke = breakouts.data?.assets.find((a) => a.asset === asset) ?? null;
+  const price = quoteOf(market.data, asset);
+  const report = (key: string, next: Status) => setStatus((old) => (JSON.stringify(old[key]) === JSON.stringify(next) ? old : { ...old, [key]: next }));
+  const tile: Record<Tab, { name: string; brief: [name: string, state: string]; state: string; tone?: string }> = {
+    position: { name: id ? "Posisi" : "Positions", brief: [id ? "Posisi" : "Position", alarms ? `${alarms} ${id ? "cek" : "check"}` : String(saved.list.length)], state: alarms ? (id ? `${alarms} perlu dicek` : `${alarms} to check`) : saved.list.length ? (id ? `${saved.list.length} dipantau, aman` : `${saved.list.length} watched, fine`) : id ? "Hitung dan pantau" : "Size and watch", tone: alarms ? "down" : undefined },
+    trap: { name: id ? "Asli atau jebakan?" : "Real or trap?", brief: [id ? "Jebakan" : "Trap", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : id ? "tenang" : "quiet") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Tembusan, peluang bertahan" : "Break, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada tembusan" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
+    event: { name: id ? "Event berikutnya" : "Next event", brief: ["Event", event ? (event.utcMs > now ? left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ") : id ? "baru rilis" : "just out") : "–"], state: event ? `${type === "MACRO" ? say(event.title, id) : type} ${event.utcMs > now ? `${id ? "dalam" : "in"} ${left(event.utcMs - now, id)}` : id ? "baru rilis" : "just out"}` : calendar.data ? (id ? "Belum ada" : "None soon") : "", tone: event && event.utcMs - now < 24 * 3600_000 ? "gold" : undefined },
+    news: { name: id ? "Berita penting" : "Key news", brief: [id ? "Berita" : "News", stories[0] ? `${num(stories[0].impact, id)}/10` : "–"], state: stories[0] ? `${num(stories[0].impact, id)}/10, ${ago(stories[0].publishedAt, id)}` : news.data ? (id ? "Sedang sepi" : "Quiet") : news.failed ? (id ? "Tidak termuat" : "Not loaded") : "" },
+    market: { name: id ? "Kondisi market" : "Market conditions", brief: ["Market", suite.data ? `${suite.data.vex.score}/100` : "–"], state: suite.data ? `${suite.data.vex.score}/100, ${say(suite.data.vex.state, id).toLowerCase()}` : "" },
+    record: { name: id ? "Rekam jejak" : "Track record", brief: [id ? "Bukti" : "Proof", mine ? `±${num(mine.horizons.h24.report.error * 100, id)}` : "–"], state: mine ? `${id ? "Meleset rata-rata" : "Off by"} ${num(mine.horizons.h24.report.error * 100, id)} ${id ? "poin" : "points"}` : "" },
+  };
+
+  return (
+    <main className="hv" data-no-translate>
+      <Header page="data" />
+      <h1 className="hv-sr">{id ? "HALVER, data risiko dan arah market" : "HALVER, market risk and direction data"}</h1>
+      <div className="shell" id="top"><Tape market={market.data} asset={asset} onAsset={setAsset} id={id} /></div>
+      <div className="shell hv-modes">
+        <Choice<"trade" | "invest"> label={id ? "Tampilan" : "View"} value={view} onChange={setView} options={[{ value: "trade", label: "Trader" }, { value: "invest", label: "Investor" }]} />
+        <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button>
+      </div>
+      {view === "invest" ? <Invest asset={asset} live={price} id={id} /> : data || mine ? (
+        <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
+      ) : (
+        <section className="shell hv-desk"><div className="hv-hero-wait"><Waiting failed={risk.failed && (forecast.failed || !isCoin(asset))} id={id} lines={8} /></div></section>
+      )}
+
+
+      <section className="shell hv-work" ref={work}>
+        <div className="hv-tabs" role="tablist" aria-label={id ? "Bagian" : "Sections"}>
+          {TABS.map((key, i) => (
+            <button key={key} type="button" role="tab" id={`tab-${key}`} aria-controls="hv-panel" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => go(key)}
+              onKeyDown={(e) => moveTab(e, i, TABS.length, (n) => { go(TABS[n]); document.getElementById(`tab-${TABS[n]}`)?.focus(); })}>
+              <b><i>{tile[key].brief[0]}</i><em>{tile[key].name}</em></b><span className={tile[key].tone}><i>{tile[key].brief[1]}</i><em>{tile[key].state || "\u00a0"}</em></span>
+            </button>
+          ))}
+        </div>
+        <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
+          {tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
+            : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
+            : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
+            : tab === "news" ? <NewsPanel news={news.data} failed={news.failed} id={id} />
+            : tab === "market" ? <MarketPanel suite={suite.data} failed={suite.failed} live={live.data} market={market.data} next={event} events={events} id={id} />
+            : <RecordPanel asset={asset} risk={mine} id={id} />}
+        </div>
+      </section>
+
+      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p>Binance, CoinGecko, Yahoo Finance, Swissquote</p></footer>
+      <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
+      {saved.list.map((p) => <Watch key={p.key} position={p} market={market.data} id={id} onStatus={report} />)}
+      {lost && <Compass asset={asset} risk={mine} forecast={data} breakout={broke} price={price?.price} id={id} onClose={() => setLost(false)} onOpen={(next, horizon) => { setView("trade"); setSide(next); setWish({ horizon }); }} />}
+      {sharing && data && <ShareDialog asset={asset} id={id} onClose={() => setSharing(false)} />}
+    </main>
+  );
+}

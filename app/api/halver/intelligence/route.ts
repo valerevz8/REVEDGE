@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
+import { binanceKlines } from "../../../../lib/halver/binance";
+import { getForecast } from "../../../../lib/forecast/forecast";
+import { getMarket } from "../../../../lib/market/market";
+import { cdn } from "../../../../lib/store";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type Candle = [number, string, string, string, string, string, number, string, number, string, string, string];
 type Market = {
   coins: Array<{ symbol: string; price: number; change: number }>;
-  total3Change: number;
-  goldChange?: number;
+  total3Change: number | null;
+  goldChange?: number | null;
   crossAsset?: {
     dxy?: { value: number | null; changePct: number };
     yields10y?: { value: number | null; changePct: number };
     nasdaq?: { value: number | null; changePct: number };
   };
 };
+
+// Unavailable readings stay null so the page can say so instead of printing +0.00%.
+const observed = (reading?: { value: number | null; changePct: number }) => reading && reading.value !== null ? reading.changePct : null;
 
 function clamp(n: number, min = 0, max = 100) { return Math.max(min, Math.min(max, n)); }
 function scoreSigned(n: number, scale: number) { return clamp(50 + (n / scale) * 50, 0, 100); }
@@ -21,9 +31,7 @@ function median(values: number[]) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 async function candles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
-  const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, { next: { revalidate: 15 }, headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error(`Binance ${symbol} unavailable`);
-  return response.json();
+  return binanceKlines({ symbol, interval, limit }) as Promise<Candle[]>;
 }
 function liquidity(c: Candle[]) {
   const highs = c.map((x) => Number(x[2]));
@@ -77,12 +85,8 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const eventMs = Number(url.searchParams.get("eventMs") ?? 0);
-    const [marketResponse, btc] = await Promise.all([
-      fetch(new URL("/api/market", url), { cache: "no-store" }),
-      candles("BTCUSDT"),
-    ]);
-    if (!marketResponse.ok) throw new Error("Market snapshot unavailable");
-    const market = (await marketResponse.json()) as Market;
+    const [market, btc, forecast] = await Promise.all([getMarket(), candles("BTCUSDT"), getForecast().catch(() => null)]);
+    const btcForecast = forecast?.assets.find((asset) => asset.asset === "BTC");
     const lq = liquidity(btc);
     const st = structure(btc);
     const flow = flowScore(btc);
@@ -107,7 +111,8 @@ export async function GET(request: Request) {
     const vexScore = Math.round(components.reduce((sum, item) => sum + item.score * item.weight, 0) / 100);
     const directional = macroScore * 0.25 + marketStructure * 0.2 + cryptoAlignment * 0.2 + breadthScore * 0.15 + cross.score * 0.2;
     const biasScore = Math.round((directional - 50) * 2);
-    const bias = biasScore >= 12 ? "BULLISH" : biasScore <= -12 ? "BEARISH" : "NEUTRAL";
+    // One direction for the whole page: the tested forecast, with the local score only as a fallback.
+    const bias = btcForecast?.lean ?? (biasScore >= 12 ? "BULLISH" : biasScore <= -12 ? "BEARISH" : "NEUTRAL");
 
     const checklist = [
       { label: "Macro catalyst defined", ok: eventMs > 0 },
@@ -123,15 +128,18 @@ export async function GET(request: Request) {
 
     const tradeability = Math.round(clamp(vexScore * 0.55 + cross.score * 0.2 + flow * 0.15 + breadthScore * 0.1));
     const reversalRisk = lq.imbalance >= 30 || (Math.abs(st.trend) < 0.15 && vexScore < 65) ? "HIGH" : lq.imbalance >= 18 ? "MEDIUM" : "LOW";
-    const decision = bias === "BULLISH" ? "LONG" : bias === "BEARISH" ? "SHORT" : "WAIT";
+    // The page states that a setup is unconfirmed below 7 of 9 checks, so no LONG/SHORT is shown before that.
+    const confirmed = checklist.filter((item) => item.ok).length >= 7;
+    const decision = !confirmed ? "WAIT" : bias === "BULLISH" ? "LONG" : bias === "BEARISH" ? "SHORT" : "WAIT";
     const phase = eventMs && Date.now() < eventMs ? "PRE_EVENT" : "POST_EVENT";
 
     const scenarioBase = clamp(35 + (100 - vexScore) * 0.2 + lq.imbalance * 0.25);
-    const bullish = clamp(Math.round(50 + biasScore * 0.45));
+    const bullish = btcForecast ? Math.round(btcForecast.up * 100) : clamp(Math.round(50 + biasScore * 0.45));
     const bearish = 100 - bullish;
     const whipsaw = clamp(Math.round(scenarioBase));
-    const scenarioBull = clamp(Math.round((bullish + (100 - whipsaw) * 0.35) / 1.35));
-    const scenarioBear = clamp(100 - whipsaw - scenarioBull);
+    // The three scenarios are exclusive, so they share 100%: what whipsaw leaves is split by directional odds.
+    const scenarioBull = Math.round((100 - whipsaw) * bullish / 100);
+    const scenarioBear = 100 - whipsaw - scenarioBull;
     const reactionLabel = lq.buyStops > lq.sellStops ? "Upside liquidity is denser; a sweep before continuation is possible." : lq.sellStops > lq.buyStops ? "Downside liquidity is denser; a downside probe is possible." : "Liquidity is balanced; wait for the event to reveal the side of acceptance.";
     const transmission = `${cross.dxy >= 0 ? "DXY firm" : "DXY soft"} · ${cross.yields >= 0 ? "yields firm" : "yields ease"} · ${cross.nasdaq >= 0 ? "Nasdaq supportive" : "Nasdaq weak"} · ETH ${cross.eth >= 0 ? "up" : "down"} · SOL ${cross.sol >= 0 ? "up" : "down"}`;
 
@@ -146,14 +154,15 @@ export async function GET(request: Request) {
         { id: "BEARISH_CONTINUATION", label: "Bearish Continuation", probability: scenarioBear, note: "Support fails with cross-asset confirmation and breadth contracts." },
       ],
       liquidity: { buyStops: Math.round(lq.buyStops), sellStops: Math.round(lq.sellStops), imbalance: Math.round(lq.imbalance), buySideLevel: lq.high, sellSideLevel: lq.low, highClusters: lq.highClusters, lowClusters: lq.lowClusters, sweepRisk: reversalRisk },
-      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: breadth, dxy: cross.dxy, yields10y: cross.yields, nasdaq: cross.nasdaq, gold: market.goldChange ?? 0 },
+      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: market.total3Change, dxy: observed(market.crossAsset?.dxy), yields10y: observed(market.crossAsset?.yields10y), nasdaq: observed(market.crossAsset?.nasdaq), gold: market.goldChange ?? null },
       checklist,
       decision: { phase, decision, tradeability, reversalRisk, thesisStatus: phase === "PRE_EVENT" ? "PENDING" : "VALIDATING", trigger: reactionLabel, invalidation: bias === "BULLISH" ? "BTC loses the pre-event structure with cross-asset confirmation." : bias === "BEARISH" ? "BTC reclaims the pre-event structure with cross-asset confirmation." : "Price and cross-asset signals remain misaligned.", transmissionRead: transmission },
       structure: { trendPct: st.trend, positionPct: st.position, recentHigh: st.recentHigh, recentLow: st.recentLow },
       reaction: { initial: "WICK ≠ ACCEPTANCE", note: "A spike is only an initial reaction. HALVER waits for the level to hold and for cross-asset transmission to confirm." },
       sources: { candles: "Binance public market data", market: "HALVER /api/market", flow: "Binance taker-buy volume proxy" },
-    }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+    }, { headers: cdn(15, "eventMs") });
+  } catch (error) {
+    console.error("HALVER suite error", error);
     return NextResponse.json({ ok: false, error: "HALVER intelligence temporarily unavailable" }, { status: 503 });
   }
 }

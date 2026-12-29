@@ -47,16 +47,14 @@ export function buildReactionWindow(
   const reactionHighPct = ((high - baseline) / baseline) * 100;
   const reactionLowPct = ((low - baseline) / baseline) * 100;
 
-  const extreme = direction >= 0 ? reactionHighPct : reactionLowPct;
-  const retraceDistance = direction >= 0
-    ? Math.max(0, extreme - initialMovePct)
-    : Math.max(0, initialMovePct - extreme);
-  const retracementPct = Math.abs(initialMovePct) > 0
-    ? Math.min(1, retraceDistance / Math.abs(initialMovePct))
-    : 0;
-
   const last = ordered[ordered.length - 1];
   const lastClose = safe(last.close, baseline);
+  // How much of the furthest move has been given back by now. This used to measure how far price ran
+  // beyond its first five minutes, so a strong continuation was scored as a full retracement.
+  const extreme = Math.abs(direction >= 0 ? reactionHighPct : reactionLowPct);
+  const currentMovePct = ((lastClose - baseline) / baseline) * 100 * (direction >= 0 ? 1 : -1);
+  const retracementPct = extreme > 0.02 ? Math.max(0, Math.min(1, (extreme - currentMovePct) / extreme)) : 0;
+
   const followThroughPct = ((lastClose - initialPrice) / baseline) * 100;
   const reactionLevelHeld = direction === 0
     ? false

@@ -201,7 +201,7 @@ export function evaluateHalver(input: HalverInput): HalverDecision {
     else if (directional) warnings.push("Pre-event directional edge detected, but price confirmation is still required.");
     else warnings.push("Directional edge is weak.");
     if (dataQuality < 0.8) warnings.push("Partial data: confirmation confidence reduced.");
-    rationale.push(`Market state: ${marketState}.`);
+    rationale.push(`Short-term move: ${marketState}.`);
     rationale.push(`Pre-event ${finalDirection.toLowerCase()} bias with ${finalBullish}% bullish reaction probability.`);
     rationale.push(`Edge quality: ${edgeQuality(finalScore).toLowerCase()}.`);
     return {
@@ -251,10 +251,12 @@ export function evaluateHalver(input: HalverInput): HalverDecision {
 
   const rQuality = reactionQuality(reaction, reactionDirection, reactionState);
   const directionMatchesBias = reactionDirection === bias.direction && reactionDirection !== "NEUTRAL";
-  const oppositeReaction = reactionDirection !== "NEUTRAL" && reactionDirection !== bias.direction;
+  const neutralBefore = bias.direction === "NEUTRAL";
+  // Without a side beforehand there is no thesis a reaction could contradict.
+  const oppositeReaction = !neutralBefore && reactionDirection !== "NEUTRAL" && reactionDirection !== bias.direction;
   const preEventLost = !reaction.preEventLevelHeld;
 
-  let thesisStatus: ThesisStatus = "WEAKENED";
+  let thesisStatus: ThesisStatus = neutralBefore ? "PENDING" : "WEAKENED";
   if (reactionState === "ACCEPTED" && directionMatchesBias && rQuality >= 65) thesisStatus = "VALIDATED";
   if (reactionState === "FAILED" && directionMatchesBias) thesisStatus = "INVALIDATED";
   if (oppositeReaction && (reactionState === "ACCEPTED" || preEventLost)) thesisStatus = "INVALIDATED";
@@ -279,7 +281,7 @@ export function evaluateHalver(input: HalverInput): HalverDecision {
 
   let decision: Decision = "WAIT";
   if (reactionState === "FAILED" && directionMatchesBias) decision = "REVERSAL_WATCH";
-  else if (thesisStatus === "INVALIDATED" && oppositeReaction && rQuality >= 65 && tradeability >= 65) decision = reactionDirection === "BULLISH" ? "LONG" : "SHORT";
+  else if ((neutralBefore ? reactionState === "ACCEPTED" : thesisStatus === "INVALIDATED" && oppositeReaction) && rQuality >= 65 && tradeability >= 65) decision = reactionDirection === "BULLISH" ? "LONG" : "SHORT";
   else if (thesisStatus === "VALIDATED" && tradeability >= 80) decision = bias.direction === "BULLISH" ? "LONG" : bias.direction === "BEARISH" ? "SHORT" : "WAIT";
   else if (rQuality < 45) decision = "NO_TRADE";
 
