@@ -20,7 +20,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
   const [plan, setPlan] = useState<Plan>("look");
   const [horizon, setHorizon] = useState<HorizonKey>("h24");
   const [lever, setLever] = useState(1);
-  useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close(); }, []);
+  useEffect(() => { const node = dialog.current; node?.showModal(); node?.focus(); return () => node?.close(); }, []);
 
   const name = nameOf(asset, id), plain = ASSETS[asset].kind === "basket" || isPair(asset), pct = (v: number) => (v > 0 && v < 0.005 ? "<1%" : `${num(v * 100, id, 0)}%`), far = (v: number) => `${num(v * 100, id, v < 0.1 ? 1 : 0)}%`;
   const next = <T,>(set: (value: T) => void) => (value: T) => { set(value); setStep((s) => s + 1); };
@@ -67,7 +67,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
   };
 
   return (
-    <dialog className="hv-share hv-compass" ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }} aria-label={id ? "Lagi bingung?" : "Not sure?"}>
+    <dialog className="hv-share hv-compass" ref={dialog} tabIndex={-1} onClose={onClose} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }} aria-label={id ? "Lagi bingung?" : "Not sure?"}>
       <div className="hv-share-in">
         <div className="hv-share-head">{step > 0 ? <button type="button" className="back" onClick={() => setStep(step - 1)} aria-label={id ? "Kembali" : "Back"}>‹</button> : <span />}
           <p aria-hidden="true">{[...steps, null].map((_, i) => <i key={i} className={i <= step ? "on" : ""} />)}</p>
