@@ -41,7 +41,7 @@ export default function SectorRadar() {
       </div>
       <div className="sectors card">
         {!data ? (
-          <div className="newsempty">{error ? (id ? "REVESENSE tidak dapat terhubung ke penyedia data market. Mencoba lagi otomatis." : "REVEDGE could not reach the market data provider. Retrying automatically.") : (id ? "Memuat data sektor live…" : "Loading live sector data…")}</div>
+          <div className="newsempty">{error ? (id ? "HALVER tidak dapat terhubung ke penyedia data market. Mencoba lagi otomatis." : "HALVER could not reach the market data provider. Retrying automatically.") : (id ? "Memuat data sektor live…" : "Loading live sector data…")}</div>
         ) : data.sectors.map((sector, index) => (
           <div className="sector" key={sector.name}>
             <span className="rank">0{index + 1}</span>

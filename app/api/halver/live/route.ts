@@ -51,7 +51,7 @@ function buildMarketInput(market: any, params: URLSearchParams, fast: any = null
     policyPressure: clamp(policyPressure),
     surprise: num(params, "surprise", 0),
     transmission,
-    btcStructure: clamp(Number(fast?.btc?.score ?? 0) / 100 * 0.75 + pctSignal(btc, 2) * 0.25),
+    btcStructure: clamp(Number(fast?.btc?.score ?? 0) * 0.75 + pctSignal(btc, 2) * 0.25),
     fastMarketScore: clamp(Number(fast?.score ?? 0) / 100),
     fastBreadth: clamp(Number(fast?.breadth ?? 0) / 100),
     fastStructure: clamp(Number(fast?.btc?.score ?? 0)),

@@ -60,7 +60,7 @@ export type EventState = {
 export type IntelligenceSnapshot = {
   ok: true;
   generatedAt: string;
-  engine: "REVEDGE Event Intelligence v1";
+  engine: "HALVER Event Intelligence v1";
   methodology: "impact × freshness × urgency + corroboration";
   activeCount: number;
   watchCount: number;
@@ -237,7 +237,7 @@ export function buildIntelligence(rawStories: RawStory[], previous: EventState[]
     snapshot: {
       ok: true,
       generatedAt: now,
-      engine: "REVEDGE Event Intelligence v1",
+      engine: "HALVER Event Intelligence v1",
       methodology: "impact × freshness × urgency + corroboration",
       activeCount,
       watchCount,

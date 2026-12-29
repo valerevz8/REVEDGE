@@ -16,7 +16,7 @@ async function yahooChange(symbol: string) {
   try {
     const response = await fetch(
       `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2d&interval=1d`,
-      { next: { revalidate: 60 }, headers: { accept: "application/json" } },
+      { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) },
     );
     if (!response.ok) return { value: null, changePct: 0 };
     const payload = await response.json();
@@ -38,11 +38,12 @@ export async function GET() {
     const [marketResponse, globalResponse, dxy, yields10y, nasdaq, gold] = await Promise.all([
       fetch(
         `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=3&page=1&sparkline=true&price_change_percentage=24h`,
-        { next: { revalidate: 30 }, headers: { accept: "application/json" } },
+        { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) },
       ),
       fetch("https://api.coingecko.com/api/v3/global", {
-        next: { revalidate: 30 },
+        cache: "no-store",
         headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
       }),
       yahooChange("DX-Y.NYB"),
       yahooChange("^TNX"),
@@ -86,6 +87,10 @@ export async function GET() {
       };
     });
 
+    const observed = symbols
+      .map(({ id }) => Date.parse(data.find((item: any) => item.id === id)?.last_updated ?? ""))
+      .filter((value) => Number.isFinite(value));
+
     if (coins.some((coin) => !Number.isFinite(coin.price) || coin.price <= 0) || !totalMarketCap) {
       throw new Error("Incomplete market response");
     }
@@ -97,16 +102,20 @@ export async function GET() {
         total2Change: pctChange(total2, total2Before),
         total3,
         total3Change: pctChange(total3, total3Before),
-        goldChange: gold.changePct,
+        goldChange: gold.value === null ? null : gold.changePct,
         crossAsset: {
           dxy: { value: dxy.value, changePct: dxy.changePct },
           yields10y: { value: yields10y.value, changePct: yields10y.changePct },
           nasdaq: { value: nasdaq.value, changePct: nasdaq.changePct },
         },
         source: "CoinGecko + Yahoo Finance",
+        // When the prices were actually observed, not when this response was built.
+        dataAt: observed.length ? new Date(Math.min(...observed)).toISOString() : null,
         updatedAt: new Date().toISOString(),
       },
-      { headers: { "Cache-Control": "s-maxage=30, stale-while-revalidate=60" } },
+      // Short shared cache only. The previous Next data cache handed the first visitor after a quiet
+      // period whatever was stored last, which could be hours or months old, under a LIVE label.
+      { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } },
     );
   } catch {
     return NextResponse.json({ error: "Live market data temporarily unavailable" }, { status: 503 });

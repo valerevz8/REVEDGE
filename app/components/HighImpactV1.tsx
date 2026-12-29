@@ -105,7 +105,7 @@ export default function HighImpactV1() {
 
       <div className="card" style={{ marginTop: 14 }}><div className="label">{tr("Related coverage", id)}</div><div className="actionlist">{event.related.slice(0, 5).map((item, i) => <div className="actionrow" key={`${item.source}-${i}`}><strong>{item.source}</strong><span>{item.title}</span></div>)}</div><div className="meta" style={{ marginTop: 12 }}>{sources.map(source => <span className="chip" key={source}>{source}</span>)}</div></div>
 
-      <div className="card actionbox" style={{ marginTop: 14 }}><div className="label">REVEDGE V1</div><h3>{id ? (ID[event.finalAction] ?? event.finalAction) : (event.finalAction || tr("Trade the confirmation, not the headline.", id))}</h3><p className="muted">{event.tradableSetup}</p></div>
+      <div className="card actionbox" style={{ marginTop: 14 }}><div className="label">HALVER V1</div><h3>{id ? (ID[event.finalAction] ?? event.finalAction) : (event.finalAction || tr("Trade the confirmation, not the headline.", id))}</h3><p className="muted">{event.tradableSetup}</p></div>
     </>}
   </section>;
 }

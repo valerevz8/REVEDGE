@@ -1,0 +1,25 @@
+/* The Reaction Engine and Intelligence Suite were set at 7–9px, below what a phone can show legibly.
+   Type size only: layout, colours and order are unchanged. */
+.halver-suite-kicker,.halver-suite-title span,.halver-suite-title b,.halver-suite-stamp,
+.halver-stat span,.halver-stat small,.halver-liq-labels,.halver-heat-cell span,
+.halver-vex-score small,.halver-time,.halver-check-summary,.halver-heat-note,
+.halver-live-kicker,.halver-live-step,.halver-live-box span,.halver-live-prob span,.halver-live-meta span,
+.halver-live-delta-cell span,.halver-live-integrity span,.halver-surprise-kicker { font-size:10px !important; }
+
+.halver-suite-stamp b,.halver-score-row,.halver-score-row b,.halver-scenario span,.halver-scenario p,
+.halver-heat-cell b,.halver-check-row,.halver-time b,.halver-response p,.halver-suite-error,
+.halver-event>div>div,.halver-live-integrity b,.halver-live-error,.halver-live-status b,
+.halver-live-box small,.halver-live-note p,.halver-live-delta small,.halver-live-delta-cell b,
+.halver-surprise-sub,.halver-surprise-card b,.halver-surprise-card p { font-size:11.5px !important; line-height:1.5; }
+
+.halver-live-meta b,.halver-surprise-card strong { font-size:13px !important; }
+.halver-suite-card.full>div:last-child>div { font-size:11.5px !important; }
+
+.disclaimer { margin:34px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
+.disclaimer + .footer { margin-top:18px; }
+a.probtn { display:inline-block; }
+
+@media(max-width:600px) {
+  .halver-timeline { grid-template-columns:1fr !important; gap:10px !important; }
+  .halver-live-track { grid-template-columns:1fr 1fr !important; }
+}

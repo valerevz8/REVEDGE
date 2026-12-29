@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type MarketCoin = { symbol: string; price: number; change: number; sparkline?: number[] };
-type MarketData = { coins: MarketCoin[]; total2: number; total2Change: number; total3: number; total3Change: number };
+type MarketData = { dataAt?: string | null; coins: MarketCoin[]; total2: number; total2Change: number; total3: number; total3Change: number };
 
 const fallback: MarketData = {
   coins: [
@@ -30,7 +30,8 @@ function formatCap(value: number) {
   return `$${(value / 1e9).toFixed(0)}B`;
 }
 
-function Change({ value }: { value: number }) {
+function Change({ value }: { value: number | null }) {
+  if (value === null) return <div className="muted">—</div>;
   return <div className={value >= 0 ? "up" : "down"}>{value >= 0 ? "+" : ""}{value.toFixed(2)}%</div>;
 }
 
@@ -54,6 +55,7 @@ function Sparkline({ values, positive }: { values?: number[]; positive: boolean 
 export default function MarketNow() {
   const [market, setMarket] = useState(fallback);
   const [updated, setUpdated] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -65,9 +67,11 @@ export default function MarketNow() {
         if (mounted) {
           setMarket(data);
           setUpdated(true);
+          setFailed(false);
         }
       } catch {
         // Keep the last good snapshot rather than showing invented values.
+        if (mounted) setFailed(true);
       }
     };
     load();
@@ -75,24 +79,28 @@ export default function MarketNow() {
     return () => { mounted = false; clearInterval(timer); };
   }, []);
 
+  // LIVE is a claim about the prices, so it depends on when they were observed.
+  const observedAt = Date.parse(market.dataAt ?? "");
+  const stale = failed || (Number.isFinite(observedAt) && Date.now() - observedAt > 10 * 60 * 1000);
+  const badge = !updated ? (failed ? "DATA UNAVAILABLE" : "CONNECTING") : stale ? "DELAYED" : "● LIVE · 15s";
   const rows = [
-    ...market.coins.map((coin) => ({ symbol: coin.symbol, price: formatPrice(coin.price), change: coin.change, sparkline: coin.sparkline })),
-    { symbol: "TOTAL2", price: formatCap(market.total2), change: market.total2Change, sparkline: [] },
-    { symbol: "TOTAL3", price: formatCap(market.total3), change: market.total3Change, sparkline: [] },
+    ...market.coins.map((coin) => ({ symbol: coin.symbol, price: formatPrice(coin.price), change: coin.price ? coin.change : null, sparkline: coin.sparkline })),
+    { symbol: "TOTAL2", price: formatCap(market.total2), change: market.total2 ? market.total2Change : null, sparkline: [] },
+    { symbol: "TOTAL3", price: formatCap(market.total3), change: market.total3 ? market.total3Change : null, sparkline: [] },
   ];
 
   return (
     <div className="market" id="market">
       <div className="markethead">
         <span className="label">Market Pulse</span>
-        <span className="regime">● LIVE {updated ? "· 15s" : ""}</span>
+        <span className="regime" style={updated && !stale ? undefined : { color: "var(--yellow)" }}>{badge}</span>
       </div>
       <div className="coins">
         {rows.map((row) => (
           <div className="coin" key={row.symbol}>
             <b>{row.symbol}</b>
             <strong>{row.price}</strong>
-            <Sparkline values={row.sparkline} positive={row.change >= 0} />
+            <Sparkline values={row.sparkline} positive={(row.change ?? 0) >= 0} />
             <Change value={row.change} />
           </div>
         ))}

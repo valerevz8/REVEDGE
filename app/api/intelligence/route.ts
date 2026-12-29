@@ -7,6 +7,12 @@ import { evaluateHalver, type Direction } from "../../lib/halver/decision-engine
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const MAX_AGE_HOURS = 36;
+const hoursSince = (iso?: string) => {
+  const at = Date.parse(iso ?? "");
+  return Number.isFinite(at) ? Math.max(0, (Date.now() - at) / 3600000) : Infinity;
+};
+
 const clamp = (n: number, min = -1, max = 1) => Math.max(min, Math.min(max, n));
 
 function directionSign(direction: Direction | "Risk-on" | "Risk-off" | "Neutral") {
@@ -58,7 +64,8 @@ function halverPredictive(event: any) {
 
 function enrich(snapshot: any) {
   if (!snapshot?.events) return snapshot;
-  const events = snapshot.events.map((event: any) => {
+  const events = snapshot.events.filter((event: any) => hoursSince(event.publishedAt) < MAX_AGE_HOURS).map((stored: any) => {
+    const event = { ...stored, ageHours: Math.round(hoursSince(stored.publishedAt) * 10) / 10 };
     const predictive = halverPredictive(event);
     return { ...event, legacyDirection: event.direction, direction: predictive.bias === "NEUTRAL" ? event.direction : predictive.engineDirection, predictive, legacyPredictive: buildPredictiveLayer(event) };
   });
@@ -81,7 +88,7 @@ export async function GET() {
     if (!data) return NextResponse.json({ ok: false, error: "intelligence snapshot warming up" }, { status: 503 });
     return NextResponse.json(data, { headers: { "Cache-Control": "public, max-age=0, s-maxage=15, stale-while-revalidate=30", "CDN-Cache-Control": "public, max-age=15, stale-while-revalidate=30", "Netlify-CDN-Cache-Control": "public, durable, max-age=15, stale-while-revalidate=30" } });
   } catch (error) {
-    console.error("REVEDGE intelligence engine error", error);
+    console.error("HALVER intelligence engine error", error);
     return NextResponse.json({ ok: false, error: "intelligence engine unavailable" }, { status: 500 });
   }
 }

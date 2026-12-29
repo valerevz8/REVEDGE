@@ -32,7 +32,7 @@ export async function GET() {
     const ids = [...new Set(all.map((asset) => asset.id))].join(",");
     const response = await fetch(
       `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`,
-      { next: { revalidate: 60 }, headers: { accept: "application/json" } },
+      { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) },
     );
     if (!response.ok) throw new Error(`CoinGecko sector request failed: ${response.status}`);
     const data = await response.json();
@@ -57,7 +57,7 @@ export async function GET() {
       meme: { breadth: memeBreadth, leaders: memeRows.slice(0, 5) },
       updatedAt: new Date().toISOString(),
       source: "CoinGecko",
-    }, { headers: { "Cache-Control": "s-maxage=60, stale-while-revalidate=120" } });
+    }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
   } catch {
     return NextResponse.json({ error: "Live sector data temporarily unavailable" }, { status: 503 });
   }

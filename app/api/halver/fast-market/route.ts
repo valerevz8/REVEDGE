@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { binanceKlines } from "../../../../lib/halver/binance";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -8,11 +9,7 @@ const clamp=(n:number,min=-1,max=1)=>Math.max(min,Math.min(max,n));
 const pct=(a:number,b:number)=>b>0?((a-b)/b)*100:0;
 
 async function candles(symbol:string):Promise<Candle[]>{
-  const u=new URL("https://api.binance.com/api/v3/klines");
-  u.searchParams.set("symbol",symbol); u.searchParams.set("interval","5m"); u.searchParams.set("limit","72");
-  const r=await fetch(u.toString(),{cache:"no-store",headers:{accept:"application/json"}});
-  if(!r.ok) throw new Error("fast market feed");
-  const rows=await r.json();
+  const rows=await binanceKlines({symbol,interval:"5m",limit:72});
   return (Array.isArray(rows)?rows:[]).map((x:any[])=>({openTime:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])})).filter((x:Candle)=>Number.isFinite(x.close)&&x.close>0);
 }
 

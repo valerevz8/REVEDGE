@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
+import { binanceKlines } from "../../../../lib/halver/binance";
 
 type Candle = [number, string, string, string, string, string, number, string, number, string, string, string];
 type Market = {
   coins: Array<{ symbol: string; price: number; change: number }>;
   total3Change: number;
-  goldChange?: number;
+  goldChange?: number | null;
   crossAsset?: {
     dxy?: { value: number | null; changePct: number };
     yields10y?: { value: number | null; changePct: number };
     nasdaq?: { value: number | null; changePct: number };
   };
 };
+
+// Unavailable readings stay null so the page can say so instead of printing +0.00%.
+const observed = (reading?: { value: number | null; changePct: number }) => reading && reading.value !== null ? reading.changePct : null;
 
 function clamp(n: number, min = 0, max = 100) { return Math.max(min, Math.min(max, n)); }
 function scoreSigned(n: number, scale: number) { return clamp(50 + (n / scale) * 50, 0, 100); }
@@ -21,9 +25,7 @@ function median(values: number[]) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 async function candles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
-  const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, { next: { revalidate: 15 }, headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error(`Binance ${symbol} unavailable`);
-  return response.json();
+  return binanceKlines({ symbol, interval, limit }) as Promise<Candle[]>;
 }
 function liquidity(c: Candle[]) {
   const highs = c.map((x) => Number(x[2]));
@@ -146,7 +148,7 @@ export async function GET(request: Request) {
         { id: "BEARISH_CONTINUATION", label: "Bearish Continuation", probability: scenarioBear, note: "Support fails with cross-asset confirmation and breadth contracts." },
       ],
       liquidity: { buyStops: Math.round(lq.buyStops), sellStops: Math.round(lq.sellStops), imbalance: Math.round(lq.imbalance), buySideLevel: lq.high, sellSideLevel: lq.low, highClusters: lq.highClusters, lowClusters: lq.lowClusters, sweepRisk: reversalRisk },
-      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: breadth, dxy: cross.dxy, yields10y: cross.yields, nasdaq: cross.nasdaq, gold: market.goldChange ?? 0 },
+      market: { btc: btc24, eth: cross.eth, sol: cross.sol, total3: breadth, dxy: observed(market.crossAsset?.dxy), yields10y: observed(market.crossAsset?.yields10y), nasdaq: observed(market.crossAsset?.nasdaq), gold: market.goldChange ?? null },
       checklist,
       decision: { phase, decision, tradeability, reversalRisk, thesisStatus: phase === "PRE_EVENT" ? "PENDING" : "VALIDATING", trigger: reactionLabel, invalidation: bias === "BULLISH" ? "BTC loses the pre-event structure with cross-asset confirmation." : bias === "BEARISH" ? "BTC reclaims the pre-event structure with cross-asset confirmation." : "Price and cross-asset signals remain misaligned.", transmissionRead: transmission },
       structure: { trendPct: st.trend, positionPct: st.position, recentHigh: st.recentHigh, recentLow: st.recentLow },

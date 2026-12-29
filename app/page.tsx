@@ -37,7 +37,7 @@ export default function Home() {
       <header className="shell nav">
         <a className="brand" href="#top" aria-label="HALVER"><img className="brand-logo" src={HALVER_LOGO} alt="HALVER" width="138" height="39" /></a>
         <nav className="navlinks"><a href="#impact">High Impact</a><a href="/calendar">Event Calendar</a><a href="#market">Market</a><a href="#sectors">Sectors</a><a href="#pro">Pricing</a></nav>
-        <div className="navright"><HeaderPreferences /><a className="sign" href="#pro">Sign in</a><button className="probtn">Go Pro</button></div>
+        <div className="navright"><HeaderPreferences /><a className="sign" href="#pro">Sign in</a><a className="probtn" href="#pro">Go Pro</a></div>
       </header>
 
       <RealtimeHighImpact />
@@ -48,6 +48,7 @@ export default function Home() {
       <SectorRadar />
 
       <section className="shell section" id="pro"><div className="card" style={{textAlign:"center",padding:"34px 20px"}}><div className="label">HALVER PRO</div><h2 style={{fontSize:30,marginTop:8}}>The market, personalized.</h2><p className="muted" style={{maxWidth:560,margin:"10px auto 20px"}}>Watchlist intelligence, personalized impact, custom alerts, and deeper sector signals. Free stays public. Pro becomes yours.</p><a className="btn primary" href="#top">Explore Pro</a></div></section>
+      <p className="shell disclaimer">Market information, not financial advice. You make the final call.</p>
       <footer className="shell footer"><span>HALVER · A REVE ecosystem product</span><span>See what matters. Before the noise.</span></footer>
     </main>
   );

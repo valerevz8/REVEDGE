@@ -10,7 +10,7 @@ type Intelligence = {
   bias: { bias: "BULLISH" | "BEARISH" | "NEUTRAL"; score: number; bullishProbability: number; bearishProbability: number };
   scenarios: Array<{ id: string; label: string; probability: number; note: string }>;
   liquidity: { buyStops: number; sellStops: number; imbalance: number; buySideLevel: number; sellSideLevel: number; highClusters: number; lowClusters: number; sweepRisk: "LOW" | "MEDIUM" | "HIGH" };
-  market: { btc: number; eth: number; sol: number; total3: number; dxy: number; yields10y: number; nasdaq: number; gold: number };
+  market: { btc: number; eth: number; sol: number; total3: number; dxy: number | null; yields10y: number | null; nasdaq: number | null; gold: number | null };
   checklist: Array<{ label: string; ok: boolean }>;
   decision: { phase: string; decision: string; tradeability: number; reversalRisk: "LOW" | "MEDIUM" | "HIGH"; thesisStatus: string; trigger: string; invalidation: string; transmissionRead: string };
   structure: { trendPct: number; positionPct: number; recentHigh: number; recentLow: number };
@@ -148,8 +148,8 @@ export default function HalverIntelligenceSuite() {
 
         <div className="halver-suite-card">
           <div className="halver-suite-title"><span>MARKET HEALTH</span><b>24H · CROSS-ASSET</b></div>
-          <div className="halver-heat">{([['BTC',data.market.btc],['ETH',data.market.eth],['SOL',data.market.sol],['TOTAL3',data.market.total3],['DXY',data.market.dxy],['US10Y',data.market.yields10y],['NASDAQ',data.market.nasdaq],['GOLD',data.market.gold]] as Array<[string,number]>).map(([label,value]) => <div className="halver-heat-cell" key={label}><span>{label}</span><b style={{ color: value > 0.15 ? "var(--green)" : value < -0.15 ? "var(--red)" : "var(--yellow)" }}>{fmt(value)}</b></div>)}</div>
-          <div style={{ marginTop: 11, fontSize: 8, color: "var(--muted)" }}>{data.decision.transmissionRead}</div>
+          <div className="halver-heat">{([['BTC',data.market.btc],['ETH',data.market.eth],['SOL',data.market.sol],['TOTAL3',data.market.total3],['DXY',data.market.dxy],['US10Y',data.market.yields10y],['NASDAQ',data.market.nasdaq],['GOLD',data.market.gold]] as Array<[string,number | null]>).map(([label,value]) => <div className="halver-heat-cell" key={label}><span>{label}</span><b style={{ color: value === null ? "var(--muted)" : value > 0.15 ? "var(--green)" : value < -0.15 ? "var(--red)" : "var(--yellow)" }}>{value === null ? "—" : fmt(value)}</b></div>)}</div>
+          <div className="halver-heat-note" style={{ marginTop: 11, fontSize: 8, color: "var(--muted)" }}>{data.decision.transmissionRead}{Object.values(data.market).some((value) => value === null) ? " · — = DATA UNAVAILABLE" : ""}</div>
         </div>
 
         <div className="halver-suite-card">

@@ -32,15 +32,16 @@ function clean(v: string, stripUrls = false) {
   return out.replace(/\s+/g, " ").trim();
 }
 
+// Short tokens need word boundaries: "war" also matches "software", "sec" matches "second", "ppi" matches "shipping".
 function tagFor(text: string) {
   const x = text.toLowerCase();
   if (/bitcoin|\bbtc\b|spot bitcoin etf|bitcoin etf/.test(x)) return "BTC";
   if (/ethereum|\beth\b|ethereum etf/.test(x)) return "ETH";
   if (/solana|\bsol\b/.test(x)) return "SOL";
-  if (/meme|doge|shib|pepe|bonk|wif/.test(x)) return "MEME";
-  if (/stablecoin|defi|dex|lending|on-chain|depeg/.test(x)) return "DEFI";
-  if (/sec|cftc|congress|regulation|legislation|approval|approved|ban|lawsuit|court/.test(x)) return "REGULATION";
-  if (/fed|fomc|inflation|cpi|pce|ppi|rate|treasury|yield|dollar|liquidity|jobs report|payroll/.test(x)) return "MACRO";
+  if (/meme|doge|shib|pepe|bonk|\bwif\b/.test(x)) return "MEME";
+  if (/stablecoin|defi|\bdex\b|lending|on-chain|depeg/.test(x)) return "DEFI";
+  if (/\bsec\b|cftc|congress|regulation|legislation|approval|approved|\bban(?:s|ned)?\b|lawsuit|court/.test(x)) return "REGULATION";
+  if (/\bfed\b|fomc|inflation|\bcpi\b|\bpce\b|\bppi\b|\brates?\b|treasury|yield|dollar|liquidity|jobs report|payroll/.test(x)) return "MACRO";
   return "CRYPTO";
 }
 
@@ -49,7 +50,7 @@ function hasCrypto(x: string) {
 }
 
 function hasHardCatalyst(x: string) {
-  return /etf|sec|cftc|approval|approved|regulation|lawsuit|liquidation|liquidations|hack|exploit|outflow|inflow|institutional|tariff|sanction|war|emergency|collapse|crash|depeg|bankruptcy|exchange failure/.test(x);
+  return /\betfs?\b|\bsec\b|cftc|approval|approved|regulation|lawsuit|liquidation|liquidations|hack|exploit|outflow|inflow|institutional|tariff|sanction|\bwars?\b|emergency|collapse|crash|depeg|bankruptcy|exchange failure/.test(x);
 }
 
 function hasMajorMacro(x: string) {
@@ -57,7 +58,7 @@ function hasMajorMacro(x: string) {
 }
 
 function hasPriceShock(x: string) {
-  const move = /(bitcoin|btc|ethereum|eth|solana|sol|crypto).{0,180}(surge|soar|rally|sell-off|selloff|crash|collapse|breakout|breaks above|breaks below|record|all-time high|liquidation|rejected|rejects|support|resistance|plunge|slump)/.test(x);
+  const move = /(bitcoin|btc|ethereum|\beth\b|solana|\bsol\b|crypto).{0,180}(surge|soar|rally|sell-off|selloff|crash|collapse|breakout|breaks above|breaks below|record|all-time high|liquidation|rejected|rejects|support|resistance|plunge|slump)/.test(x);
   const magnitude = /\d+(?:\.\d+)?\s*%|billion|million|\$[0-9]/.test(x);
   return move && magnitude;
 }
@@ -73,15 +74,15 @@ function isTradingRelevant(text: string) {
   const priceShock = hasPriceShock(x);
 
   if (crypto && (hardCatalyst || priceShock)) return true;
-  if (macro && (crypto || /treasury|yield|dollar|liquidity|oil/.test(x))) return true;
+  if (macro && (crypto || /treasury|yield|dollar|liquidity|\boil\b/.test(x))) return true;
   return false;
 }
 
 function score(text: string, source: string) {
   const x = text.toLowerCase();
   let v = 5.0;
-  const systemic = /hack|exploit|stablecoin depeg|bankruptcy|exchange failure|war|sanction|emergency|collapse/.test(x);
-  const catalyst = /etf|sec|cftc|approval|approved|lawsuit|liquidation|liquidations|outflow|inflow|institutional|tariff|treasury|liquidity|fomc|fed|cpi|pce|ppi|rate decision|nfp/.test(x);
+  const systemic = /hack|exploit|stablecoin depeg|bankruptcy|exchange failure|\bwars?\b|sanction|emergency|collapse/.test(x);
+  const catalyst = /\betfs?\b|\bsec\b|cftc|approval|approved|lawsuit|liquidation|liquidations|outflow|inflow|institutional|tariff|treasury|liquidity|fomc|\bfed\b|\bcpi\b|\bpce\b|\bppi\b|rate decision|nfp/.test(x);
   const priceShock = hasPriceShock(x);
   const magnitude = /\d+(?:\.\d+)?\s*%|billion|million|\$[0-9]/.test(x);
 
@@ -89,7 +90,7 @@ function score(text: string, source: string) {
   if (catalyst) v += 1.3;
   if (priceShock) v += 1.0;
   if (magnitude) v += 0.6;
-  if (/breaking|just in|urgent|now|minutes ago|hours ago/.test(x)) v += 0.4;
+  if (/breaking|just in|urgent|\bnow\b|minutes ago|hours ago/.test(x)) v += 0.4;
   if (source === "CoinDesk") v += 0.3;
   if (source === "Cointelegraph") v += 0.2;
   return Math.max(1, Math.min(10, Math.round(v * 10) / 10));
@@ -97,7 +98,7 @@ function score(text: string, source: string) {
 
 function direction(text: string): "Risk-on" | "Risk-off" | "Neutral" {
   const x = text.toLowerCase();
-  if (/hack|exploit|ban|lawsuit|liquidation|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|depeg|hotter inflation|oil above|oil surge|geopolitical escalation|war|plunge|slump/.test(x)) return "Risk-off";
+  if (/hack|exploit|\bban(?:s|ned)?\b|lawsuit|liquidation|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|depeg|hotter inflation|oil above|oil surge|geopolitical escalation|\bwars?\b|plunge|slump/.test(x)) return "Risk-off";
   if (/approval|approved|inflow|surge|rally|adoption|launch|partnership|record|buying|bullish|dovish|lower yields|oil falls|ceasefire/.test(x)) return "Risk-on";
   return "Neutral";
 }
@@ -131,6 +132,12 @@ function urgencyFor(impact: number, iso: string): "NOW" | "WATCH" | "FADING" {
   if (impact >= 8 && hours < 3) return "NOW";
   if (hours < 12 && impact >= 7.5) return "WATCH";
   return "FADING";
+}
+
+// A stored ageHours is frozen at ingestion time, so age is always recomputed from the publish date.
+function hoursSince(iso?: string) {
+  const at = Date.parse(iso ?? "");
+  return Number.isFinite(at) ? Math.max(0, (Date.now() - at) / 3600000) : Infinity;
 }
 
 function regimeFor(d: string) {
@@ -275,18 +282,20 @@ export async function GET(request: Request) {
   const sanitizeSnapshot = (snapshot: any) => ({
     ...snapshot,
     stories: Array.isArray(snapshot?.stories)
-      ? snapshot.stories.filter((story: any) => story?.curationVersion === 3 && Number(story?.impact ?? 0) >= MIN_IMPACT && Number(story?.ageHours ?? 0) < MAX_AGE_HOURS).slice(0, 5)
+      ? snapshot.stories.filter((story: any) => story?.curationVersion === 3 && Number(story?.impact ?? 0) >= MIN_IMPACT && hoursSince(story?.publishedAt) < MAX_AGE_HOURS)
+        .map((story: any) => ({ ...story, ageHours: Math.round(hoursSince(story.publishedAt) * 10) / 10, urgency: urgencyFor(Number(story.impact), story.publishedAt) }))
+        .slice(0, 5)
       : [],
   });
 
   if (!forceRefresh) {
     try {
       const intelligence = await store.get("latest-intelligence", { type: "json" });
-      if (intelligence?.stories?.some((story: any) => story?.curationVersion === 3)) return NextResponse.json(sanitizeSnapshot(intelligence), {
+      if (sanitizeSnapshot(intelligence).stories.length) return NextResponse.json(sanitizeSnapshot(intelligence), {
         headers: { "Cache-Control": "public, max-age=0, s-maxage=15, stale-while-revalidate=30", "CDN-Cache-Control": "public, max-age=15, stale-while-revalidate=30", "Netlify-CDN-Cache-Control": "public, durable, max-age=15, stale-while-revalidate=30" }
       });
       const cached = await store.get("latest-news", { type: "json" });
-      if (cached?.stories?.some((story: any) => story?.curationVersion === 3)) return NextResponse.json(sanitizeSnapshot(cached));
+      if (sanitizeSnapshot(cached).stories.length) return NextResponse.json(sanitizeSnapshot(cached));
     } catch {
       // Bootstrap below if the persistent snapshot is not available yet.
     }

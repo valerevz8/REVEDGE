@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { binanceKlines } from "../../../../lib/halver/binance";
 import { buildReactionWindow, type Kline } from "../../../lib/halver/reaction-engine";
 
 export const dynamic = "force-dynamic";
@@ -40,20 +41,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ ok: true, phase: "PRE_EVENT", reaction: null, reason: "Event has not occurred yet." });
     }
 
-    const endpoint = new URL("https://api.binance.com/api/v3/klines");
-    endpoint.searchParams.set("symbol", symbol);
-    endpoint.searchParams.set("interval", "1m");
-    endpoint.searchParams.set("startTime", String(startTime));
-    endpoint.searchParams.set("endTime", String(endTime));
-    endpoint.searchParams.set("limit", "100");
-
-    const response = await fetch(endpoint.toString(), {
-      next: { revalidate: 15 },
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) throw new Error(`Binance reaction request failed: ${response.status}`);
-
-    const rows = await response.json();
+    const rows = await binanceKlines({ symbol, interval: "1m", startTime, endTime, limit: 100 });
     const klines: Kline[] = Array.isArray(rows)
       ? rows.map((row: any[]) => ({
           openTime: Number(row[0]),
