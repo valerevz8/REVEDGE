@@ -68,7 +68,7 @@
 .hv-zones path{fill-opacity:var(--o);stroke:var(--desk);stroke-width:1.5;transition:fill-opacity .2s}.hv-zones .up path{fill:var(--green)}.hv-zones .down path{fill:var(--red)}.hv-zones .mid{fill:var(--gold-soft);fill-opacity:.12}
 .hv-zones text{fill:var(--text);font:700 14px Manrope,sans-serif;pointer-events:none}.hv-zones .on path{stroke:var(--text);stroke-width:1.5}
 /* On paper a thin red wash turns pink, so light mode fills the zones with deep maroon and green and prints the numbers in white. */
-:root[data-theme="light"] .hv-zones :is(.up,.down) path{fill-opacity:calc(.8 + var(--o)*.4)}:root[data-theme="light"] .hv-zones .down path{fill:#842a2a;stroke:#d9a898}:root[data-theme="light"] .hv-zones .up path{fill:#1f6242;stroke:#8fbda4}:root[data-theme="light"] .hv-zones :is(.up,.down) text{fill:#fff}
+:root[data-theme="light"] .hv-zones :is(.up,.down) path{opacity:1;fill-opacity:calc(.74 + var(--o)*.5)}:root[data-theme="light"] .hv-zones .down path{fill:#842a2a;stroke:#d9a898}:root[data-theme="light"] .hv-zones .up path{fill:#1f6242;stroke:#8fbda4}:root[data-theme="light"] .hv-zones :is(.up,.down) text{fill:#fff}
 :root[data-theme="light"] .hv-zones .on path{stroke:#fff}:root[data-theme="light"] .hv-line.target text{fill:#fff}
 .hv-steps text{font:700 13px Manrope,sans-serif}.hv-steps text.up{fill:var(--green)}.hv-steps text.down{fill:var(--red-word)}.hv-steps tspan{fill:var(--muted);font:500 11.5px Inter,sans-serif}
 .hv-line path{stroke-width:1.5;fill:none}.hv-line rect{stroke:none}.hv-line .hit{fill:transparent;cursor:ns-resize}
