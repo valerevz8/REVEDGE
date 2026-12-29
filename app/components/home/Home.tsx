@@ -86,7 +86,7 @@ export default function Home() {
       <h1 className="hv-sr">{id ? "HALVER, data risiko dan arah market" : "HALVER, market risk and direction data"}</h1>
       <div className="shell" id="top"><Tape market={market.data} asset={asset} onAsset={setAsset} id={id} /></div>
       {data || mine ? (
-        <Hero asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
+        <Hero asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
       ) : (
         <section className="shell hv-desk"><div className="hv-hero-wait"><Waiting failed={risk.failed && (forecast.failed || !isCoin(asset))} id={id} lines={8} /></div></section>
       )}

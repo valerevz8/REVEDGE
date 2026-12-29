@@ -8,7 +8,7 @@ import type { AssetRisk, Path, Point } from "../../../lib/risk/risk";
 import { ASSETS, price as priceText, type Asset } from "../../../lib/assets";
 import { clock, day, leanText, leanTone, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
 import { ticks } from "../../lib/cone";
-import { Choice } from "./ui";
+import { Choice, Waiting } from "./ui";
 
 export type Side = "none" | "long" | "short";
 const BAR = 4 * 3600_000;
@@ -16,14 +16,14 @@ const LEVERS = [1, 2, 3, 5, 10, 20, 50, 100];
 
 type Props = {
   asset: Asset; forecast: Forecast | null; /** Only coins have a direction forecast. */ data: AssetForecast | null; risk: AssetRisk | null; breakout: AssetBreakout | null;
-  live?: { price: number; change: number | null }; side: Side; onSide: (side: Side) => void; onShare: () => void; onContext: (text: string) => void; /** The next big release, already in words. */ next: string; id: boolean;
+  live?: { price: number; change: number | null }; side: Side; onSide: (side: Side) => void; onShare: () => void; onContext: (text: string) => void; /** The next big release, already in words. */ next: string; /** The direction forecast is still on its way. */ waiting: boolean; id: boolean;
 };
 
 /**
  * The opening: past price on the left, and on the right what really followed on days as nervous as today.
  * Every thread is one past day. Set a stop and the days that would have hit it turn red.
  */
-export default function Hero({ asset, forecast, data, risk, breakout, live, side, onSide, onShare, onContext, next, id }: Props) {
+export default function Hero({ asset, forecast, data, risk, breakout, live, side, onSide, onShare, onContext, next, waiting, id }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 440 });
   const [span, setSpan] = useState<"3" | "7" | "30">("3");
@@ -220,12 +220,12 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, side
             <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>
           {list([[id ? "Rentang 24 jam" : "24h range", `${money(data.low)} – ${money(data.high)}`, "gold"], [id ? "Uji: rentang tepat" : "Tested: range right", `${num(data.test.range.covered * 100, id)}%`], [id ? "Uji: arah tepat" : "Tested: direction right", `${num(data.test.hitRate * 100, id)}%`], [id ? "Hari diuji" : "Days tested", num(data.test.independent, id, 0)]], "hv-rows")}
           <button type="button" className="hv-btn" onClick={onShare}>{id ? "Bagikan" : "Share"}</button>
-        </> : h && report && <>
+        </> : waiting ? <Waiting failed={false} id={id} lines={8} /> : h && report && <>
           <div className="hv-lean"><p>{name}, {within}, {id ? "sejak" : "since"} {new Date(report.since).getFullYear()}</p>
             <h2 className={rose >= 0.53 ? "up" : rose <= 0.47 ? "down" : "flat"}>{rose >= 0.53 ? (id ? "Lebih sering naik" : "More often up") : rose <= 0.47 ? (id ? "Lebih sering turun" : "More often down") : id ? "Hampir imbang" : "Almost even"}</h2>
             <div className="hv-odds"><div className="hv-odds-bar" role="img" aria-label={id ? `${pct(rose)} naik` : `${pct(rose)} up`}><i style={{ width: `${rose * 100}%` }} /></div>
               <div><span className="up">{Math.round(rose * 100)}% {id ? "naik" : "up"}</span><span className="down">{100 - Math.round(rose * 100)}% {id ? "turun" : "down"}</span></div></div></div>
-          {list([[id ? "Rentang" : "Range", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"], [id ? "Uji: rentang tepat" : "Tested: range right", `${num(report.covered * 100, id)}%`], [id ? "Hari diuji" : "Days tested", num(report.days, id, 0)], [id ? "Prediksi arah" : "Direction forecast", id ? "khusus koin" : "coins only"]], "hv-rows")}
+          {list([[id ? "Rentang" : "Range", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"], [id ? "Uji: rentang tepat" : "Tested: range right", `${num(report.covered * 100, id)}%`], [id ? "Hari diuji" : "Days tested", num(report.days, id, 0)], ...(ASSETS[asset].kind === "coin" ? [] : [[id ? "Prediksi arah" : "Direction forecast", id ? "khusus koin" : "coins only"] as Fact])], "hv-rows")}
         </>}
       </aside>
     </section>
