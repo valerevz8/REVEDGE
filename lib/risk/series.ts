@@ -46,7 +46,7 @@ async function basketCandles({ units, fixed }: Weights, count: number): Promise<
 }
 
 /** Yahoo's rupiah candles carry single bad ticks; a wick far beyond anything recent is cut and a lone jump that reverses is dropped. */
-function clean(bars: Candle[]) {
+export function clean(bars: Candle[]) {
   const size = bars.map((b, i) => (i ? Math.abs(Math.log(b.c / bars[i - 1].c)) : 0));
   const typical = (i: number) => { const list = size.slice(Math.max(0, i - 60), i).sort((a, b) => a - b); return Math.max(0.0008, list[list.length >> 1] ?? 0.002); };
   return bars.flatMap((b, i) => {

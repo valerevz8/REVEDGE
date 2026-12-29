@@ -7,6 +7,7 @@ import type { AssetRisk } from "../../../lib/risk/risk";
 import { day, leanText, leanTone, money, nameOf, num, signed, spanOf } from "../../lib/copy";
 import { Choice, Waiting, toneOf } from "./ui";
 import { useLive } from "./use-live";
+import { Daily } from "./Weather";
 
 type Row = [name: string, value: string, tone?: string];
 const rows = (list: Row[]) => <dl className="hv-rows">{list.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>;
@@ -59,11 +60,14 @@ function Honesty({ risk, id }: { risk: AssetRisk; id: boolean }) {
 
 export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: AssetRisk | null; id: boolean }) {
   const { data, failed } = useLive<ForecastRecord>("/api/halver/record", 5 * 60_000);
-  const [picked, setMode] = useState<"risk" | "test" | "live">("risk");
-  const mine = data?.assets.find((a) => a.asset === asset), mode = mine ? picked : "risk";
+  const [picked, setMode] = useState<"day" | "risk" | "test" | "live">("day");
+  const mine = data?.assets.find((a) => a.asset === asset), mode = mine || picked === "day" ? picked : "risk";
+  const only = ASSETS[asset].kind !== "coin", options = [{ value: "day" as const, label: id ? "Harian" : "Daily" }, { value: "risk" as const, label: id ? "Risiko" : "Risk" }, ...(only ? [] : [{ value: "test" as const, label: id ? "Rentang & arah" : "Range & direction" }, { value: "live" as const, label: id ? "Tayang asli" : "Live" }])];
+  const head = <div className="hv-block-head"><h3>{mode === "day" ? (id ? "Rapor harian" : "Daily report") : nameOf(asset, id)}</h3><Choice<"day" | "risk" | "test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={options} /></div>;
+  if (mode === "day") return <div className="hv-record">{head}<Daily id={id} /></div>;
   // Only coins have a direction forecast; everything has a risk record.
-  if (!mine && risk && (data || failed)) return <div className="hv-record"><Honesty risk={risk} id={id} /></div>;
-  if (!data || !mine) return <Waiting failed={failed} id={id} lines={6} />;
+  if (!mine && risk && (data || failed)) return <div className="hv-record">{head}<Honesty risk={risk} id={id} /></div>;
+  if (!data || !mine) return <div className="hv-record">{head}<Waiting failed={failed} id={id} lines={6} /></div>;
   const pct = (e: number) => (Math.exp(e) - 1) * 100;
   const { test, live } = mine;
   const entries = data.entries.filter((e) => e.asset === asset);
@@ -73,8 +77,7 @@ export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: A
 
   return (
     <div className="hv-record">
-      <div className="hv-block-head"><h3>{nameOf(asset, id)}</h3>
-        <Choice<"risk" | "test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={[{ value: "risk", label: id ? "Risiko" : "Risk" }, { value: "test", label: id ? "Rentang & arah" : "Range & direction" }, { value: "live", label: id ? "Tayang asli" : "Live" }]} /></div>
+      {head}
       {mode === "risk" ? (risk ? <Honesty risk={risk} id={id} /> : <Waiting failed={false} id={id} />) : <div className="hv-cols">
         <section className="hv-block">
           {bars.length > (mode === "live" ? 1 : 0) ? <><h3>{id ? `${bars.length} hari terakhir, ${asset}` : `Last ${bars.length} days, ${asset}`}</h3><RangeStrip key={`${mode}-${asset}`} bars={bars} id={id} /></>

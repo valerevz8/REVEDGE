@@ -268,3 +268,24 @@ export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, as
   })) as PerHorizon<RiskHorizon>;
   return { asset, price: digits(last.c), pace: Math.sqrt(vol[0] / vol[2]), at: new Date(now).toISOString(), trainedAt: new Date(model.trainedAt).toISOString(), closedAt: new Date(last.end).toISOString(), ...past, ...(fine.length ? { hours: fine.map((b): Point => [digits(b.c), digits(b.h), digits(b.l), b.t]) } : {}), horizons };
 });
+
+/** One finished day: the range HALVER's method gave at its start, and where price ended. */
+export type PastDay = { t: number; low: number; high: number; close: number; move: number; inside: boolean; /** Releases that day. */ events: ImpactType[] };
+export type Brief = { asset: Asset; price: number; pace: number; /** Usual liveliness of the six 4-hour slots of the UTC day, weekdays and then weekends. */ clock?: number[]; days: PastDay[] };
+
+/** The small print of one asset: how wild it is now, its usual hours, and how the last seven days went. */
+export const getBrief = (asset: Asset) => memo(`brief-${asset}`, 5 * 60 * 1000, async (): Promise<Brief> => {
+  const model = await getModel(asset), { kind } = ASSETS[asset], plan = planOf(kind), setup = plan.setup.h24, bars = await candles(asset, false, model.weights);
+  const vols = volatility(bars, plan), vol = vols[vols.length - 1], days: PastDay[] = [];
+  if (!vol) throw new Error(`not enough ${asset} candles`);
+  for (let i = bars.length - 1 - setup.bars; i >= 0 && days.length < 7; i -= 1) {
+    // Crypto days start at 00:00 UTC, which is 07:00 in Jakarta; the others are trading days.
+    if (kind !== "session" && bars[i].end % DAY !== 0) continue;
+    const v = vols[i], end = bars[i + setup.bars];
+    if (!v) break;
+    const events = (Object.keys(RELEASES) as ImpactType[]).filter((type) => RELEASES[type].includes(end.date) || EVENTS.some((e) => e.date === end.date && releaseType(e.title) === type));
+    const extra = events.reduce((s, type) => s + model.stretch[type] ** 2 - 1, 0), reach = model.horizons.h24.q80 * sigmaOf(v, setup) * Math.sqrt(1 + extra), move = Math.log(end.c / bars[i].c);
+    days.push({ t: kind === "session" ? end.t : bars[i].end, low: digits(bars[i].c * Math.exp(-reach)), high: digits(bars[i].c * Math.exp(reach)), close: digits(end.c), move: Math.exp(move) - 1, inside: Math.abs(move) <= reach, events });
+  }
+  return { asset, price: digits(bars[bars.length - 1].c), pace: Math.sqrt(vol[0] / vol[2]), ...(model.horizons.h4?.clock ? { clock: model.horizons.h4.clock } : {}), days: days.reverse() };
+});

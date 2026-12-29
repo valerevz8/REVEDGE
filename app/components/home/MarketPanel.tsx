@@ -5,6 +5,7 @@ import { money, num, say, signed } from "../../lib/copy";
 import type { CalendarEvent, Live, Market, Sectors, Suite } from "./types";
 import { Term, Waiting, toneOf } from "./ui";
 import { useLive } from "./use-live";
+import Weather, { useBriefs } from "./Weather";
 
 /** A read of the last minutes to hours. Worded as a move, so it is not mistaken for the 24h direction. */
 const MOVE: Record<string, [string, string, string]> = { "EARLY BULLISH": ["Turning up", "Mulai naik", "up"], BULLISH: ["Up", "Naik", "up"], "CONFIRMED BULLISH": ["Strong up", "Naik kuat", "up"], "EARLY BEARISH": ["Turning down", "Mulai turun", "down"], BEARISH: ["Down", "Turun", "down"], "CONFIRMED BEARISH": ["Strong down", "Turun kuat", "down"], "REVERSAL WATCH": ["Possible reversal", "Bisa berbalik", "flat"], "NO EDGE": ["Flat", "Datar", "flat"] };
@@ -27,24 +28,26 @@ function mainRisk(market: Market | null, next: CalendarEvent | null, id: boolean
   return [id ? "Rendah" : "Low", "up"];
 }
 
-export default function MarketPanel({ suite, failed, live, market, next, id }: { suite: Suite | null; failed: boolean; live: Live | null; market: Market | null; next: CalendarEvent | null; id: boolean }) {
+export default function MarketPanel({ suite, failed, live, market, next, events, id }: { suite: Suite | null; failed: boolean; live: Live | null; market: Market | null; next: CalendarEvent | null; events: CalendarEvent[]; id: boolean }) {
+  const { briefs, failed: noBriefs } = useBriefs();
   const sectors = useLive<Sectors>("/api/sectors", 30_000);
   const [scene, setScene] = useState(1);
   const move = MOVE[live?.result.marketState ?? ""], follow = followers(market, id), risk = mainRisk(market, next, id);
   const summary = (
+    <><Weather briefs={briefs} failed={noBriefs} events={events} id={id} />
     <dl className="hv-facts lead">
       <div><dt>{id ? "Gerakan saat ini" : "Moving now"}</dt><dd className={move?.[2]}>{move ? move[id ? 1 : 0] : "—"}</dd></div>
       <div><dt><Term k="breadth">{id ? "Altcoin" : "Altcoins"}</Term></dt><dd className={follow[1]}>{follow[0]}</dd></div>
       <div><dt>{id ? "Risiko utama" : "Main risk"}</dt><dd className={risk[1]}>{risk[0]}</dd></div>
       <div><dt><Term k="tradeability">{id ? "Kelayakan trade" : "Tradeability"}</Term></dt><dd>{suite ? `${suite.decision.tradeability}%` : "—"}</dd></div>
-    </dl>
+    </dl></>
   );
   if (!suite) return <>{summary}<Waiting failed={failed} id={id} lines={6} /></>;
 
   const { vex, liquidity: l } = suite;
   const price = market?.coins.find((c) => c.symbol === "BTC")?.price;
   const done = suite.checklist.filter((c) => c.ok).length;
-  const spot = price ? Math.max(6, Math.min(94, ((l.buySideLevel - price) / Math.max(1, l.buySideLevel - l.sellSideLevel)) * 100)) : 50;
+  const spot = price ? Math.max(17, Math.min(83, ((l.buySideLevel - price) / Math.max(1, l.buySideLevel - l.sellSideLevel)) * 100)) : 50;
   const assets: Array<[string, number | null]> = [["BTC", suite.market.btc], ["ETH", suite.market.eth], ["SOL", suite.market.sol], ["TOTAL3", suite.market.total3], [id ? "Nasdaq" : "Nasdaq", suite.market.nasdaq], [id ? "Emas" : "Gold", suite.market.gold], [id ? "Dolar AS" : "US dollar", suite.market.dxy], [id ? "Yield AS" : "US yields", suite.market.yields10y]];
   const widest = Math.max(1, ...assets.map(([, v]) => Math.abs(v ?? 0)));
   const chosen = suite.scenarios[scene];
