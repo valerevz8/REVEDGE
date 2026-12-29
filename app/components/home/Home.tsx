@@ -5,6 +5,7 @@ import type { Forecast } from "../../../lib/forecast/forecast";
 import type { Breakouts } from "../../../lib/risk/breakout";
 import { isCoin, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
+import { quoteOf, type Span } from "../../lib/chart";
 import { nameOf, num, say } from "../../lib/copy";
 import Ask from "./Ask";
 import Compass from "./Compass";
@@ -17,7 +18,7 @@ import Invest from "./Invest";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
 import ShareDialog from "./ShareDialog";
-import Tape, { quoteOf } from "./Tape";
+import Tape from "./Tape";
 import TrapPanel from "./TrapPanel";
 import type { CalendarEvent, Live, Market, News, Suite } from "./types";
 import type { HorizonKey } from "../../../lib/risk/math";
@@ -34,7 +35,7 @@ export default function Home() {
   const now = useNow(30_000);
   const [asset, setAsset] = useState<Asset>("BTC");
   const [tab, setTab] = useState<Tab>("trap");
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<{ horizon: HorizonKey; span: Span } | null>(null);
   const work = useRef<HTMLElement>(null);
 
   const forecast = useLive<Forecast>("/api/halver/forecast", 60_000);
@@ -102,7 +103,7 @@ export default function Home() {
         <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button>
       </div>
       {view === "invest" ? <Invest asset={asset} live={price} id={id} /> : data || mine ? (
-        <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={() => setSharing(true)} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
+        <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={setSharing} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
       ) : (
         <section className="shell hv-desk"><div className="hv-hero-wait"><Waiting failed={risk.failed && (forecast.failed || !isCoin(asset))} id={id} lines={8} /></div></section>
       )}
@@ -131,7 +132,7 @@ export default function Home() {
       <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
       {saved.list.map((p) => <Watch key={p.key} position={p} market={market.data} id={id} onStatus={report} />)}
       {lost && <Compass asset={asset} risk={mine} forecast={data} breakout={broke} price={price?.price} id={id} onClose={() => setLost(false)} onOpen={(next, horizon) => { setView("trade"); setSide(next); setWish({ horizon }); }} />}
-      {sharing && data && <ShareDialog asset={asset} id={id} onClose={() => setSharing(false)} />}
+      {sharing && <ShareDialog asset={asset} {...sharing} id={id} onClose={() => setSharing(null)} />}
     </main>
   );
 }

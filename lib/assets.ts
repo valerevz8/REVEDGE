@@ -26,6 +26,15 @@ export const COINS: Coin[] = ["BTC", "ETH", "SOL", "BNB"];
 export const isAsset = (value: unknown): value is Asset => typeof value === "string" && value in ASSETS;
 export const isCoin = (asset: Asset): asset is Coin => ASSETS[asset].kind === "coin";
 
+/** The price row shows one group at a time. */
+export const GROUPS = {
+  crypto: ["BTC", "ETH", "SOL", "BNB", "TOTAL2", "TOTAL3"],
+  forex: ["GOLD", "EURUSD", "GBPUSD", "USDJPY", "USDIDR"],
+  index: ["SPX"],
+} as const satisfies Record<string, Asset[]>;
+export type Group = keyof typeof GROUPS;
+export const groupOf = (asset: Asset) => (Object.keys(GROUPS) as Group[]).find((key) => (GROUPS[key] as readonly Asset[]).includes(asset))!;
+
 /** Currency pairs people trade through a broker: priced in pips, sized in lots, and closed on the balance of the whole account. */
 export type Pair = "EURUSD" | "GBPUSD" | "USDJPY";
 export const PAIRS: Pair[] = ["EURUSD", "GBPUSD", "USDJPY"];

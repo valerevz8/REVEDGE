@@ -5,7 +5,7 @@ import { ASSETS, LOT, digitsOf, isPair, pipsIn, price as priceText, type Asset }
 import { distanceFor, liquidationDistance, touchChance } from "../../../lib/risk/math";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import { clock, day, nameOf, num, signed } from "../../lib/copy";
-import { quoteOf } from "./Tape";
+import { quoteOf } from "../../lib/chart";
 import type { Market } from "./types";
 import { Choice } from "./ui";
 import { useLive } from "./use-live";

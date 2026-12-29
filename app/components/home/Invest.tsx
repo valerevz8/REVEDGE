@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ASSETS, isPair, price as priceText, type Asset } from "../../../lib/assets";
 import type { Hold, HoldStats } from "../../../lib/risk/hold";
 import { nameOf, num, signed } from "../../lib/copy";
-import { smooth } from "./Capsules";
+import { smooth } from "../../lib/chart";
 import { Choice, Waiting } from "./ui";
 import { useLive } from "./use-live";
 
