@@ -42,7 +42,7 @@ const ID: Section[] = [
   { key: "ukuran", title: "Ukuran dan pantauan posisi", blocks: [
     "Di tab Posisi, isi modal dan batas rugi per trade. Ukuran posisi = batas rugi dibagi jarak stop. Contoh: modal $1.000, batas rugi 1%, stop 2% dari entry, jadi ukurannya $500. Leverage hanya mengubah modal yang terpakai, bukan kerugian saat kena stop.",
     "Tekan Pantau posisi ini untuk menyimpannya. Selama halaman terbuka, HALVER mengecek ulang dan memberi tanda kalau stop atau target tersentuh, peluang kena stop naik 10 poin atau lebih, likuidasi mendekat, atau ada rilis besar dalam 24 jam.",
-    "Posisi hanya tersimpan di browser yang kamu pakai. Kalau data browser dihapus atau kamu ganti perangkat, daftarnya kosong lagi.",
+    "Tanpa akun, posisi hanya tersimpan di browser yang kamu pakai. Dengan akun, daftarnya sama di semua perangkat, dan akun bisa dihapus kapan saja.",
   ] },
   { key: "bingung", title: "Lagi bingung?", blocks: [
     "HALVER menjumlahkan tanda bahaya dari rencanamu:",
@@ -139,7 +139,7 @@ const EN: Section[] = [
   { key: "ukuran", title: "Sizing and watching a position", blocks: [
     "In the Positions tab, enter your capital and the most you accept to lose on a trade. Position size = that loss divided by the stop distance. With $1,000, a 1% limit and a stop 2% away, the size is $500. Leverage only changes the margin used, not the loss when the stop is hit.",
     "Press Watch this position to save it. While the page is open HALVER rechecks it and flags a touched stop or target, a stop chance that rose by 10 points or more, liquidation coming close, or a big release within 24 hours.",
-    "Positions are kept only in the browser you use. Clearing its data or switching devices empties the list.",
+    "Without an account, positions are kept only in the browser you use. With an account the list is the same on every device, and you can delete the account at any time.",
   ] },
   { key: "bingung", title: "Not sure?", blocks: [
     "HALVER adds up the warning signs in your plan:",

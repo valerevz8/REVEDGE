@@ -4,7 +4,7 @@ import { getStore } from "@netlify/blobs";
 const STORE = "revedge-intelligence";
 
 // The Blobs client retries a failing request five times with five-second pauses. Pages cannot wait for that.
-function within<T>(ms: number, label: string, work: Promise<T>): Promise<T> {
+export function within<T>(ms: number, label: string, work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} took over ${ms}ms`)), ms); })]).finally(() => clearTimeout(timer));
 }

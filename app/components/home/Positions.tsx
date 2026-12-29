@@ -1,26 +1,74 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MOST_POSITIONS, cleanPositions, type SavedPosition } from "../../../lib/position";
 import { ASSETS, LOT, digitsOf, groupOf, isPair, pipsIn, price as priceText, type Asset } from "../../../lib/assets";
 import { distanceFor, liquidationDistance, touchChance } from "../../../lib/risk/math";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import { clock, day, nameOf, num, signed } from "../../lib/copy";
+import { openAccount, useAccount } from "../../lib/account";
 import { quoteOf } from "../../lib/chart";
 import type { Market } from "./types";
 import { Choice } from "./ui";
 import { useLive } from "./use-live";
 
-export type Draft = { asset: Asset; side: "long" | "short"; entry: number; stop: number; target: number; leverage: number };
-export type Position = Draft & { key: string; savedAt: number; /** Chance of the stop within 24 hours when it was saved. */ chance: number; /** Money in the position, if it was worked out. */ size?: string };
+export type Draft = Pick<SavedPosition, "asset" | "side" | "entry" | "stop" | "target" | "leverage">;
+export type Position = SavedPosition;
 export type Status = { tone: "up" | "flat" | "down"; text: string; price: number; chance: number };
-const STORE = "halver:positions", PURSE = "halver:purse", MOST = 10;
+const STORE = "halver:positions", OWNER = "halver:positions-owner", UNSENT = "halver:positions-unsent", PURSE = "halver:purse", MOST = MOST_POSITIONS;
+const keep = (key: string, value: string | null) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage is off: kept for this visit only */ } };
+const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const local = () => { try { return cleanPositions(JSON.parse(kept(STORE) ?? "[]")); } catch { return []; } };
 
-/** Positions stay in this browser. Nothing about them is sent anywhere. */
+/**
+ * Watched positions. Signed out they stay in this browser and are sent nowhere. Signed in the account holds them and
+ * this browser keeps a copy, so the page still works when the account cannot be reached.
+ */
 export function usePositions() {
+  const { ready, person } = useAccount(), user = person?.id ?? null;
   const [list, setList] = useState<Position[]>([]);
-  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "[]"); if (Array.isArray(saved)) setList(saved.filter((p) => p && p.asset in ASSETS && p.entry > 0 && p.stop > 0 && p.target > 0).slice(0, MOST)); } catch { /* storage is off or unreadable */ } }, []);
-  const save = (next: Position[]) => { setList(next); try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* kept for this visit only */ } };
-  return { list, add: (p: Position) => save([p, ...list].slice(0, MOST)), remove: (key: string) => save(list.filter((p) => p.key !== key)) };
+  const latest = useRef(0), line = useRef<Promise<unknown>>(Promise.resolve());
+  const show = (next: Position[]) => { setList(next); keep(STORE, JSON.stringify(next)); };
+  /** One save after another, so an older list can never land on top of a newer one. */
+  const send = (next: Position[]) => {
+    keep(UNSENT, "1");
+    line.current = line.current.then(async () => {
+      const answer = await fetch("/api/account", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ positions: next }), signal: AbortSignal.timeout(12_000) });
+      if (!answer.ok) throw new Error("save");
+      latest.current = Math.max(latest.current, (await answer.json()).at ?? 0);
+      if (kept(STORE) === JSON.stringify(next)) keep(UNSENT, null);
+    }).catch(() => undefined);
+  };
+  useEffect(() => {
+    if (!ready) return;
+    if (!user) {
+      // Signing out clears the copy, so the next person at this browser does not see it.
+      if (kept(OWNER)) { keep(STORE, null); keep(OWNER, null); keep(UNSENT, null); }
+      latest.current = 0; setList(local());
+      return;
+    }
+    let active = true;
+    const load = async () => {
+      const answer = await fetch("/api/account", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!active) return;
+      const owner = kept(OWNER), mine = owner && owner !== user ? [] : local();
+      if (!answer) return setList(mine);
+      if (answer.at < latest.current) return; // older than what this page already saved
+      latest.current = answer.at;
+      const saved = cleanPositions(answer.positions), waiting = kept(UNSENT) && owner === user;
+      // First sign-in here: what was saved without an account joins it. Afterwards the account decides.
+      const next = waiting ? mine : owner === user ? saved : [...mine.filter((p) => !saved.some((s) => s.key === p.key)), ...saved].sort((a, b) => b.savedAt - a.savedAt).slice(0, MOST);
+      keep(OWNER, user); show(next);
+      if (JSON.stringify(next) !== JSON.stringify(saved)) send(next);
+    };
+    void load();
+    const back = () => { if (document.visibilityState === "visible") void line.current.then(load); };
+    document.addEventListener("visibilitychange", back);
+    return () => { active = false; document.removeEventListener("visibilitychange", back); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user]);
+  const save = (next: Position[]) => { show(next); if (user) send(next); };
+  return { list, signedIn: Boolean(user), add: (p: Position) => save([p, ...list].slice(0, MOST)), remove: (key: string) => save(list.filter((p) => p.key !== key)) };
 }
 
 /** Recalculates one saved position on every refresh, also while another tab is open. Draws nothing. */
@@ -62,11 +110,12 @@ export function readNumber(text: string): number | null {
 
 export default function Positions({ asset, draft, risk, market, list, status, onAdd, onRemove, id }: { asset: Asset; /** Levels carried over from the chart. */ draft: Draft | null; risk: AssetRisk | null; market: Market | null; list: Position[]; status: Record<string, Status>; onAdd: (p: Position) => void; onRemove: (key: string) => void; id: boolean }) {
   const now = quoteOf(market, asset)?.price ?? risk?.price ?? null, h = risk?.horizons.h24 ?? null, basket = ASSETS[asset].kind === "basket", mine = draft?.asset === asset ? draft : null;
+  const { person } = useAccount();
   const [side, setSide] = useState<"long" | "short">("long");
   const [text, setText] = useState({ entry: "", stop: "", target: "", leverage: "5" });
   const [purse, setPurse] = useState({ capital: "1000", risk: "1", unit: "$" as "$" | "Rp" });
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(PURSE) ?? "null"); if (saved?.capital && saved?.risk) setPurse({ capital: String(saved.capital), risk: String(saved.risk), unit: saved.unit === "Rp" ? "Rp" : "$" }); } catch { /* start from the example */ } }, []);
-  const keep = (next: typeof purse) => { setPurse(next); try { localStorage.setItem(PURSE, JSON.stringify(next)); } catch { /* not remembered */ } };
+  const fund = (next: typeof purse) => { setPurse(next); try { localStorage.setItem(PURSE, JSON.stringify(next)); } catch { /* not remembered */ } };
   const digits = digitsOf(asset, now ?? 0), pair = isPair(asset) ? asset : null, write = (v: number) => (digits ? num(v, id, digits) : String(Math.round(v)));
   const fill = (to: "long" | "short", at: number) => { if (!h) return; const away = distanceFor(h, 0.2, to === "long"), sign = to === "long" ? 1 : -1; setText((t) => ({ ...t, leverage: pair ? "100" : t.leverage === "100" ? "5" : t.leverage, entry: write(at), stop: write(at * (1 - sign * away)), target: write(at * (1 + sign * away * 2)) })); };
   // A new asset, or levels sent from the chart, replace the form; price ticks do not.
@@ -110,9 +159,9 @@ export default function Positions({ asset, draft, risk, market, list, status, on
         <div className="hv-block-head"><h3>{id ? "Ukuran posisi" : "Position size"}, {nameOf(asset, id)}</h3>{!basket && <Choice<"long" | "short"> label={id ? "Arah posisi" : "Side"} value={side} onChange={(v) => { setSide(v); if (entry) fill(v, entry); }} options={[{ value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />}</div>
         {basket ? <p className="hv-empty">{id ? `${asset} tidak bisa ditradingkan langsung. Pilih aset lain di baris harga.` : `${asset} cannot be traded directly. Pick another asset in the price row.`}</p> : <>
           <div className="hv-fields">
-            {field("capital", id ? "Modal" : "Capital", purse.capital, (v) => keep({ ...purse, capital: v }))}
-            <div className="hv-field"><span>{id ? "Mata uang" : "Currency"}</span><Choice<"$" | "Rp"> label={id ? "Mata uang" : "Currency"} value={purse.unit} onChange={(unit) => keep({ ...purse, unit })} options={[{ value: "$", label: "$" }, { value: "Rp", label: "Rp" }]} /></div>
-            {field("risk", id ? "Batas rugi (%)" : "Max loss (%)", purse.risk, (v) => keep({ ...purse, risk: v }))}
+            {field("capital", id ? "Modal" : "Capital", purse.capital, (v) => fund({ ...purse, capital: v }))}
+            <div className="hv-field"><span>{id ? "Mata uang" : "Currency"}</span><Choice<"$" | "Rp"> label={id ? "Mata uang" : "Currency"} value={purse.unit} onChange={(unit) => fund({ ...purse, unit })} options={[{ value: "$", label: "$" }, { value: "Rp", label: "Rp" }]} /></div>
+            {field("risk", id ? "Batas rugi (%)" : "Max loss (%)", purse.risk, (v) => fund({ ...purse, risk: v }))}
             {field("leverage", "Leverage (x)", text.leverage, (v) => setText({ ...text, leverage: v }))}
             {field("entry", "Entry", text.entry, (v) => setText({ ...text, entry: v }))}{field("stop", "Stop", text.stop, (v) => setText({ ...text, stop: v }))}{field("target", "Target", text.target, (v) => setText({ ...text, target: v }))}
           </div>
@@ -137,7 +186,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
             {s && s.chance < 1 && <p className="hv-fine">{id ? `Peluang kena stop dalam 24 jam: ${pct(s.chance)}. Waktu disimpan: ${pct(p.chance)}.` : `Chance of the stop within 24 hours: ${pct(s.chance)}. When saved: ${pct(p.chance)}.`}</p>}
           </li>;
         })}</ul>
-        {list.length > 0 && <p className="hv-fine">{id ? <>Tersimpan di browser ini saja. Kabar otomatis saat halaman ditutup ada di <a href="/pro">HALVER Pro</a>, segera hadir.</> : <>Kept in this browser only. Alerts while the page is closed come with <a href="/pro">HALVER Pro</a>, coming soon.</>}</p>}
+        {list.length > 0 && <p className="hv-fine">{id ? <>{person ? "Tersimpan di akunmu." : <>Tersimpan di browser ini saja. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Masuk</button> supaya muncul di semua perangkat.</>} Kabar otomatis saat halaman ditutup ada di <a href="/pro">HALVER Pro</a>, segera hadir.</> : <>{person ? "Kept in your account." : <>Kept in this browser only. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Sign in</button> to see them on every device.</>} Alerts while the page is closed come with <a href="/pro">HALVER Pro</a>, coming soon.</>}</p>}
       </section>
     </div>
   );
