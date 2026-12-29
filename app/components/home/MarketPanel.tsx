@@ -48,7 +48,7 @@ export default function MarketPanel({ suite, failed, live, market, next, events,
   const price = market?.coins.find((c) => c.symbol === "BTC")?.price;
   const done = suite.checklist.filter((c) => c.ok).length;
   const spot = price ? Math.max(17, Math.min(83, ((l.buySideLevel - price) / Math.max(1, l.buySideLevel - l.sellSideLevel)) * 100)) : 50;
-  const assets: Array<[string, number | null]> = [["BTC", suite.market.btc], ["ETH", suite.market.eth], ["SOL", suite.market.sol], ["TOTAL3", suite.market.total3], [id ? "Nasdaq" : "Nasdaq", suite.market.nasdaq], [id ? "Emas" : "Gold", suite.market.gold], [id ? "Dolar AS" : "US dollar", suite.market.dxy], [id ? "Yield AS" : "US yields", suite.market.yields10y]];
+  const assets: Array<[string, number | null]> = [["BTC", suite.market.btc], ["ETH", suite.market.eth], ["SOL", suite.market.sol], ["TOTAL3", suite.market.total3], [id ? "Nasdaq" : "Nasdaq", suite.market.nasdaq], ["XAU/USD", suite.market.gold], [id ? "Dolar AS" : "US dollar", suite.market.dxy], [id ? "Yield AS" : "US yields", suite.market.yields10y]];
   const widest = Math.max(1, ...assets.map(([, v]) => Math.abs(v ?? 0)));
   const chosen = suite.scenarios[scene];
   const sceneTone = ["up", "flat", "down"];

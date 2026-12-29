@@ -44,7 +44,6 @@ export default function Pro({ id }: { id: boolean }) {
           <p className="hv-soon">{id ? "HALVER Pro, segera hadir" : "HALVER Pro, coming soon"}</p>
           <h2>{id ? <>Kamu tidur.<br />HALVER tetap berjaga.</> : <>You sleep.<br />HALVER keeps watch.</>}</h2>
           <div className="hv-pro-list">{parts.map(([name, text], i) => <div key={name} className={i === open ? "on" : ""}><button type="button" aria-expanded={i === open} onClick={() => setOpen(i)}>{name}</button><div><p>{text}</p></div></div>)}</div>
-          <p className="hv-fine">{id ? "Yang gratis sekarang tetap gratis." : "What is free today stays free."}</p>
         </div>
         <div className="hv-night"><p>{id ? "Contoh satu malam" : "One night, as an example"}</p>
           <ol>{night.map(([time, title, text, tone], i) => <li key={time} style={{ transitionDelay: `${500 + i * 520}ms` }}><time>{time}</time><div><b className={tone}>{title}</b><span>{text}</span></div></li>)}</ol></div>
