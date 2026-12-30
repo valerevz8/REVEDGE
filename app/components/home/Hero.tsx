@@ -39,7 +39,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
   useEffect(() => {
     const node = frame.current;
     if (!node) return;
-    const observer = new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect; setBox({ width: Math.round(width), height: Math.round(height) }); });
+    const observer = new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect; /* No size yet while the page is still being styled. */ if (width > 120) setBox({ width: Math.round(width), height: Math.round(height) }); });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);

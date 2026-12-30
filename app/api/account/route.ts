@@ -1,24 +1,10 @@
-import { admin, getUser } from "@netlify/identity";
-import { NextRequest, NextResponse } from "next/server";
+import { admin } from "@netlify/identity";
+import { NextRequest } from "next/server";
 import { deleteAccount, readAccount, writeAccount } from "../../../lib/account";
 import { cleanPositions } from "../../../lib/position";
+import { ownPage, reply, run } from "./shared";
 
 export const dynamic = "force-dynamic";
-
-const reply = (status: number, body: object) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", "Netlify-CDN-Cache-Control": "no-store" } });
-/** Changes are accepted from this site's own pages only; a cookie alone would also travel with a request made elsewhere. */
-function ownPage(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  try { return Boolean(origin) && new URL(origin!).host === (request.headers.get("x-forwarded-host") ?? request.headers.get("host")); } catch { return false; }
-}
-async function run(work: (user: string) => Promise<object>) {
-  const user = await getUser().catch(() => null);
-  if (!user?.id) return reply(401, { ok: false, reason: "signed-out" });
-  try { return reply(200, { ok: true, ...(await work(user.id)) }); } catch (error) {
-    console.error("HALVER account error", error instanceof Error ? error.message : error);
-    return reply(503, { ok: false, reason: "unavailable" });
-  }
-}
 
 export const GET = () => run(readAccount);
 

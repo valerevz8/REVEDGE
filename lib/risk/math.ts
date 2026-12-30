@@ -78,3 +78,9 @@ export function distanceFor({ sigma, touch }: Pick<Horizon, "sigma" | "touch">, 
 
 /** Distance to liquidation on isolated margin, with the 0.5% maintenance margin most exchanges use for small BTC and ETH positions. */
 export const liquidationDistance = (leverage: number) => Math.max(0.001, 1 / leverage - 0.005);
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Trading time only: weekends do not count for markets that close. */
+export const weekend = (t: number) => { const d = new Date(t).getUTCDay(); return d === 0 || d === 6; };
+export function tradingMs(from: number, to: number) { let sum = 0; for (let t = from; t < to;) { const next = Math.min(to, (Math.floor(t / DAY) + 1) * DAY); if (!weekend(t)) sum += next - t; t = next; } return sum; }
+export function addTrading(from: number, days: number) { let t = from; for (let left = days * DAY; left > 0;) { const next = (Math.floor(t / DAY) + 1) * DAY; if (weekend(t)) { t = next; continue; } const step = Math.min(left, next - t); left -= step; t += step; } return t; }

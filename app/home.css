@@ -475,6 +475,18 @@
 .hv-sure{display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.hv .hv-btn.danger{background:#8e1a20!important;border-color:#8e1a20!important;color:#fff!important}
 @media(max-width:760px){.hv .hv-me{width:38px;padding:0}.hv-me span{display:none}}
 
+/* you against HALVER */
+.hv-duel{margin-bottom:28px;padding:18px 20px;border-radius:18px;background:var(--soft)}.hv-duel h3{font-size:16px}
+.hv-duel-now{display:flex;align-items:center;justify-content:space-between;gap:16px 24px}.hv-duel-say{min-width:0;flex:1 1 300px}.hv-duel-say p{margin-top:5px;color:var(--muted);font-size:14.5px;line-height:1.5}.hv-duel-say p span{font-weight:700}
+.hv-duel-pick{display:flex;align-items:center;gap:8px;flex:none}.hv .hv-duel-pick button:not(.hv-link){min-height:46px;padding:0 20px;border-radius:23px;background:var(--mid);font-size:14.5px;font-weight:700}.hv .hv-duel-pick button:not(.hv-link):hover{background:color-mix(in srgb,var(--text) 18%,transparent)}.hv .hv-duel-pick button.up{color:var(--green)}.hv .hv-duel-pick button.down{color:var(--red-word)}.hv-duel-pick button:disabled{opacity:.45}.hv-duel-pick .hv-link{min-height:44px;padding:0 8px;font-size:13.5px}
+.hv-duel-both{display:flex;align-items:baseline;gap:12px;flex:none}.hv-duel-both b{font-family:Manrope,sans-serif;font-size:24px;font-weight:800;letter-spacing:-.04em}.hv-vs{color:var(--muted);font-size:13px}
+.hv-duel-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}.hv-duel-foot b{color:var(--text)}.hv .hv-duel-foot .hv-link{min-height:0;margin:0;white-space:nowrap}
+.hv-duel-more{margin-top:18px}.hv-duel-more .hv-split{margin-bottom:16px}.hv-duel-more .hv-fine{margin-top:12px!important}.hv-duel table.hv-duel-list{margin-top:28px}.hv-duel-list td{white-space:nowrap}.hv-duel-list small{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:500}
+.hv-sure-bars{display:grid;gap:14px;margin-top:4px}.hv-sure-bars>div{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:12px;font-size:14px}.hv-sure-bars dd{display:flex;align-items:center;gap:12px;margin:0}.hv-sure-bars span{position:relative;flex:1;height:10px;border-radius:5px;background:var(--mid);overflow:hidden}.hv-sure-bars span::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:var(--muted)}.hv-sure-bars i{display:block;height:100%;background:var(--gold-soft)}.hv-sure-bars b{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.hv-duel-end{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px!important}.hv .hv-duel-end .hv-link{min-height:36px;margin:0;font-size:14px}
+@media(max-width:760px){.hv-duel{margin-bottom:24px;padding:16px;border-radius:16px}.hv-duel-now{flex-direction:column;align-items:stretch}.hv-duel-say{flex:none}.hv-duel-pick>button:not(.hv-link){flex:1;text-align:center;justify-content:center}.hv-duel-list th,.hv-duel-list td{padding-left:4px;padding-right:4px;font-size:13px}.hv-duel-list th:first-child{padding-left:0}.hv-duel-list td:last-child,.hv-duel-list th:last-child{padding-right:0}.hv-duel-list small{font-size:11.5px}}
+@media(max-width:400px){.hv-duel-list small span{display:none}.hv .hv-duel-pick.three button:not(.hv-link){padding:0 8px;font-size:13.5px}}
+
 /* alerts */
 .hv-aids{display:flex;gap:8px}
 .hv-alerts h2 em{margin-left:10px;color:var(--green);font-style:normal;font-size:14px;font-weight:650;letter-spacing:0}
