@@ -150,7 +150,7 @@
 
 /* sections */
 .hv-work{padding-top:20px}
-.hv-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.hv-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .hv-tabs button{position:relative;padding:11px 16px 12px;border-radius:14px 14px 0 0;color:var(--muted)}
 .hv-tabs b{display:block;font-family:Manrope,sans-serif;font-size:16px;letter-spacing:-.03em}
 .hv-tabs span{display:block;margin-top:1px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -412,7 +412,7 @@
   .hv-prices{display:block;padding-top:12px}.hv-prices>.hv-choice{display:flex}.hv-prices>.hv-choice button{flex:1;padding:0;text-align:center}
   .hv-tape{margin:8px -11px 0}.hv .hv-tape :is(button,.hv-around p){min-width:92px;padding:10px 12px 11px}
   .hv-work{padding-top:22px}
-  .hv-tabs{position:sticky;top:0;z-index:20;gap:0;margin:0 -11px;padding:0 5px;background:var(--bg)}
+  .hv-tabs{position:sticky;top:0;z-index:20;gap:0;margin:0 -11px;padding:0 5px;background:var(--bg);grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(66px,1fr);overflow-x:auto;scrollbar-width:none}.hv-tabs::-webkit-scrollbar{display:none}
   .hv-tabs button{padding:12px 4px 11px;text-align:center;border-radius:12px 12px 0 0}
   .hv-tabs button[aria-selected="true"]::before{inset:0 12px auto}
   .hv-tabs b{font-size:12.5px;letter-spacing:-.04em}.hv-tabs span{font-size:11.5px}
@@ -443,6 +443,23 @@
 }
 @media(prefers-reduced-motion:reduce){.hv *,.hv *::before{animation:none!important;transition:none!important}}
 
+/* predictions */
+@media(min-width:761px){.hv-predict>.hv-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}.hv-predict>.hv-cols+.hv-cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+@media(min-width:761px) and (max-width:1000px){.hv-tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);overflow-x:auto;scrollbar-width:none}.hv-predict>.hv-cols{gap:30px 32px}}
+@media(min-width:1001px) and (max-width:1320px){.hv-tabs button{padding-inline:12px}.hv-tabs b{font-size:14.5px;white-space:nowrap}}
+.hv-call{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:4px 0 16px!important}.hv-call b{font-family:Manrope,sans-serif;font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.06em}.hv-call span{color:var(--muted);font-size:14px}
+.hv-because{margin-top:16px!important;line-height:1.5;text-wrap:pretty}.hv-predict .hv-why{margin-top:18px;padding-top:0;border:0}
+.hv-calls{margin-top:8px}.hv-calls svg{display:block;touch-action:pan-y;cursor:crosshair}
+.hv-calls rect{fill:color-mix(in srgb,var(--gold-soft) 26%,transparent)}.hv-calls .out rect{fill:color-mix(in srgb,var(--red) 30%,transparent)}.hv-calls .run rect{fill:none;stroke:var(--gold-soft);stroke-width:1.2;stroke-dasharray:4 4}
+.hv-calls .in.on rect{fill:color-mix(in srgb,var(--gold-soft) 46%,transparent)}.hv-calls .out.on rect{fill:color-mix(in srgb,var(--red) 52%,transparent)}
+:root[data-theme="light"] .hv-calls .out rect,:root[data-theme="light"] .hv-calls .out.on rect{fill:color-mix(in srgb,#8e1a20 80%,transparent)}:root[data-theme="light"] .hv-calls .out.on rect{fill:#8e1a20}:root[data-theme="light"] .hv-key .miss{background:color-mix(in srgb,#8e1a20 80%,transparent)}
+.hv-calls polyline{fill:none;stroke:var(--text);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.hv-calls circle{fill:var(--text)}.hv-calls circle.out{fill:var(--red)}
+.hv-calls path.up{fill:var(--green)}.hv-calls path.down{fill:var(--red)}.hv-calls path.wait{fill:var(--muted)}
+.hv-key .miss{width:7px;height:15px;border-radius:3px;background:color-mix(in srgb,var(--red) 40%,transparent)}.hv-key .tri{border:5px solid transparent;border-top:0;border-bottom:8px solid var(--green)}.hv-key .tri.down{border-bottom-color:var(--red)}
+.hv .hv-tally{margin-top:22px!important}.hv-board :is(td,tbody th){padding-block:5px}
+.hv-board td{white-space:nowrap}.hv-board tr.on th button{color:var(--gold-soft)}.hv-board thead .on{color:var(--text)}.hv-board th button{min-height:28px;font-weight:650}.hv-board th button:hover{text-decoration:underline;text-underline-offset:4px}
+.hv-results~.hv-fine{margin-top:12px!important}
 /* account */
 .hv .hv-me{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px 0 10px;border:1px solid var(--line);border-radius:10px;font-weight:650;font-size:13px}.hv .hv-me:hover{background:var(--soft)}
 .hv-me svg{width:18px;height:18px}.hv .hv-me.in{width:38px;padding:0;border-color:transparent;background:var(--gold-soft);color:#0b0907;font-weight:800;font-size:15px}

@@ -1,3 +1,4 @@
+import { upOf } from "./chart";
 import type { AssetForecast } from "../../lib/forecast/forecast";
 import type { AssetBreakout, BreakoutReason, BreakoutReport } from "../../lib/risk/breakout";
 import { distanceFor, touchChance } from "../../lib/risk/math";
@@ -48,9 +49,11 @@ export function quickAnswer(key: QuickKey, { asset, forecast: f, risk: r, breako
     if (!f) {
       if (!r) return null;
       const h = r.horizons.h24, at = price ?? r.price, name = nameOf(asset, id), within = spanOf(asset, "h24", id), low = priceText(at * Math.exp(-h.range), asset, id), high = priceText(at * Math.exp(h.range), asset, id);
+      const up = upOf(null, r, "h24"), tested = h.lean?.tested, side = Math.abs(up - 0.5) < 0.015 ? (id ? "hampir seimbang" : "is almost even") : up > 0.5 ? (id ? "condong naik" : "leans up") : id ? "condong turun" : "leans down";
+      const why = [...(h.lean?.why ?? [])].filter((x) => Math.abs(x.points) >= 0.05).sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 3).map((x) => `- ${reasonText(x, asset, id)} (${x.points >= 0 ? (id ? "dorong naik" : "pushes up") : id ? "dorong turun" : "pushes down"})`).join("\n");
       return id
-        ? `HALVER belum menebak arah ${name}. Yang ada datanya: sejak ${day(h.report.since, id, true)}, ${name} berakhir naik di ${p0(h.report.rose, id)} dari semua rentang ${within} yang diuji.\n- Volatilitas sekarang ${num(r.pace, id, 2)}x dari normal setahun\n- 8 dari 10 kali, dalam ${within} harga berakhir di antara ${low} dan ${high}\n- Rentang itu tepat ${num(h.report.covered * 100, id)}% waktu diuji\nJadi pegang rentangnya, bukan arahnya.`
-        : `HALVER does not forecast the direction of ${name}. What the data shows: since ${day(h.report.since, id, true)}, ${name} ended higher over ${p0(h.report.rose, id)} of all stretches of ${within}.\n- Volatility is ${num(r.pace, id, 2)}x its one-year normal\n- 8 times out of 10, price ends the next ${within} between ${low} and ${high}\n- That range was right ${num(h.report.covered * 100, id)}% of the time in testing\nSo lean on the range, not on a direction.`;
+        ? `Untuk ${within} ke depan, ${name} ${side}: ${p0(up, id)} naik, ${p0(1 - up, id)} turun.\n${why || `- Belum ada bacaan yang terbukti menggeser arahnya, angkanya dari seberapa sering ${name} naik di masa lalu`}\n- Volatilitas sekarang ${num(r.pace, id, 2)}x dari normal setahun\nYang lebih bisa dipegang adalah rentangnya: 8 dari 10 kali harga berakhir di antara ${low} dan ${high}.${tested ? ` Arah saja benar ${num(tested.hit * 100, id)}% waktu diuji, jadi pakai sebagai konteks.` : ""}`
+        : `Over the next ${within}, ${name} ${side}: ${p0(up, id)} up, ${p0(1 - up, id)} down.\n${why || `- No reading has proven to move its direction; the odds come from how often ${name} rose in the past`}\n- Volatility is ${num(r.pace, id, 2)}x its one-year normal\nThe range is the dependable part: 8 times out of 10 price ends between ${low} and ${high}.${tested ? ` Direction alone was right ${num(tested.hit * 100, id)}% of the time in testing, so treat it as context.` : ""}`;
     }
     const why = f.reasons.filter((x) => Math.abs(x.points) >= 0.05).slice(0, 3).map((x) => `- ${reasonText(x, f.asset, id)} (${x.points >= 0 ? (id ? "dorong naik" : "pushes up") : id ? "dorong turun" : "pushes down"})`).join("\n");
     const side = f.lean === "NEUTRAL" ? (id ? "belum condong ke mana-mana" : "leans to neither side") : f.lean === "BULLISH" ? (id ? "sedikit condong naik" : "leans slightly up") : id ? "sedikit condong turun" : "leans slightly down";

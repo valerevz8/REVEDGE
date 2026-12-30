@@ -152,7 +152,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
   if (breakout) stats.push([id ? "Volume 24 jam" : "24h volume", times(breakout.now.volume), breakout.now.volume > 1.2 ? "up" : breakout.now.volume < 0.85 ? "flat" : ""], [id ? "Pembeli agresif" : "Taker buys", `${num(breakout.now.takers, id)}%`, breakout.now.takers > 50.5 ? "up" : breakout.now.takers < 49.5 ? "down" : ""]);
   stats.push([id ? "7 hari" : "7 days", week === null ? "—" : signed(week, id, dp), week === null ? "" : week >= 0 ? "up" : "down"], [id ? "Rentang 30 hari" : "30-day range", risk ? `${num(((price - low30) / (top30 - low30)) * 100, id, 0)}%` : "—"]);
   if (next) stats.push([id ? "Rilis berikutnya" : "Next release", next]);
-  const reasons = (data?.reasons ?? []).filter((r) => Math.abs(r.points) >= 0.05).slice(0, 3), scale = Math.max(0.5, ...reasons.map((r) => Math.abs(r.points)));
+  const reading = data && horizon === "h24" ? null : h?.lean, reasons = [...(data && horizon === "h24" ? data.reasons : reading?.why ?? [])].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).filter((r) => Math.abs(r.points) >= 0.05).slice(0, 3), scale = Math.max(0.5, ...reasons.map((r) => Math.abs(r.points)));
 
   const list = (rows: Fact[], className: string) => <dl className={className}>{rows.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>;
 
@@ -229,7 +229,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
           </div>
           {h && <table className="hv-touch"><thead><tr><th scope="col">{id ? "Sempat menyentuh" : "Touches"}</th><th scope="col">{id ? "Naik" : "Up"}</th><th scope="col">{id ? "Turun" : "Down"}</th></tr></thead>
             <tbody>{cuts.map((c) => <tr key={c}><th scope="row">{step1(c).slice(1)}</th><td><b>{pct(touchChance(h, c, false))}</b>{money(price * (1 + c))}</td><td><b>{pct(touchChance(h, c, true))}</b>{money(price * (1 - c))}</td></tr>)}</tbody></table>}
-          {data && horizon === "h24" && reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Yang mendorong" : "What pushes it"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
+          {reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Yang mendorong" : "What pushes it"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
             <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>}
           {turn && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Alasannya" : "Why"}</h3></div>
             <ul className="hv-notes">
@@ -239,7 +239,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
             </ul></div>}
           {list([...(h ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"] as Fact] : data ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(data.low)} – ${money(data.high)}`, "gold"] as Fact] : []),
             ...(report ? [[id ? "Uji zona, selisih" : "Zones tested, off by", `${num(report.zones * 100, id)} ${id ? "poin" : "points"}`] as Fact] : []),
-            data && horizon === "h24" ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(data.test.hitRate * 100, id)}%`] as Fact : turn?.tested && report?.turn ? [id ? `Uji arah, ${num(report.turn.n, id, 0)} kali` : `Direction tested ${num(report.turn.n, id, 0)} times`, `${num(report.turn.hit * 100, id)}% ${id ? "tepat" : "right"}`] as Fact : [id ? "Naik/turun dari riwayat sejak" : "Up/down from history since", report ? String(new Date(report.since).getFullYear()) : "—"] as Fact], "hv-rows")}
+            data && horizon === "h24" ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(data.test.hitRate * 100, id)}%`] as Fact : turn?.tested && report?.turn ? [id ? `Uji arah, ${num(report.turn.n, id, 0)} kali` : `Direction tested ${num(report.turn.n, id, 0)} times`, `${num(report.turn.hit * 100, id)}% ${id ? "tepat" : "right"}`] as Fact : reading ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(reading.tested.hit * 100, id)}%`] as Fact : [id ? "Naik/turun dari riwayat sejak" : "Up/down from history since", report ? String(new Date(report.since).getFullYear()) : "—"] as Fact], "hv-rows")}
           {risk && <button type="button" className="hv-btn" onClick={() => onShare({ horizon, span })}>{id ? "Bagikan" : "Share"}</button>}
         </>}
       </aside>
