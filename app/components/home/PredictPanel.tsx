@@ -7,6 +7,7 @@ import type { Board } from "../../../lib/predict/board";
 import type { SpanKey, Why } from "../../../lib/predict/direction";
 import type { Call, Prediction, Predictions } from "../../../lib/predict/predict";
 import { clock, day, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
+import PatternView from "./PatternView";
 import { Choice, Waiting } from "./ui";
 import { useLive } from "./use-live";
 
@@ -19,17 +20,17 @@ const strength = (up: number, id: boolean) => { const d = Math.abs(up - 0.5); re
 
 /** What stands behind a prediction: first the macro readings, then price itself, then the releases on the way. */
 function Reasons({ p, asset, id }: { p: Prediction; asset: Asset; id: boolean }) {
-  const all = [...p.why].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)), say = (w: Why) => reasonText(w, asset, id), low = (t: string) => t.replace(/^(Naik|Turun|Harga|Up|Down|Price|Pembeli|Aggressive|Yield)\b/, (m) => m.toLowerCase());
+  const all = [...p.why].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)), say = (w: Why) => reasonText(w, asset, id), low = (t: string) => t.replace(/^(Naik|Turun|Harga|Up|Down|Price|Pembeli|Aggressive|Yield|Pola|Chart|Baru|Just)\b/, (m) => m.toLowerCase());
   const felt = all.filter((w) => Math.abs(w.points) >= 0.05), up = felt.find((w) => w.points > 0), down = felt.find((w) => w.points < 0), scale = Math.max(0.5, ...all.map((w) => Math.abs(w.points)));
   const rows = (list: Why[]) => <ul>{list.map((w) => <li key={w.key}><span>{say(w)}</span><span className="hv-push">{Math.abs(w.points) >= 0.05 && <i className={w.points > 0 ? "up" : "down"} style={{ width: `${(Math.abs(w.points) / scale) * 50}%` }} />}<b className="hv-sr">{w.points >= 0 ? "+" : "−"}{num(Math.abs(w.points), id)}</b></span></li>)}</ul>;
   const head = (title: string) => <div className="hv-why-head"><h3>{title}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>;
-  const macro = all.filter((w) => MACRO.includes(w.key)), own = all.filter((w) => !MACRO.includes(w.key)).slice(0, 3);
+  const macro = all.filter((w) => MACRO.includes(w.key)), price = all.filter((w) => !MACRO.includes(w.key)), own = [...price.filter((w) => w.key === "structure"), ...price.filter((w) => w.key !== "structure").slice(0, 3)];
   return (
     <>
       <p className="hv-because">{!felt.length ? (id ? `Makro dan harga sudah dicek, tapi belum ada yang terbukti menggeser arah ${nameOf(asset, id)} di jangka ini. Angkanya dari seberapa sering harga naik di masa lalu.` : `Macro and price were checked, but none has proven to move ${nameOf(asset, id)} over this span. The odds come from how often it rose in the past.`)
         : id ? `${up ? `Paling mendorong naik: ${low(say(up))}. ` : ""}${down ? `Paling menekan turun: ${low(say(down))}.` : ""}` : `${up ? `Biggest push up: ${low(say(up))}. ` : ""}${down ? `Biggest push down: ${low(say(down))}.` : ""}`}</p>
       {macro.length > 0 && <div className="hv-why">{head(id ? "Makro" : "Macro")}{rows(macro)}</div>}
-      {own.length > 0 && <div className="hv-why">{head(id ? "Harga" : "Price")}{rows(own)}</div>}
+      {own.length > 0 && <div className="hv-why">{head(id ? "Chart dan harga" : "Chart and price")}{rows(own)}</div>}
       {p.events.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Rilis di jangka ini" : "Releases on the way"}</h3></div><ul className="hv-notes">{p.events.map((e) => { const i = IMPACT[e.type]; return <li key={e.title}>{e.type}, {day(e.utcMs, id)}. {id ? `Setelah rilis ini BTC naik ${i.up} dari ${i.n} kali. Arahnya bisa berubah cepat, jadi rentangnya dilebarkan.` : `BTC rose after ${i.up} of ${i.n}. Direction can flip fast, so the range is wider.`}</li>; })}</ul></div>}
     </>
   );
@@ -104,7 +105,7 @@ function Everything({ asset, span, onAsset, id }: { asset: Asset; span: SpanKey;
   );
 }
 
-export default function PredictPanel({ asset, data, live, failed, onAsset, id }: { asset: Asset; data: Predictions | null; /** Price right now. */ live?: number; failed: boolean; onAsset: (asset: Asset) => void; id: boolean }) {
+export default function PredictPanel({ asset, data, live, failed, onAsset, onShare, id }: { asset: Asset; data: Predictions | null; /** Price right now. */ live?: number; failed: boolean; onAsset: (asset: Asset) => void; onShare: (span: SpanKey) => void; id: boolean }) {
   const [span, setSpan] = useState<SpanKey>("h24"), mine = data?.asset === asset ? data : null, p = mine?.spans[span], name = nameOf(asset, id), now = mine && live ? live / mine.price : 1, money = (v: number) => priceText(v * now, asset, id); // counted from the live price, like the chart above
   const head = <div className="hv-block-head"><h3>{id ? `Prediksi ${name}` : `${name} prediction`}</h3><Choice<SpanKey> label={id ? "Jangka prediksi" : "Prediction span"} value={span} onChange={setSpan} options={KEYS.map((k) => ({ value: k, label: spanOf(asset, k, id, true) }))} /></div>;
   if (!p) return <div className="hv-predict">{head}<Waiting failed={failed} id={id} lines={8} /></div>;
@@ -125,9 +126,11 @@ export default function PredictPanel({ asset, data, live, failed, onAsset, id }:
         <section className="hv-block">
           <div className="hv-block-head"><h3>{id ? "Prediksi sebelumnya" : "Earlier predictions"}</h3></div>
           <History key={`${asset}-${span}`} p={p} asset={asset} span={span} id={id} />
+          <button type="button" className="hv-btn" onClick={() => onShare(span)}>{id ? "Bagikan hasilnya" : "Share the results"}</button>
         </section>
       </div>
-      <div className="hv-cols"><Results key={`${asset}-${span}`} p={p} asset={asset} id={id} /><Everything asset={asset} span={span} onAsset={onAsset} id={id} /></div>
+      {mine.structure && <PatternView key={asset} s={mine.structure} asset={asset} id={id} />}
+      <div className="hv-cols hv-lists"><Results key={`${asset}-${span}`} p={p} asset={asset} id={id} /><Everything asset={asset} span={span} onAsset={onAsset} id={id} /></div>
     </div>
   );
 }

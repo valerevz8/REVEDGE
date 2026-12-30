@@ -6,7 +6,7 @@ import { BAR_MS, FEATURES, LEAN_EDGE, RANGE_TARGET, buildRows, calibrate, fit, l
 const HORIZON = 6; // six 4h candles = 24 hours
 const TRAIN_BARS = 11000; // about five years
 // Two stored models, so a problem with SOL or BNB can never take BTC and ETH down.
-const GROUPS = { main: { key: "forecast-model-v2", assets: ["BTC", "ETH"] }, alts: { key: "forecast-model-alts-v1", assets: ["SOL", "BNB"] } } as const;
+const GROUPS = { main: { key: "forecast-model-v3", assets: ["BTC", "ETH"] }, alts: { key: "forecast-model-alts-v2", assets: ["SOL", "BNB"] } } as const;
 type Group = keyof typeof GROUPS;
 const MODEL_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 export type Asset = Coin;
