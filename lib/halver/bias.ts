@@ -6,7 +6,7 @@ import { macro } from "../predict/direction";
 import { basketWeights, candles } from "../risk/series";
 import { memo, readBlob, within, writeBlob } from "../store";
 
-type Day = { t: number; h: number; l: number; c: number; /** Share of the volume bought aggressively. */ taker: number | null };
+type Day = { t: number; h: number; l: number; c: number; /** 20-day average leaning on recent days, the same one the chart's reasons use. */ ema: number; /** Share of the volume bought aggressively. */ taker: number | null };
 type Macro = Awaited<ReturnType<typeof macro>>;
 type Wind = Partial<Record<keyof Macro, 1 | -1>>;
 /** Which way each outside market usually pushes this one. Left out where it is nearly the same market. */
@@ -19,10 +19,11 @@ function windOf(asset: Asset): Wind {
 /** One entry per day. Crypto never closes, so its days end with the newest 4-hour candle. */
 async function daysOf(asset: Asset, long: boolean): Promise<Day[]> {
   const { kind } = ASSETS[asset];
-  if (kind === "session") return (await candles(asset, long)).map((b) => ({ t: b.end, h: b.h, l: b.l, c: b.c, taker: null }));
+  const follow = (bars: Array<{ c: number }>, k: number) => { let e = bars[0]?.c ?? 0; return bars.map((b) => (e = b.c * k + e * (1 - k))); };
+  if (kind === "session") { const list = await candles(asset, long), ema = follow(list, 2 / 21); return list.map((b, i) => ({ t: b.end, h: b.h, l: b.l, c: b.c, ema: ema[i], taker: null })); }
   const bars = isCoin(asset) ? (await loadBars(`${asset}USDT`, long ? 11000 : 3000)).map((b) => ({ end: b.t + 4 * 3600_000, h: b.h, l: b.l, c: b.c, v: b.v, tb: b.tb })) : (await candles(asset, long, await basketWeights(asset as "TOTAL2" | "TOTAL3"))).map((b) => ({ ...b, v: 0, tb: 0 }));
-  const out: Day[] = [];
-  for (let i = bars.length % 6; i + 6 <= bars.length; i += 6) { const part = bars.slice(i, i + 6), v = part.reduce((s, b) => s + b.v, 0); out.push({ t: part[5].end, h: Math.max(...part.map((b) => b.h)), l: Math.min(...part.map((b) => b.l)), c: part[5].c, taker: v > 0 ? part.reduce((s, b) => s + b.tb, 0) / v : null }); }
+  const out: Day[] = [], ema = follow(bars, 2 / 121);
+  for (let i = bars.length % 6; i + 6 <= bars.length; i += 6) { const part = bars.slice(i, i + 6), v = part.reduce((s, b) => s + b.v, 0); out.push({ t: part[5].end, h: Math.max(...part.map((b) => b.h)), l: Math.min(...part.map((b) => b.l)), c: part[5].c, ema: ema[i + 5], taker: v > 0 ? part.reduce((s, b) => s + b.tb, 0) / v : null }); }
   return out;
 }
 
@@ -38,7 +39,7 @@ function read(days: Day[], asset: Asset, m: Macro, from: number): Array<{ t: num
     if (!(vol > 0)) continue;
     // A sign points somewhere once the distance is a quarter of an ordinary move over that stretch.
     const add = (key: SignKey, to: number, from: number, span: number) => { const z = Math.log(to / from) / (vol * Math.sqrt(span)); signs.push({ key, vote: (z > 0.25 ? 1 : z < -0.25 ? -1 : 0) as Vote, value: Number(((to / from - 1) * 100).toFixed(2)) }); };
-    add("day", d.c, days[i - 1].c, 1); add("week", d.c, days[i - W].c, W); add("avg20", d.c, avg(i, 20), 7);
+    add("day", d.c, days[i - 1].c, 1); add("week", d.c, days[i - W].c, W); add("avg20", d.c, d.ema, 7);
     if (d.taker !== null) { const usual = days.slice(i - 29, i + 1).flatMap((x) => (x.taker === null ? [] : [x.taker])), gap = d.taker - usual.reduce((s, v) => s + v, 0) / usual.length; signs.push({ key: "flow", vote: (gap > 0.004 ? 1 : gap < -0.004 ? -1 : 0) as Vote, value: Number((d.taker * 100).toFixed(1)) }); }
     add("month", d.c, days[i - M].c, M); add("avg50", d.c, avg(i, 50), 17);
     const now = days.slice(i - 9, i + 1), old = days.slice(i - 19, i - 9), top = (l: Day[]) => Math.max(...l.map((x) => x.h)), low = (l: Day[]) => Math.min(...l.map((x) => x.l)), swing = (top(now) > top(old) && low(now) > low(old) ? 1 : top(now) < top(old) && low(now) < low(old) ? -1 : 0) as Vote;
@@ -56,7 +57,7 @@ const LENSES: Lens[] = ["trade", "invest"], MAX_AGE = 7 * 86_400_000;
 type Test = NonNullable<Bias["test"]>;
 /** What followed days in each state. Every day is read with only what was known then. */
 const getTest = (asset: Asset) => memo(`bias-test-${asset}`, 60 * 60_000, async (): Promise<Test> => {
-  const key = `bias-test-v2-${asset}`, saved = await readBlob<Test & { at: number }>(key);
+  const key = `bias-test-v3-${asset}`, saved = await readBlob<Test & { at: number }>(key);
   if (saved && Date.now() - saved.at < MAX_AGE) return saved;
   const [days, m] = await Promise.all([daysOf(asset, true), macro("10y")]), session = ASSETS[asset].kind === "session";
   const rows = read(days, asset, m, 0), first = days.length - rows.length, wind = Object.keys(windOf(asset)).length, blank = () => ({ n: 0, soon: 0, later: 0 });
