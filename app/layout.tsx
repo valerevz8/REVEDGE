@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.URL || "https://halver.netlify.app"),
   title,
   description,
+  appleWebApp: { capable: true, title: "HALVER", statusBarStyle: "black" },
+  icons: { apple: "/apple-touch-icon.png" },
   openGraph: { title, description, siteName: "HALVER", type: "website", images: [{ url: "/og.png", width: 1200, height: 630, alt: "HALVER — Cut through the noise. Find what matters." }] },
   twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
