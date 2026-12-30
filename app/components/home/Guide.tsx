@@ -42,7 +42,7 @@ const ID: Section[] = [
   { key: "ukuran", title: "Ukuran dan pantauan posisi", blocks: [
     "Di tab Posisi, isi modal dan batas rugi per trade. Ukuran posisi = batas rugi dibagi jarak stop. Contoh: modal $1.000, batas rugi 1%, stop 2% dari entry, jadi ukurannya $500. Leverage hanya mengubah modal yang terpakai, bukan kerugian saat kena stop.",
     "Tekan Pantau posisi ini untuk menyimpannya. Selama halaman terbuka, HALVER mengecek ulang dan memberi tanda kalau stop atau target tersentuh, peluang kena stop naik 10 poin atau lebih, likuidasi mendekat, atau ada rilis besar dalam 24 jam.",
-    "Tanpa akun, posisi hanya tersimpan di browser yang kamu pakai. Dengan akun, daftarnya sama di semua perangkat, dan akun bisa dihapus kapan saja.",
+    "Tanpa akun, posisi dan tebakan hanya tersimpan di browser yang kamu pakai. Dengan akun, daftarnya sama di semua perangkat, dan akun bisa dihapus kapan saja.",
   ] },
   { key: "bingung", title: "Lagi bingung?", blocks: [
     "HALVER menjumlahkan tanda bahaya dari rencanamu:",
@@ -78,9 +78,15 @@ const ID: Section[] = [
     "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
     "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang meleset ikut ditampilkan.",
   ] },
+  { key: "duel", title: "Kamu vs HALVER", blocks: [
+    "Di tab Prediksi kamu bisa menebak sendiri: harga satu hari lagi lebih tinggi atau lebih rendah dari sekarang. Tebakanmu dicatat bersama arah HALVER saat itu. Satu tebakan berjalan per aset, dan tidak bisa diubah setelah dikirim.",
+    "Keduanya dinilai dengan dua harga yang sama: harga waktu kamu menebak dan harga satu hari setelahnya. Aset yang tutup di akhir pekan memakai hari bursa. Kalau harganya tidak bergerak, tebakannya tidak dihitung. TOTAL2 dan TOTAL3 tidak ikut karena tidak punya harga per menit.",
+    { table: [["Waktu beda pendapat", "Hanya tebakan yang arahnya berlawanan dengan HALVER. Di sini terlihat siapa yang lebih sering tepat."], ["Rasa yakinmu", "Seberapa sering kamu tepat waktu ragu, lumayan, dan yakin. Garis di tengah batang adalah 50%."]] },
+    "Arah harian susah ditebak siapa pun, termasuk HALVER. Gunanya mengenali kebiasaanmu sendiri, bukan sinyal untuk masuk posisi. Skornya hanya kamu yang lihat.",
+  ] },
   { key: "notifikasi", title: "Notifikasi", blocks: [
     "Tombol lonceng di atas chart menyalakan notifikasi di browser yang sedang dipakai. Tidak perlu akun, dan setiap perangkat diatur sendiri.",
-    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."]] },
+    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."], ["Hasil tebakan", "Saat tebakanmu di Kamu vs HALVER selesai."], ["Brief pagi", "Sekali sehari jam 07.00 WIB: harga dan rentang hari ini untuk aset pertama yang kamu pilih, rilis besar dalam 24 jam, dan jumlah posisi yang dipantau."]] },
     "Harga dicek tiap 5 menit. Untuk BTC, ETH, SOL, dan BNB, sentuhan singkat di antara dua pengecekan ikut terbaca. Untuk aset lain bisa terlewat. Tetap pasang stop di exchange atau broker kamu.",
     "Di iPhone dan iPad, pasang dulu HALVER di Layar Utama lewat tombol Bagikan di Safari, lalu nyalakan dari sana. Perlu versi 16.4 ke atas.",
   ] },
@@ -158,7 +164,7 @@ const EN: Section[] = [
   { key: "ukuran", title: "Sizing and watching a position", blocks: [
     "In the Positions tab, enter your capital and the most you accept to lose on a trade. Position size = that loss divided by the stop distance. With $1,000, a 1% limit and a stop 2% away, the size is $500. Leverage only changes the margin used, not the loss when the stop is hit.",
     "Press Watch this position to save it. While the page is open HALVER rechecks it and flags a touched stop or target, a stop chance that rose by 10 points or more, liquidation coming close, or a big release within 24 hours.",
-    "Without an account, positions are kept only in the browser you use. With an account the list is the same on every device, and you can delete the account at any time.",
+    "Without an account, positions and guesses are kept only in the browser you use. With an account the list is the same on every device, and you can delete the account at any time.",
   ] },
   { key: "bingung", title: "Not sure?", blocks: [
     "HALVER adds up the warning signs in your plan:",
@@ -194,9 +200,15 @@ const EN: Section[] = [
     "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
     "Share the results turns them into an image. The misses are on it as well.",
   ] },
+  { key: "duel", title: "You vs HALVER", blocks: [
+    "On the Prediction tab you can make your own guess: will price be higher or lower one day from now? It is kept next to the direction HALVER gave at that moment. One running guess per asset, and it cannot be changed once it is in.",
+    "Both are judged by the same two prices: the one when you guessed and the one a day later. Markets that close at the weekend use trading days. If price did not move, the guess does not count. TOTAL2 and TOTAL3 are left out because they have no price by the minute.",
+    { table: [["When you disagreed", "Only guesses where you and HALVER named opposite sides. This shows who is right more often."], ["How sure you were", "How often you were right when unsure, leaning and sure. The line in the middle of the bar is 50%."]] },
+    "Daily direction is hard for anyone, HALVER included. This is for getting to know your own habits, not a signal to open a position. Only you can see your score.",
+  ] },
   { key: "notifikasi", title: "Alerts", blocks: [
     "The bell above the chart switches alerts on in the browser you are using. No account needed, and each device has its own settings.",
-    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."]] },
+    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."], ["Guess results", "When a guess in You vs HALVER is over."], ["Morning brief", "Once a day at 07:00 Jakarta time: price and today's range for the first asset you picked, big releases within 24 hours, and how many positions are watched."]] },
     "Prices are checked every 5 minutes. For BTC, ETH, SOL and BNB, a short touch between two checks is seen as well. For other assets it can be missed. Always keep a stop at your exchange or broker.",
     "On iPhone and iPad, first add HALVER to the Home Screen from Safari's Share button and switch alerts on there. Needs version 16.4 or later.",
   ] },

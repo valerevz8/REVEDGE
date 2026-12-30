@@ -2,15 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 import type { Choices } from "../../lib/alerts/types";
+import type { Guess } from "../../lib/guess";
 import type { SavedPosition } from "../../lib/position";
 
 /** Alerts of this browser: whether they can work here, whether they are on, and what they are about. */
 export type Where = "checking" | "none" | /** iPhone and iPad allow them only for a site on the home screen. */ "install" | "blocked" | "off" | "on";
 type State = { where: Where; busy: boolean; problem: "failed" | "service" | null; open: boolean; choices: Choices; /** False on test versions, where checks need an open page. */ scheduled: boolean };
-const STORE = "halver:alerts", START: Choices = { positions: true, events: true, patterns: ["BTC"] };
+const STORE = "halver:alerts", START: Choices = { positions: true, events: true, patterns: ["BTC"], guesses: true, brief: true };
 
 let state: State = { where: "checking", busy: false, problem: null, open: false, choices: START, scheduled: true }, started = false;
-let positions: SavedPosition[] | null = null, lang: "id" | "en" = "id", told = "", timer = 0;
+let positions: SavedPosition[] | null = null, guesses: Guess[] = [], lang: "id" | "en" = "id", told = "", timer = 0;
 const listeners = new Set<() => void>(), SERVER = state;
 const set = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((run) => run()); };
 const worker = () => navigator.serviceWorker.getRegistration("/");
@@ -22,7 +23,7 @@ const ask = async (path: string, method: string, body?: object) => {
 };
 
 async function start() {
-  try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "null"); if (saved) set({ choices: { positions: saved.positions !== false, events: saved.events !== false, patterns: Array.isArray(saved.patterns) ? saved.patterns : START.patterns } }); } catch { /* the usual choices */ }
+  try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "null"); if (saved) set({ choices: { positions: saved.positions !== false, events: saved.events !== false, patterns: Array.isArray(saved.patterns) ? saved.patterns : START.patterns, guesses: saved.guesses !== false, brief: saved.brief !== false } }); } catch { /* the usual choices */ }
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     return set({ where: apple ? "install" : "none" });
@@ -44,7 +45,7 @@ export function openAlerts(open: boolean) {
 }
 
 async function tell(subscription: PushSubscription) {
-  const { choices } = state, body = { subscription: subscription.toJSON(), choices, positions: choices.positions ? positions ?? [] : [], lang }, text = JSON.stringify(body);
+  const { choices } = state, body = { subscription: subscription.toJSON(), choices, positions: choices.positions ? positions ?? [] : [], guesses: choices.guesses ? guesses.filter((g) => g.change === undefined).slice(0, 20) : [], lang }, text = JSON.stringify(body);
   if (text === told) return;
   await ask("", "PUT", body);
   told = text;
@@ -55,7 +56,7 @@ function later() {
   timer = window.setTimeout(async () => { if (state.where !== "on" || positions === null) return; try { const s = await current(); if (s) await tell(s); else set({ where: "off" }); } catch { timer = window.setTimeout(later, 30_000); } }, 800);
 }
 /** Keeps what HALVER watches the same as what this page shows. */
-export function keepAlerts(list: SavedPosition[], id: boolean) { positions = list; lang = id ? "id" : "en"; if (state.where === "on") later(); }
+export function keepAlerts(list: SavedPosition[], open: Guess[], id: boolean) { positions = list; guesses = open; lang = id ? "id" : "en"; if (state.where === "on") later(); }
 
 const bytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 export async function turnOn() {

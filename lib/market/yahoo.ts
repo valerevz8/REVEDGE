@@ -1,5 +1,5 @@
 /** Yahoo Finance candles. `running` is the local date of the session still being traded, if there is one. */
-export async function yahooChart(symbol: string, range: string, interval: "1d" | "1h") {
+export async function yahooChart(symbol: string, range: string, interval: "1d" | "1h" | "5m") {
   const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`, { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`Yahoo ${symbol} ${response.status}`);
   const result = (await response.json())?.chart?.result?.[0], quote = result?.indicators?.quote?.[0];

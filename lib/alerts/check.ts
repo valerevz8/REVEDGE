@@ -1,6 +1,9 @@
 import { quoteOf } from "../../app/lib/chart";
 import { clock, day, nameOf, num, shapeName } from "../../app/lib/copy";
 import { ASSETS, isCoin, price as priceText, type Asset } from "../assets";
+import { halverSide, readyAt, right, type Guess } from "../guess";
+import { getPredictions } from "../predict/predict";
+import { settle } from "../predict/settle";
 import { BANKS } from "../calendar/banks";
 import { EVENTS, etToUtcMs, zoneToUtcMs } from "../calendar/events";
 import { IMPACT, releaseType } from "../calendar/impact";
@@ -67,6 +70,28 @@ export function aboutBreak(b: Break, id: boolean): Due {
   return { key: `b:${b.asset}:${b.shape}:${b.at}`, ttl: 4 * 3600, note: { url: `/?asset=${b.asset}#predict`, tag: `break-${b.asset}`, title: id ? `${name} tembus ke ${up ? "atas" : "bawah"}` : `${name} broke ${up ? "up" : "down"}`, body: id ? `Keluar dari ${shapeName(b.shape, id)}. Candle ${candle} ditutup ${up ? "di atas" : "di bawah"} ${level}, ${day(b.at, id)}.` : `It left the ${shapeName(b.shape, id)}. The ${candle} candle closed ${up ? "above" : "below"} ${level}, ${day(b.at, id)}.` } };
 }
 
+export function aboutGuess(g: Guess, change: number, id: boolean): Due {
+  const name = nameOf(g.asset, id), size = `${num(Math.abs(change), id, Math.abs(change) < 1 ? 2 : 1)}%`, mine = right({ ...g, change }, g.side), theirs = right({ ...g, change }, halverSide(g)), same = g.side === halverSide(g);
+  const title = mine === null ? (id ? `Tebakan ${name} tidak dihitung` : `${name} guess does not count`) : id ? `Tebakan ${name} kamu ${mine ? "tepat" : "meleset"}` : `Your ${name} guess was ${mine ? "right" : "wrong"}`;
+  const body = mine === null ? (id ? "Harganya sama dengan waktu kamu menebak." : "Price is where it was when you guessed.")
+    : id ? `${name} ${change > 0 ? "naik" : "turun"} ${size}. HALVER ${same ? `menebak arah yang sama` : `menebak sebaliknya dan ${theirs ? "tepat" : "meleset"}`}.` : `${name} went ${change > 0 ? "up" : "down"} ${size}. HALVER ${same ? "named the same side" : `named the other side and was ${theirs ? "right" : "wrong"}`}.`;
+  return { key: `g:${g.key}`, ttl: 12 * 3600, note: { url: `/?asset=${g.asset}#predict`, tag: `guess-${g.key}`, title, body } };
+}
+
+/** Jakarta runs seven hours ahead of UTC all year. */
+const jakarta = (t: number) => new Date(t + 7 * HOUR);
+type Morning = { asset: Asset; price: number; low: number; high: number; up: number };
+export function aboutMorning(m: Morning, device: Pick<Device, "positions">, now: number, id: boolean): Due {
+  const date = jakarta(now).toISOString().slice(0, 10), money = (v: number) => priceText(v, m.asset, id), name = nameOf(m.asset, id), held = device.positions.length;
+  const today = EVENTS.flatMap((e) => { const type = releaseType(e.title), utc = etToUtcMs(e.date, e.timeET); return type && utc && utc > now && utc < now + 24 * HOUR ? [`${type} ${clock(utc)}`] : []; });
+  const lines = id ? [`Rentang ${ASSETS[m.asset].kind === "session" ? "sesi" : "24 jam"} ke depan ${money(m.low)} – ${money(m.high)}.`, today.length ? `Rilis: ${today.join(", ")}.` : "Tidak ada rilis besar dalam 24 jam.", ...(held ? [`${held} posisi dipantau.`] : [])]
+    : [`Next ${ASSETS[m.asset].kind === "session" ? "session" : "24 hours"}: ${money(m.low)} – ${money(m.high)}.`, today.length ? `Releases: ${today.join(", ")}.` : "No big release within 24 hours.", ...(held ? [`Watching ${held} position${held > 1 ? "s" : ""}.`] : [])];
+  return { key: `m:${date}`, ttl: 3 * 3600, note: { url: `/?asset=${m.asset}#predict`, tag: "morning", title: `${name} ${money(m.price)}, ${id ? "brief pagi" : "morning brief"}`, body: lines.join(" ") } };
+}
+/** From seven to nine; later the morning is over and it is skipped. */
+export const isMorning = (now: number) => [7, 8].includes(jakarta(now).getUTCHours());
+const morningAsset = (device: Device): Asset => device.choices.patterns[0] ?? "BTC";
+
 type Turn = { at: number; /** Patterns change with the candle, so they are read less often. */ patternsAt: number };
 export type Checked = { ran: boolean; devices: number; sent: number };
 /**
@@ -86,7 +111,14 @@ export async function checkAlerts(): Promise<Checked> {
   const devices = await allDevices();
   if (!devices.length) return { ran: true, devices: 0, sent: 0 };
   const positions = devices.flatMap((d) => d.device.positions), held = [...new Set(positions.map((p) => p.asset))], watched = [...new Set(devices.flatMap((d) => d.device.choices.patterns))];
-  const market = held.length ? await within(12_000, "market", getMarket()).catch(() => null) : null;
+  const over = (g: Guess) => now > readyAt(g) && now - g.until < 36 * HOUR, ended = new Map(devices.flatMap(({ device, sent }) => device.guesses.filter((g) => over(g) && !sent[`g:${g.key}`])).slice(0, 60).map((g) => [g.key, g]));
+  const today = `m:${jakarta(now).toISOString().slice(0, 10)}`, early = isMorning(now) ? [...new Set(devices.filter(({ device, sent }) => device.choices.brief && !sent[today]).map(({ device }) => morningAsset(device)))] : [];
+  // Together, so one slow source does not hold up the rest.
+  const [market, results, mornings] = await Promise.all([
+    held.length ? within(12_000, "market", getMarket()).catch(() => null) : null,
+    Promise.allSettled([...ended.values()].map(async (g) => [g.key, await within(10_000, `${g.asset} result`, settle(g.asset, g.at, g.until))] as const)).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
+    Promise.allSettled(early.map(async (asset): Promise<[Asset, Morning]> => { const p = await within(15_000, `${asset} morning`, getPredictions(asset)), { low, high, up } = p.spans.h24; return [asset, { asset, price: p.price, low, high, up }]; })).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
+  ]);
   const [reach, breaks] = await Promise.all([
     Promise.all(held.map(async (asset) => { const price = quoteOf(market, asset)?.price; return [asset, price ? await reachOf(asset, price, turn.since, positions) : null] as const; })).then((list) => new Map(list)),
     turn.patterns ? Promise.allSettled(watched.map((asset) => within(12_000, `${asset} pattern`, breakOf(asset)))).then((all) => all.flatMap((r) => (r.status === "fulfilled" && r.value && now - r.value.at < 6 * HOUR ? [r.value] : []))) : [],
@@ -98,6 +130,8 @@ export async function checkAlerts(): Promise<Checked> {
     const due = [
       ...device.positions.flatMap((p) => { const r = reach.get(p.asset)?.(p.savedAt); return r && !sent[`p:${p.key}:done`] ? [aboutPosition(p, r, id)] : []; }),
       ...(choices.events ? soon.map((e) => aboutRelease(e, device, now, id)) : []),
+      ...device.guesses.flatMap((g) => (results.has(g.key) ? [aboutGuess(g, results.get(g.key)!, id)] : [])),
+      ...(choices.brief && mornings.has(morningAsset(device)) ? [aboutMorning(mornings.get(morningAsset(device))!, device, now, id)] : []),
       ...breaks.filter((b) => choices.patterns.includes(b.asset)).map((b) => aboutBreak(b, id)),
     ].filter((d): d is Due => d !== null && (!sent[d.key] || (d.again !== undefined && now - sent[d.key] > d.again))).slice(0, 5);
     if (!due.length) return;

@@ -7,6 +7,7 @@ import type { Board } from "../../../lib/predict/board";
 import type { SpanKey, Why } from "../../../lib/predict/direction";
 import type { Call, Prediction, Predictions } from "../../../lib/predict/predict";
 import { clock, day, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
+import Duel from "./Duel";
 import PatternView from "./PatternView";
 import { Choice, Waiting } from "./ui";
 import { useLive } from "./use-live";
@@ -107,13 +108,14 @@ function Everything({ asset, span, onAsset, id }: { asset: Asset; span: SpanKey;
   );
 }
 
-export default function PredictPanel({ asset, data, live, failed, onAsset, onShare, id }: { asset: Asset; data: Predictions | null; /** Price right now. */ live?: number; failed: boolean; onAsset: (asset: Asset) => void; onShare: (span: SpanKey) => void; id: boolean }) {
+export default function PredictPanel({ asset, data, live, clockNow, failed, onAsset, onShare, id }: { asset: Asset; data: Predictions | null; /** Price right now. */ live?: number; clockNow: number; failed: boolean; onAsset: (asset: Asset) => void; onShare: (span: SpanKey) => void; id: boolean }) {
   const [span, setSpan] = useState<SpanKey>("h24"), mine = data?.asset === asset ? data : null, p = mine?.spans[span], name = nameOf(asset, id), now = mine && live ? live / mine.price : 1, money = (v: number) => priceText(v * now, asset, id); // counted from the live price, like the chart above
   const head = <div className="hv-block-head"><h3>{id ? `Prediksi ${name}` : `${name} prediction`}</h3><Choice<SpanKey> label={id ? "Jangka prediksi" : "Prediction span"} value={span} onChange={setSpan} options={KEYS.map((k) => ({ value: k, label: spanOf(asset, k, id, true) }))} /></div>;
   if (!p) return <div className="hv-predict">{head}<Waiting failed={failed} id={id} lines={8} /></div>;
   const session = ASSETS[asset].kind === "session";
   return (
     <div className="hv-predict">
+      {clockNow > 0 && <Duel key={asset} asset={asset} up={mine.spans.h24.up} live={live} now={clockNow} id={id} />}
       <div className="hv-cols">
         <section className="hv-block">
           {head}

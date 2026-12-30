@@ -1,11 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { ownPage, reply } from "../account/shared";
 
-export const reply = (status: number, body: object) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", "Netlify-CDN-Cache-Control": "no-store" } });
-/** Changes are accepted from this site's own pages only. */
-export function ownPage(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  try { return Boolean(origin) && new URL(origin!).host === (request.headers.get("x-forwarded-host") ?? request.headers.get("host")); } catch { return false; }
-}
+export { ownPage, reply };
 export async function bodyOf(request: NextRequest): Promise<any> {
   const text = await request.text();
   if (text.length > 20_000) return null;

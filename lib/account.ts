@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { cleanGuesses, mergeGuesses, type Guess } from "./guess";
 import { cleanPositions, type SavedPosition } from "./position";
 import { within } from "./store";
 
@@ -16,4 +17,16 @@ export async function writeAccount(user: string, positions: SavedPosition[]): Pr
   await within(4000, "write account", store().setJSON(keyOf(user), next));
   return next;
 }
-export const deleteAccount = (user: string) => within(4000, "delete account", store().delete(keyOf(user)));
+export const deleteAccount = (user: string) => within(4000, "delete account", Promise.all([store().delete(keyOf(user)), store().delete(guessKey(user))]));
+
+/** Guesses are kept apart from positions: they only ever add up, so two devices can save at the same time without losing one. */
+const guessKey = (user: string) => `guesses/${user}`;
+export async function readGuesses(user: string): Promise<{ guesses: Guess[] }> {
+  const { blobs } = await within(4000, "list guesses", store().list({ prefix: guessKey(user) }));
+  return { guesses: blobs.some((b) => b.key === guessKey(user)) ? cleanGuesses(await within(4000, "read guesses", store().get(guessKey(user), { type: "json" }))) : [] };
+}
+export async function addGuesses(user: string, more: Guess[]): Promise<{ guesses: Guess[] }> {
+  const guesses = mergeGuesses((await readGuesses(user)).guesses, more);
+  await within(4000, "write guesses", store().setJSON(guessKey(user), guesses));
+  return { guesses };
+}

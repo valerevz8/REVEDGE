@@ -8,6 +8,7 @@ import type { AssetRisk } from "../../../lib/risk/risk";
 import type { Predictions } from "../../../lib/predict/predict";
 import { quoteOf, type Span } from "../../lib/chart";
 import { nameOf, num, say } from "../../lib/copy";
+import { useGuesses } from "../../lib/guesses";
 import { askForCheck, keepAlerts } from "../../lib/push";
 import AlertsDialog, { AlertsButton } from "./Alerts";
 import Ask from "./Ask";
@@ -65,7 +66,8 @@ export default function Home() {
   const live = useLive<Live>(event ? `/api/halver/live?${new URLSearchParams({ eventMs: String(event.utcMs), eventType: type!, ...(type === "FOMC" ? { preset: "fomc" } : {}) })}` : null, 15_000);
   const suite = useLive<Suite>(calendar.data || calendar.failed ? `/api/halver/intelligence${fomc ? `?eventMs=${fomc.utcMs}` : ""}` : null, 15_000);
 
-  useEffect(() => { keepAlerts(saved.list, id); }, [saved.list, id]);
+  const guesses = useGuesses();
+  useEffect(() => { keepAlerts(saved.list, guesses, id); }, [saved.list, guesses, id]);
   useEffect(() => { const timer = window.setInterval(askForCheck, 60_000); return () => window.clearInterval(timer); }, []);
   // An alert opens the page on the asset it is about.
   useEffect(() => { const wanted = new URLSearchParams(window.location.search).get("asset"); if (isAsset(wanted)) setAsset(wanted); }, []);
@@ -130,7 +132,7 @@ export default function Home() {
           ))}
         </div>
         <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
-          {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} live={price?.price} failed={predictions.failed} onAsset={setAsset} onShare={(horizon) => setSharing({ horizon, span: "3", calls: true })} id={id} />
+          {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} live={price?.price} clockNow={now} failed={predictions.failed} onAsset={setAsset} onShare={(horizon) => setSharing({ horizon, span: "3", calls: true })} id={id} />
             : tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
             : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
             : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
