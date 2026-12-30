@@ -10,6 +10,7 @@ import type { Days } from "../../../lib/risk/days";
 import { readBook, type Held } from "../../../lib/risk/book";
 import { day, nameOf, num, signed } from "../../lib/copy";
 import { useGuesses } from "../../lib/guesses";
+import type { DayState } from "../../lib/day";
 import { setLimits, type Limits } from "../../lib/limits";
 import { dropResult } from "../../lib/results";
 import type { SavedPosition } from "../../../lib/position";
@@ -17,7 +18,6 @@ import type { SavedPosition } from "../../../lib/position";
 const WEEK = 7 * 86_400_000;
 export type Cash = (dollars: number) => string;
 
-export type DayState = { net: number; trades: number; /** Percent of the capital lost today. */ used: number; over: boolean };
 
 /** A brake people set themselves: the most they allow to lose, and to trade, in one day. */
 export function Brake({ limits, state, capital, cash, id }: { limits: Limits; state: DayState; capital: number | null; cash: Cash; id: boolean }) {

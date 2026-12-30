@@ -10,6 +10,7 @@ import { candles, type Candle } from "../risk/series";
 import { memo, within } from "../store";
 import { SPANS, aheadOf, getDirection, type SpanKey, type Tested, type Why } from "./direction";
 import { getStructure, type Structure } from "./structure";
+import { leans } from "./side";
 import { logPredictions, readLog, type Logged } from "./log";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -17,9 +18,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const SHOWN: Record<SpanKey, number> = { h24: 30, h72: 24, d7: 18 };
 
 /** One prediction from the past. `at` and `to` are places in `line`; `end` is missing while it still runs. */
-export type Call = { from: number; until: number; at: number; to: number; up: number; price: number; low: number; high: number; end?: number; /** The named side was right. */ hit?: boolean; inside?: boolean; /** Written down at the time, not worked out afterwards. */ recorded: boolean };
+export type Call = { from: number; until: number; at: number; to: number; up: number; price: number; low: number; high: number; end?: number; /** The odds leaned to one side. */ leans: boolean; /** The side it leaned to was right. */ hit?: boolean; inside?: boolean; /** Written down at the time, not worked out afterwards. */ recorded: boolean };
 export type Prediction = {
-  up: number; low: number; high: number; /** The middle finish among past moves to the named side. */ target: number; until: number;
+  up: number; low: number; high: number; /** Ends inside this one 9 times out of 10, and how often it did in testing. */ wide: { low: number; high: number; covered: number }; /** The middle finish among past moves to the named side. */ target: number; until: number;
   why: Why[]; events: RiskEvent[]; tested: Tested; /** Share of tested stretches that ended inside the range. */ covered: number;
   calls: Call[]; line: Array<[price: number, t: number]>;
 };
@@ -52,13 +53,13 @@ export const getPredictions = (asset: Asset) => memo(`predictions-${asset}`, 5 *
       const kept = log.find((e) => e.key === key && e.from === b.end), extra = RELEASED.filter((e) => e.t >= b.end && e.t < until).reduce((s, e) => s + (model.stretch[e.type] ** 2 - 1) / days, 0);
       const reach = model.horizons[key].q80 * sigmas[key][i]! * Math.sqrt(1 + extra), call = kept ?? { key, from: b.end, up: said.get(b.end)!, price: b.c, low: b.c * Math.exp(-reach), high: b.c * Math.exp(reach) };
       if (!later) open.push({ key, from: call.from, up: call.up, price: call.price, low: call.low, high: call.high });
-      return { from: b.end, until, at: i - first, to: i - first + n, up: call.up, price: show(call.price), low: show(call.low), high: show(call.high), recorded: Boolean(kept),
+      return { from: b.end, until, at: i - first, to: i - first + n, up: call.up, leans: leans(call.up), price: show(call.price), low: show(call.low), high: show(call.high), recorded: Boolean(kept),
         ...(later ? { end: show(later.c), hit: later.c > call.price === call.up >= 0.5, inside: later.c >= call.low && later.c <= call.high } : {}) };
     });
     return [key, {
-      up, low: risk.price * Math.exp(-h.range), high: risk.price * Math.exp(h.range), target: risk.price * (1 + (up >= 0.5 ? usual.up : usual.down)), until: h.until,
+      up, low: risk.price * Math.exp(-h.range), high: risk.price * Math.exp(h.range), wide: { low: risk.price * Math.exp(-h.wide), high: risk.price * Math.exp(h.wide), covered: h.report.covered90 }, target: risk.price * (1 + (up >= 0.5 ? usual.up : usual.down)), until: h.until,
       why: coin ? coin.reasons.map((r) => ({ key: r.key, points: r.points, value: r.value! })) : own.why, events: h.events,
-      tested: coin ? { from: coin.test.from, to: coin.test.to, n: coin.test.independent, hit: coin.test.hitRate, rose: coin.test.upRate } : own.tested, covered: h.report.covered,
+      tested: coin ? { from: coin.test.from, to: coin.test.to, n: coin.test.independent, hit: coin.test.hitRate, rose: coin.test.upRate, picked: coin.test.picked } : own.tested, covered: h.report.covered,
       calls, line: bars.slice(first).map((b) => [show(b.c), b.end]),
     }];
   })) as Predictions["spans"];

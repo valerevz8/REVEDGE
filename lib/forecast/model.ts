@@ -1,4 +1,5 @@
 import { codeOf, leanOf, track } from "../predict/pattern";
+import { EDGE, pickedOf, type Picked } from "../predict/side";
 
 /**
  * HALVER direction forecast.
@@ -171,7 +172,7 @@ export type TestReport = {
   from: number; to: number; calls: number; independent: number;
   hitRate: number; upRate: number;
   /** Results only for candles where the page would have named a side. */
-  leaning: { independent: number; hitRate: number | null };
+  leaning: { independent: number; hitRate: number | null }; picked: Picked;
   range: { target: number; covered: number };
 };
 /** One past day the model had not seen: the odds it gave, the range it drew (log distance) and the move that followed. */
@@ -180,7 +181,7 @@ export type Evaluation = { report: TestReport; slope: number; recent: TestDay[] 
 const RECENT_DAYS = 60;
 
 /** Closer to 50% than this and the page says neutral instead of naming a side. */
-export const LEAN_EDGE = 0.02;
+export const LEAN_EDGE = EDGE;
 export const RANGE_TARGET = 0.8;
 
 const logit = (p: number) => Math.log(p / (1 - p));
@@ -237,6 +238,7 @@ export function walkForward(rows: Row[], horizon: number, minTrain = 6 * 365, re
       calls: scored.length, independent: Math.floor(scored.length / horizon),
       hitRate: hit(scored), upRate: mean(scored.map((s) => s.y)),
       leaning: { independent: Math.floor(leaning.length / horizon), hitRate: leaning.length >= 30 * horizon ? hit(leaning) : null },
+      picked: pickedOf(scored.map((s) => ({ t: s.t, up: calibrate(s.p, slope), right: (s.p >= 0.5 ? 1 : 0) === s.y })), horizon),
       range: { target: RANGE_TARGET, covered: mean(scored.map((s) => (s.inside ? 1 : 0))) },
     },
   };

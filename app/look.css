@@ -69,3 +69,18 @@
 :root[data-theme="dark"] .hv-pro{background:linear-gradient(180deg,#000,#130e07 45%,#000);--red-word:#e3202b}
 .hv-lost{padding:clamp(70px,16vh,170px) 0;max-width:640px;margin:0 auto}.hv-lost h1{margin:0 0 12px;font-size:clamp(30px,5vw,46px);font-weight:600;letter-spacing:-.035em;line-height:1.1}.hv-lost p{margin:0 0 28px;color:var(--muted);font-size:16px}.hv-lost div{display:flex;gap:12px;flex-wrap:wrap}.hv-lost a.hv-btn{display:inline-flex;align-items:center;justify-content:center}
 .hv-foot a,.footer a,.hv-fine a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+
+/* Is today a day to trade? One line above the chart that opens into the reasons. */
+.hv-today{margin-top:14px}
+.hv .hv-today-bar{display:flex;align-items:center;gap:6px 20px;width:100%;min-height:64px;padding:12px 22px;border-radius:22px;background:var(--soft);text-align:left;transition:background .25s var(--ease)}
+.hv button.hv-today-bar:hover{background:var(--mid)}
+.hv-today-ask,.hv .hv-today-bar h2{font:500 14px/1.4 Inter,sans-serif;letter-spacing:0;color:var(--muted);white-space:nowrap}
+.hv-today-bar b{display:inline-flex;align-items:center;gap:10px;font:600 21px/1.2 Manrope,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.hv-today-bar b i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
+.hv-today-why{flex:1;font-size:14.5px;line-height:1.45;text-wrap:pretty}.hv-today-bar p{color:var(--muted);font-size:14.5px}
+.hv-today-bar svg{flex:none;width:22px;height:22px;color:var(--muted);transition:transform .3s var(--ease)}.hv-today-bar[aria-expanded="true"] svg{transform:rotate(180deg)}
+.hv-today-more{padding:24px 22px 8px}.hv-today-more .hv-rows>div{font-size:14px;padding:9px 0}.hv-today-more .hv-btn{margin-top:16px}
+.hv .muted{color:var(--muted)}.hv-key .tri.even{border-bottom-color:var(--muted)}.hv-tally+.hv-sr+.hv-btn{margin-top:18px}
+.hv-call.even b{font-size:34px}.hv .hv-proof{margin:-4px 0 16px!important;color:var(--muted);font-size:14px;line-height:1.5}
+@media(max-width:760px){.hv .hv-today-bar{display:grid;grid-template-columns:1fr auto;padding:14px 18px;gap:5px 14px}.hv-today-ask{grid-column:1/-1;font-size:13px}.hv-today-why{grid-column:1/-1;font-size:14px}.hv-today-bar b{font-size:22px}.hv-today-bar svg{grid-row:2;grid-column:2}.hv-today-more{padding:20px 18px 0}.hv-call.even b{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.hv-today-bar,.hv-today-bar svg{transition:none}}

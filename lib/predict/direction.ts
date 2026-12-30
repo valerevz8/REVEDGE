@@ -4,6 +4,7 @@ import { asOf, buildRows, clamp, fit, macroSeries, mean, predict, sd, sigmoid, t
 import { candles, type Candle, type Weights } from "../risk/series";
 import { codeOf, leanOf, track } from "./pattern";
 import { memo, readBlob, writeBlob } from "../store";
+import { pickedOf, type Picked } from "./side";
 
 /**
  * Which way price leans over one, three and seven days, for every asset. The same small regression as the 24-hour coin
@@ -15,7 +16,7 @@ export type SpanKey = (typeof SPANS)[number];
 export const READINGS = ["trend", "momentum1d", "momentum7d", "range", "flow", "relative", "dollar", "yields", "nasdaq", "vix", "structure"] as const;
 export type Reading = (typeof READINGS)[number];
 export type Why = { key: Reading; /** Push on the chance of a rise, in percentage points. */ points: number; value: number };
-export type Tested = { from: number; to: number; /** Separate stretches tested. */ n: number; hit: number; /** How often price simply rose. */ rose: number };
+export type Tested = { from: number; to: number; /** Separate stretches tested. */ n: number; hit: number; /** How often price simply rose. */ rose: number; picked: Picked };
 
 const DAY = 24 * 60 * 60 * 1000, MAX_AGE = 7 * DAY;
 /** Candles in one, three and seven days: 4-hour candles for crypto, trading days for the rest. */
@@ -23,7 +24,7 @@ export const aheadOf = (asset: Asset): Record<SpanKey, number> => (ASSETS[asset]
 type Row = { t: number; c: number; x: number[]; raw: Array<number | null> };
 type One = { model: Fitted; slope: number; tested: Tested; /** Said in the test, before the outcome could be known: [time, chance of a rise]. */ said: Array<[number, number]> };
 type Stored = { trainedAt: number; spans: Record<SpanKey, One> };
-const keyFor = (asset: Asset) => `direction-v2-${asset}`;
+const keyFor = (asset: Asset) => `direction-v3-${asset}`;
 
 type Macro = Record<"dollar" | "yields" | "nasdaq" | "vix", Daily[]>;
 const macro = (range: string) => memo(`direction-macro-${range}`, 10 * 60 * 1000, async (): Promise<Macro> => {
@@ -89,21 +90,21 @@ function slopeOf(scored: Array<{ base: number; sum: number; y: number }>, ahead:
 function trainSpan(rows: Row[], ahead: number, perDay: number): One {
   const list = rows.map((r, i) => ({ r, y: rows[i + ahead] ? (rows[i + ahead].c > r.c ? 1 : 0) : null })), known = list.filter((e): e is { r: Row; y: 0 | 1 } => e.y !== null);
   const learn = (part: typeof known) => fit(part.map((e) => e.r.x), part.map((e) => e.y), ahead);
-  const refit = 90 * perDay, first = Math.max(Math.floor(known.length * 0.35), 500), scored: Array<{ base: number; sum: number; y: number; t: number; right: boolean }> = [], said: One["said"] = [];
+  const refit = 90 * perDay, first = Math.max(Math.floor(known.length * 0.35), 500), scored: Array<{ base: number; sum: number; y: number; t: number; up: number; right: boolean }> = [], said: One["said"] = [];
   for (let from = first; from < list.length; from += refit) {
     // Only stretches that had ended by then teach the model, and only finished tests set how much it may say.
     const model = learn(known.slice(0, Math.max(0, from - ahead))), slope = scored.length ? slopeOf(scored.slice(0, Math.max(0, scored.length - ahead)), ahead) : 0.5;
     for (const { r, y } of list.slice(from, from + refit)) {
       const { parts } = predict(model, r.x), up = share(model, parts, slope);
       said.push([r.t, up]);
-      if (y !== null) scored.push({ base: model.w[0], sum: parts.reduce((s, v) => s + v, 0), y, t: r.t, right: up >= 0.5 === (y === 1) });
+      if (y !== null) scored.push({ base: model.w[0], sum: parts.reduce((s, v) => s + v, 0), y, t: r.t, up, right: up >= 0.5 === (y === 1) });
     }
   }
   if (scored.length < 300) throw new Error("not enough history");
   const since = Date.now() - 260 * DAY;
   return {
     model: learn(known), slope: slopeOf(scored, ahead), said: said.filter(([t]) => t > since && (perDay === 1 || t % DAY === 0)).map(([t, up]) => [t, Number(up.toFixed(4))]),
-    tested: { from: scored[0].t, to: scored[scored.length - 1].t, n: Math.floor(scored.length / ahead), hit: mean(scored.map((s) => (s.right ? 1 : 0))), rose: mean(scored.map((s) => s.y)) },
+    tested: { from: scored[0].t, to: scored[scored.length - 1].t, n: Math.floor(scored.length / ahead), hit: mean(scored.map((s) => (s.right ? 1 : 0))), rose: mean(scored.map((s) => s.y)), picked: pickedOf(scored, ahead) },
   };
 }
 

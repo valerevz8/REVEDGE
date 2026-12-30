@@ -1,5 +1,6 @@
 import { quoteOf } from "../../app/lib/chart";
 import { clock, day, nameOf, num, shapeName } from "../../app/lib/copy";
+import { verdictName, verdictWhy } from "../../app/lib/today";
 import { ASSETS, isCoin, price as priceText, type Asset } from "../assets";
 import { halverSide, readyAt, right, type Guess } from "../guess";
 import { getPredictions } from "../predict/predict";
@@ -10,11 +11,13 @@ import { IMPACT, releaseType } from "../calendar/impact";
 import { TOUCHES } from "../calendar/touches";
 import { binanceKlines } from "../halver/binance";
 import { getSpotGold } from "../market/gold";
+import { getToday } from "../halver/today";
 import { getMarket } from "../market/market";
 import type { SavedPosition } from "../position";
 import { track, type Shape } from "../predict/pattern";
 import { basketWeights, candles } from "../risk/series";
 import { appendBlob, within } from "../store";
+import { judge, type Today } from "../today";
 import { allDevices, dropDevice, saveSent, send, type Note } from "./store";
 import type { Device } from "./types";
 
@@ -80,12 +83,13 @@ export function aboutGuess(g: Guess, change: number, id: boolean): Due {
 
 /** Jakarta runs seven hours ahead of UTC all year. */
 const jakarta = (t: number) => new Date(t + 7 * HOUR);
-type Morning = { asset: Asset; price: number; low: number; high: number; up: number };
+type Morning = { asset: Asset; price: number; low: number; high: number; up: number; today?: Today | null };
 export function aboutMorning(m: Morning, device: Pick<Device, "positions">, now: number, id: boolean): Due {
   const date = jakarta(now).toISOString().slice(0, 10), money = (v: number) => priceText(v, m.asset, id), name = nameOf(m.asset, id), held = device.positions.length;
   const today = EVENTS.flatMap((e) => { const type = releaseType(e.title), utc = etToUtcMs(e.date, e.timeET); return type && utc && utc > now && utc < now + 24 * HOUR ? [`${type} ${clock(utc)}`] : []; });
-  const lines = id ? [`Rentang ${ASSETS[m.asset].kind === "session" ? "sesi" : "24 jam"} ke depan ${money(m.low)} – ${money(m.high)}.`, today.length ? `Rilis: ${today.join(", ")}.` : "Tidak ada rilis besar dalam 24 jam.", ...(held ? [`${held} posisi dipantau.`] : [])]
-    : [`Next ${ASSETS[m.asset].kind === "session" ? "session" : "24 hours"}: ${money(m.low)} – ${money(m.high)}.`, today.length ? `Releases: ${today.join(", ")}.` : "No big release within 24 hours.", ...(held ? [`Watching ${held} position${held > 1 ? "s" : ""}.`] : [])];
+  const v = m.today && judge(m.today, now), first = v ? [`${verdictName(v, id)}. ${verdictWhy(v, m.today!, now, id)}`] : [];
+  const lines = id ? [...first, `Rentang ${ASSETS[m.asset].kind === "session" ? "sesi" : "24 jam"} ke depan ${money(m.low)} – ${money(m.high)}.`, today.length ? `Rilis: ${today.join(", ")}.` : "Tidak ada rilis besar dalam 24 jam.", ...(held ? [`${held} posisi dipantau.`] : [])]
+    : [...first, `Next ${ASSETS[m.asset].kind === "session" ? "session" : "24 hours"}: ${money(m.low)} – ${money(m.high)}.`, today.length ? `Releases: ${today.join(", ")}.` : "No big release within 24 hours.", ...(held ? [`Watching ${held} position${held > 1 ? "s" : ""}.`] : [])];
   return { key: `m:${date}`, ttl: 3 * 3600, note: { url: `/?asset=${m.asset}#predict`, tag: "morning", title: `${name} ${money(m.price)}, ${id ? "brief pagi" : "morning brief"}`, body: lines.join(" ") } };
 }
 /** Sunday between seven and nine in the evening, Jakarta time. */
@@ -123,7 +127,7 @@ export async function checkAlerts(): Promise<Checked> {
   const [market, results, mornings] = await Promise.all([
     held.length ? within(12_000, "market", getMarket()).catch(() => null) : null,
     Promise.allSettled([...ended.values()].map(async (g) => [g.key, await within(10_000, `${g.asset} result`, settle(g.asset, g.at, g.until))] as const)).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
-    Promise.allSettled(early.map(async (asset): Promise<[Asset, Morning]> => { const p = await within(15_000, `${asset} morning`, getPredictions(asset)), { low, high, up } = p.spans.h24; return [asset, { asset, price: p.price, low, high, up }]; })).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
+    Promise.allSettled(early.map(async (asset): Promise<[Asset, Morning]> => { const [p, today] = await Promise.all([within(15_000, `${asset} morning`, getPredictions(asset)), within(15_000, `${asset} day`, getToday(asset)).catch(() => null)]), { low, high, up } = p.spans.h24; return [asset, { asset, price: p.price, low, high, up, today }]; })).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
   ]);
   const [reach, breaks] = await Promise.all([
     Promise.all(held.map(async (asset) => { const price = quoteOf(market, asset)?.price; return [asset, price ? await reachOf(asset, price, turn.since, positions) : null] as const; })).then((list) => new Map(list)),
