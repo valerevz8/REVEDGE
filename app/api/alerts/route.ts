@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { dropDevice, getKeys, saveDevice } from "../../../lib/alerts/store";
+import { dropDevice, findDevice, getKeys, mayJoin, saveDevice } from "../../../lib/alerts/store";
 import { cleanDevice, goodEndpoint } from "../../../lib/alerts/types";
 import { attempt, bodyOf, ownPage, reply } from "./shared";
 
@@ -13,6 +13,10 @@ export async function PUT(request: NextRequest) {
   if (!ownPage(request)) return reply(403, { ok: false, reason: "origin" });
   const device = cleanDevice(await bodyOf(request));
   if (!device) return reply(400, { ok: false, reason: "invalid" });
+  try {
+    // One visitor cannot fill the list with made-up browsers. Those already on it change their choices freely.
+    if (!(await findDevice(device.subscription.endpoint)) && !(await mayJoin(request.headers.get("x-nf-client-connection-ip")))) return reply(429, { ok: false, reason: "limit" });
+  } catch { return reply(503, { ok: false, reason: "unavailable" }); }
   return attempt(async () => { await saveDevice(device); return {}; });
 }
 

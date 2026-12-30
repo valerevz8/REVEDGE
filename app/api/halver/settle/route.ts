@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** How far one asset moved between two past moments. The answer never changes, so it is kept for a day. */
 export async function GET(request: NextRequest) {
-  const q = request.nextUrl.searchParams, asset = q.get("asset"), from = Number(q.get("from")), until = Number(q.get("until")), no = { headers: { "Cache-Control": "no-store" } };
+  const q = request.nextUrl.searchParams, asset = q.get("asset"), minute = (key: string) => Math.floor(Number(q.get(key)) / 60_000) * 60_000, from = minute("from"), until = minute("until"), no = { headers: { "Cache-Control": "no-store" } };
   if (!isAsset(asset) || !canGuess(asset) || !(from > 0) || !(until > from) || until - from > 8 * 86_400_000) return NextResponse.json({ ok: false, reason: "invalid" }, { status: 400, ...no });
   if (Date.now() < readyAt({ asset, until })) return NextResponse.json({ ok: false, reason: "early" }, { status: 425, ...no });
   if (Date.now() - from > OLDEST) return NextResponse.json({ ok: false, reason: "too-old" }, { status: 410, ...no });

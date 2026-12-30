@@ -1,5 +1,5 @@
 /* Event calendar. The look of the first version stays: soft panels, a big month, coloured bars under the dates. */
-.calendar-section{--hot:#b0101a;--hot-word:#dc1f29;--warm:var(--yellow);--red-word:#dc1f29;--green-word:var(--green);--ease:cubic-bezier(.2,.7,.2,1);font-variant-numeric:tabular-nums}
+.calendar-section{--hot:#b0101a;--hot-word:#e3202b;--warm:var(--yellow);--red-word:#e3202b;--green-word:var(--green);--ease:cubic-bezier(.2,.7,.2,1);font-variant-numeric:tabular-nums}
 :root[data-theme="dark"] .calendar-section{--cal-bg:#0e0e0d;--cal-box:#090909;--cal-control:#1a1a19;--cal-hover:#1a1a19;--cal-selected:#191918;--cal-selected-border:#f1eee7;--line:#272623;--green:#37b77f;--red:#b0101a;--gold-soft:#c6a877}
 :root[data-theme="light"] .calendar-section{--green-ink:#fff;--hot:#8e0b13;--hot-word:#8e0b13;--red:#8e0b13;--red-word:#8e0b13}
 .calendar-section button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}.calendar-section :is(button,a,[tabindex]):focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
@@ -78,3 +78,4 @@
   .re-box{padding:18px 15px;border-radius:18px}.re-slides{grid-template-columns:1fr;gap:12px}.re-ends-in{justify-content:space-between;gap:0 14px}.re-ends-in dt{font-size:12.5px}.calendar-section .re-ends-in dd{font-size:34px}.re-play,.re-intel{grid-template-columns:minmax(0,1fr)}.re-box .re-usual{font-size:40px}.calendar-section .re-past button{padding:0 6px}.calendar-section .re-switch button{font-size:13px;padding:0 4px}.re-save{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.calendar-section *{animation:none!important;transition:none!important}}
+.calendar-section~.footer,main:has(.calendar-section) .footer{color:#98958e}:root[data-theme="light"] main:has(.calendar-section) .footer{color:#6a665d}

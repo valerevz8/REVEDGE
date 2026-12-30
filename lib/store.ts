@@ -54,14 +54,20 @@ export function memo<T>(key: string, ttlMs: number, load: () => Promise<T>): Pro
   const hit = memory.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
   const value = load();
+  memory.delete(key);
+  // Some keys carry a moment chosen by the visitor, so the oldest entries make room.
+  if (memory.size >= 400) memory.delete(memory.keys().next().value!);
   memory.set(key, { at: Date.now(), value });
   value.catch(() => { if (memory.get(key)?.value === value) memory.delete(key); });
   return value;
 }
 
-/** Shared CDN copy for `seconds`, then refreshed in the background for the same time. Browsers always ask the CDN. */
-export const cdn = (seconds: number, vary?: string): Record<string, string> => ({
+/**
+ * Shared CDN copy for `seconds`. After that a visitor still gets it at once, up to `stale` seconds old, while a new one
+ * is made in the background. Browsers always ask the CDN. Without `vary` anything behind the ? is ignored.
+ */
+export const cdn = (seconds: number, vary?: string, stale = seconds): Record<string, string> => ({
   "Cache-Control": "public, max-age=0, must-revalidate",
-  "Netlify-CDN-Cache-Control": `public, durable, s-maxage=${seconds}, stale-while-revalidate=${seconds}`,
-  ...(vary ? { "Netlify-Vary": `query=${vary}` } : {}),
+  "Netlify-CDN-Cache-Control": `public, durable, s-maxage=${seconds}, stale-while-revalidate=${stale}`,
+  "Netlify-Vary": `query=${vary ?? "none"}`,
 });
