@@ -5,8 +5,8 @@ import { HeaderPreferences } from "../Preferences";
 import AccountDialog, { AccountButton } from "./Account";
 import { useIndonesian } from "./ui";
 
-export type Page = "data" | "guide" | "pro";
-/** Same header on every page except the calendar, which keeps its own. Phones get the links behind a menu button. */
+export type Page = "data" | "calendar" | "guide" | "pro";
+/** Same header on every page. Phones get the links behind a menu button. */
 export default function Header({ page }: { page: Page }) {
   const id = useIndonesian(), [open, setOpen] = useState(false);
   useEffect(() => {
@@ -15,7 +15,7 @@ export default function Header({ page }: { page: Page }) {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [open]);
-  const links: Array<[string, string, Page | null]> = [["/", "Data", "data"], ["/calendar", id ? "Kalender Event" : "Event Calendar", null], ["/guide", id ? "Panduan" : "Guide", "guide"], ["/pro", "Pro", "pro"]];
+  const links: Array<[string, string, Page]> = [["/", "Data", "data"], ["/calendar", id ? "Kalender Event" : "Event Calendar", "calendar"], ["/guide", id ? "Panduan" : "Guide", "guide"], ["/pro", "Pro", "pro"]];
   const list = links.map(([href, name, key]) => <a key={href} href={href} className={key === page ? "active-nav" : ""} aria-current={key === page ? "page" : undefined}>{name}</a>);
   return (
     <header className="shell nav hv-nav">
