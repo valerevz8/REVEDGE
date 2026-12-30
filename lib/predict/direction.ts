@@ -2,6 +2,7 @@ import { ASSETS, isCoin, type Asset } from "../assets";
 import { loadBars, loadDaily } from "../forecast/data";
 import { asOf, buildRows, clamp, fit, macroSeries, mean, predict, sd, sigmoid, type Bar, type Daily, type Fitted } from "../forecast/model";
 import { candles, type Candle, type Weights } from "../risk/series";
+import { codeOf, leanOf, track } from "./pattern";
 import { memo, readBlob, writeBlob } from "../store";
 
 /**
@@ -11,7 +12,7 @@ import { memo, readBlob, writeBlob } from "../store";
  */
 export const SPANS = ["h24", "h72", "d7"] as const;
 export type SpanKey = (typeof SPANS)[number];
-export const READINGS = ["trend", "momentum1d", "momentum7d", "range", "flow", "relative", "dollar", "yields", "nasdaq", "vix"] as const;
+export const READINGS = ["trend", "momentum1d", "momentum7d", "range", "flow", "relative", "dollar", "yields", "nasdaq", "vix", "structure"] as const;
 export type Reading = (typeof READINGS)[number];
 export type Why = { key: Reading; /** Push on the chance of a rise, in percentage points. */ points: number; value: number };
 export type Tested = { from: number; to: number; /** Separate stretches tested. */ n: number; hit: number; /** How often price simply rose. */ rose: number };
@@ -22,7 +23,7 @@ export const aheadOf = (asset: Asset): Record<SpanKey, number> => (ASSETS[asset]
 type Row = { t: number; c: number; x: number[]; raw: Array<number | null> };
 type One = { model: Fitted; slope: number; tested: Tested; /** Said in the test, before the outcome could be known: [time, chance of a rise]. */ said: Array<[number, number]> };
 type Stored = { trainedAt: number; spans: Record<SpanKey, One> };
-const keyFor = (asset: Asset) => `direction-v1-${asset}`;
+const keyFor = (asset: Asset) => `direction-v2-${asset}`;
 
 type Macro = Record<"dollar" | "yields" | "nasdaq" | "vix", Daily[]>;
 const macro = (range: string) => memo(`direction-macro-${range}`, 10 * 60 * 1000, async (): Promise<Macro> => {
@@ -38,7 +39,7 @@ const within5 = (m: Macro) => Object.fromEntries(Object.entries(m).map(([k, rows
 const own = (asset: Asset, key: keyof Macro) => (asset === "DXY" && key === "dollar") || (asset === "NASDAQ" && key === "nasdaq");
 
 function sessionRows(asset: Asset, bars: Candle[], m: Macro): Row[] {
-  const lr = bars.map((b, i) => (i ? Math.log(b.c / bars[i - 1].c) : 0)), series = within5(m), k = 2 / 21, rows: Row[] = [];
+  const lr = bars.map((b, i) => (i ? Math.log(b.c / bars[i - 1].c) : 0)), series = within5(m), shapes = track(bars), k = 2 / 21, rows: Row[] = [];
   let ema = bars[0]?.c ?? 0;
   bars.forEach((b, i) => {
     ema = b.c * k + ema * (1 - k);
@@ -47,8 +48,8 @@ function sessionRows(asset: Asset, bars: Candle[], m: Macro): Row[] {
     if (!(vol > 0)) return;
     const [dollar, yields, nasdaq, vix] = (["dollar", "yields", "nasdaq", "vix"] as const).map((key) => (own(asset, key) ? null : asOf(series[key], b.end)));
     rows.push({ t: b.end, c: b.c,
-      raw: [(b.c / ema - 1) * 100, (Math.exp(back(1)) - 1) * 100, (Math.exp(back(5)) - 1) * 100, at * 100, null, null, dollar?.pct ?? null, yields?.pct ?? null, nasdaq?.pct ?? null, vix?.pct ?? null],
-      x: [clamp(Math.log(b.c / ema) / (vol * Math.sqrt(20)), -3, 3), clamp(back(1) / vol, -3, 3), clamp(back(5) / (vol * Math.sqrt(5)), -3, 3), at * 2 - 1, 0, 0, dollar?.z ?? 0, yields?.z ?? 0, nasdaq?.z ?? 0, vix?.z ?? 0] });
+      raw: [(b.c / ema - 1) * 100, (Math.exp(back(1)) - 1) * 100, (Math.exp(back(5)) - 1) * 100, at * 100, null, null, dollar?.pct ?? null, yields?.pct ?? null, nasdaq?.pct ?? null, vix?.pct ?? null, codeOf(shapes[i])],
+      x: [clamp(Math.log(b.c / ema) / (vol * Math.sqrt(20)), -3, 3), clamp(back(1) / vol, -3, 3), clamp(back(5) / (vol * Math.sqrt(5)), -3, 3), at * 2 - 1, 0, 0, dollar?.z ?? 0, yields?.z ?? 0, nasdaq?.z ?? 0, vix?.z ?? 0, leanOf(shapes[i])] });
   });
   return rows;
 }
@@ -56,8 +57,8 @@ function sessionRows(asset: Asset, bars: Candle[], m: Macro): Row[] {
 async function coinRows(asset: Asset, bars: Bar[], m: Macro, count: number): Promise<Row[]> {
   const other = await loadBars(asset === "BTC" ? "ETHUSDT" : "BTCUSDT", count), vix = macroSeries(m.vix, 5), traded = isCoin(asset);
   return buildRows({ bars, other, dxy: m.dollar, ndx: m.nasdaq, us10y: m.yields }).map(({ t, close, raw, x }) => {
-    const v = asOf(vix, t), [trend, day, week, range, flow, relative, dollar, nasdaq, yields] = x;
-    return { t, c: close, raw: [raw.trend, raw.momentum1d, raw.momentum7d, raw.range, traded ? raw.flow : null, raw.relative, raw.dollar, raw.yields, raw.nasdaq, v?.pct ?? null], x: [trend, day, week, range, traded ? flow : 0, relative, dollar, yields, nasdaq, v?.z ?? 0] };
+    const v = asOf(vix, t), [trend, day, week, range, flow, relative, dollar, nasdaq, yields, structure] = x;
+    return { t, c: close, raw: [raw.trend, raw.momentum1d, raw.momentum7d, raw.range, traded ? raw.flow : null, raw.relative, raw.dollar, raw.yields, raw.nasdaq, v?.pct ?? null, raw.structure], x: [trend, day, week, range, traded ? flow : 0, relative, dollar, yields, nasdaq, v?.z ?? 0, structure] };
   });
 }
 

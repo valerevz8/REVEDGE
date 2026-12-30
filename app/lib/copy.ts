@@ -1,3 +1,4 @@
+import { decode, type Shape } from "../../lib/predict/pattern";
 import type { Reason } from "../../lib/forecast/forecast";
 import { ASSETS, type Asset } from "../../lib/assets";
 import type { HorizonKey } from "../../lib/risk/math";
@@ -23,6 +24,21 @@ const JAKARTA = { timeZone: "Asia/Jakarta" } as const;
 export const clock = (at: string | number) => `${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...JAKARTA })} WIB`;
 export const day = (at: string | number, id: boolean, year = false) => new Date(at).toLocaleDateString(id ? "id-ID" : "en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), ...JAKARTA });
 
+/** Traders use the English names in both languages. */
+const SHAPE_NAMES: Record<Shape, string> = { ascending: "ascending triangle", descending: "descending triangle", symmetric: "symmetrical triangle", risingWedge: "rising wedge", fallingWedge: "falling wedge", range: "range", channelUp: "ascending channel", channelDown: "descending channel", doubleTop: "double top", doubleBottom: "double bottom", headShoulders: "head and shoulders", inverseHead: "inverse head and shoulders", bullFlag: "bull flag", bearFlag: "bear flag" };
+export const shapeName = (shape: Shape, id: boolean) => (shape === "range" && id ? "range mendatar" : SHAPE_NAMES[shape]);
+
+const SHAPE_TEXT: Record<Shape, [en: string, id: string]> = {
+  ascending: ["Flat top, rising lows: buyers step in earlier each time.", "Atapnya datar, dasarnya makin naik: pembeli masuk makin cepat."], descending: ["Flat floor, falling highs: sellers step in earlier each time.", "Dasarnya datar, puncaknya makin turun: penjual masuk makin cepat."],
+  symmetric: ["Highs fall and lows rise: price is being squeezed.", "Puncak turun dan dasar naik: harga makin terjepit."], risingWedge: ["Both lines rise and close in: the climb is losing room.", "Dua garisnya naik dan menyempit: ruang naiknya makin tipis."],
+  fallingWedge: ["Both lines fall and close in: the drop is losing room.", "Dua garisnya turun dan menyempit: ruang turunnya makin tipis."], range: ["Price moves sideways between two levels.", "Harga bolak-balik di antara dua level."],
+  channelUp: ["Price climbs between two parallel lines.", "Harga naik di antara dua garis sejajar."], channelDown: ["Price falls between two parallel lines.", "Harga turun di antara dua garis sejajar."],
+  doubleTop: ["Turned away twice at the same high.", "Dua kali ditolak di puncak yang sama."], doubleBottom: ["Held twice at the same low.", "Dua kali tertahan di dasar yang sama."],
+  headShoulders: ["Three peaks, the middle one highest.", "Tiga puncak, yang tengah paling tinggi."], inverseHead: ["Three lows, the middle one deepest.", "Tiga dasar, yang tengah paling dalam."],
+  bullFlag: ["A short pause after a sharp rise.", "Jeda pendek setelah naik tajam."], bearFlag: ["A short pause after a sharp drop.", "Jeda pendek setelah turun tajam."],
+};
+export const shapeText = (shape: Shape, id: boolean) => SHAPE_TEXT[shape][id ? 1 : 0];
+
 export function reasonText({ key, value }: { key: Reason["key"] | "vix"; value: number | null }, asset: string, id: boolean): string {
   // Markets that close count in sessions, and are called by the name people know.
   const closes = asset in ASSETS && ASSETS[asset as Asset].kind === "session", v = value ?? 0, size = num(Math.abs(v), id), up = v >= 0, other = asset === "BTC" ? "ETH" : "BTC";
@@ -36,6 +52,7 @@ export function reasonText({ key, value }: { key: Reason["key"] | "vix"; value: 
     case "dollar": return id ? `Dolar AS (DXY) ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US dollar (DXY) ${up ? "up" : "down"} ${size}% over 5 sessions`;
     case "nasdaq": return id ? `Nasdaq ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `Nasdaq ${up ? "up" : "down"} ${size}% over 5 sessions`;
     case "yields": return id ? `Yield obligasi AS 10 tahun ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US 10-year yield ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "structure": { const { shape, broke } = decode(v), name = shapeName(shape, id); return broke ? (id ? `Baru tembus ke ${broke > 0 ? "atas" : "bawah"} dari ${name}` : `Just broke ${broke > 0 ? "up" : "down"} out of ${name}`) : id ? `Pola di chart: ${name}` : `Chart pattern: ${name}`; }
     case "vix": return id ? `VIX, ukuran rasa takut market, ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `VIX, the market's fear gauge, ${up ? "up" : "down"} ${size}% over 5 sessions`;
   }
 }

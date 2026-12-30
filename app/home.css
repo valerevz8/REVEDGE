@@ -449,6 +449,10 @@
 @media(min-width:1001px) and (max-width:1320px){.hv-tabs button{padding-inline:12px}.hv-tabs b{font-size:14.5px;white-space:nowrap}}
 .hv-call{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:4px 0 16px!important}.hv-call b{font-family:Manrope,sans-serif;font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.06em}.hv-call span{color:var(--muted);font-size:14px}
 .hv-because{margin-top:16px!important;line-height:1.5;text-wrap:pretty}.hv-predict .hv-why{margin-top:18px;padding-top:0;border:0}
+.hv-tally+.hv-btn{margin-top:22px}
+.hv-tf{color:var(--muted);font-size:13px}.hv-pattern h4{margin:0 0 6px;font-family:Manrope,sans-serif;font-size:26px;font-weight:800;letter-spacing:-.045em;line-height:1.15}.hv-pattern .hv-split{margin:18px 0 20px}.hv-pattern .hv-rows{margin-top:18px}
+.hv-shape svg{display:block}.hv-shape g.up{fill:var(--green);stroke:var(--green)}.hv-shape g.down{fill:var(--red);stroke:var(--red)}.hv-shape g rect{stroke:none}
+.hv-shape .lines path{fill:none;stroke:var(--gold-soft);stroke-width:2.4;stroke-linecap:round}.hv-shape circle{fill:var(--panel);stroke:var(--gold-soft);stroke-width:2}.hv-shape .level{stroke:var(--gold-soft);stroke-width:1.4;stroke-dasharray:3 5;fill:none}.hv-shape text{font-size:12px;font-weight:650;fill:var(--text)}.hv-shape text.up{fill:var(--green)}.hv-shape text.down{fill:var(--red-word,var(--red))}
 .hv-calls{margin-top:8px}.hv-calls svg{display:block;touch-action:pan-y;cursor:crosshair}
 .hv-calls rect{fill:color-mix(in srgb,var(--gold-soft) 26%,transparent)}.hv-calls .out rect{fill:color-mix(in srgb,var(--red) 30%,transparent)}.hv-calls .run rect{fill:none;stroke:var(--gold-soft);stroke-width:1.2;stroke-dasharray:4 4}
 .hv-calls .in.on rect{fill:color-mix(in srgb,var(--gold-soft) 46%,transparent)}.hv-calls .out.on rect{fill:color-mix(in srgb,var(--red) 52%,transparent)}

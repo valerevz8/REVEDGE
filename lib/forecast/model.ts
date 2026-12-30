@@ -1,3 +1,5 @@
+import { codeOf, leanOf, track } from "../predict/pattern";
+
 /**
  * HALVER direction forecast.
  *
@@ -13,7 +15,7 @@ export type Daily = { t: number; c: number };
 export type Inputs = { bars: Bar[]; other: Bar[]; dxy: Daily[]; ndx: Daily[]; us10y: Daily[] };
 
 export const BAR_MS = 4 * 60 * 60 * 1000;
-export const FEATURES = ["trend", "momentum1d", "momentum7d", "range", "flow", "relative", "dollar", "nasdaq", "yields"] as const;
+export const FEATURES = ["trend", "momentum1d", "momentum7d", "range", "flow", "relative", "dollar", "nasdaq", "yields", "structure"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -66,7 +68,7 @@ export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
     return v > 0 ? tb / v : 0.5;
   });
   const series = { dxy: macroSeries(dxy, 5), ndx: macroSeries(ndx, 5), us10y: macroSeries(us10y, 5) };
-  const rows: Row[] = [];
+  const shapes = track(bars), rows: Row[] = [];
   for (let i = WARMUP; i < n; i += 1) {
     const vol = sd(lr.slice(i - 179, i + 1));
     if (!(vol > 0)) continue;
@@ -99,6 +101,7 @@ export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
         dollar: d?.pct ?? null,
         nasdaq: q?.pct ?? null,
         yields: y?.pct ?? null,
+        structure: codeOf(shapes[i]),
       },
       x: [
         clamp(Math.log(c / emas[i]) / (vol * Math.sqrt(120)), -3, 3),
@@ -110,6 +113,7 @@ export function buildRows({ bars, other, dxy, ndx, us10y }: Inputs): Row[] {
         d?.z ?? 0,
         q?.z ?? 0,
         y?.z ?? 0,
+        leanOf(shapes[i]),
       ],
     });
   }
