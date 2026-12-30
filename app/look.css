@@ -1,0 +1,69 @@
+/* The HALVER look: one black surface, light type, colour only where price speaks. */
+:root[data-theme="dark"]:has(.hv){--bg:#000;background:#000}
+:root[data-theme="dark"]:has(.hv) body{background:#000}
+:root[data-theme="dark"] .hv{--bg:#000;--panel:#0d0d0d;--desk:#000;--text:#f5f3ee;--muted:#98958e;--line:rgba(245,243,238,.09);--soft:rgba(245,243,238,.05);--mid:rgba(245,243,238,.1);--gold-soft:#c6a877;--green:#37b77f;--red:#b0101a;--red-word:#dc1f29;--red-large:#c8141f;--good:#37b77f;--bad:#b0101a}
+:root[data-theme="light"] .hv{--red:#8e0b13;--red-word:#970d16;--red-solid:#8e0b13;--bad:#8e0b13;--line:rgba(23,21,18,.1)}
+.hv{--ease:cubic-bezier(.25,.1,.25,1);-webkit-font-smoothing:antialiased}
+
+/* type: large and light instead of large and heavy */
+.hv h2,.hv h3{font-weight:600;letter-spacing:-.022em}.hv h3{font-size:17px}
+.hv-price b{font-size:46px;font-weight:600;letter-spacing:-.045em}
+.hv-split b,.hv-call b,.hv-big b,.hv-chance b,.hv-count b,.hv-dial-row b{font-weight:600;letter-spacing:-.045em}
+.hv-call b{font-size:52px}.hv-split b{font-size:46px}
+.hv-pattern h4,.hv-trap h2,.hv-ask-one h2,.hv-verdict-card h2,.hv-locked h2{font-weight:600;letter-spacing:-.03em}
+.hv-stats dd,.hv-facts.lead dd{font-weight:600}.hv-duel-both b{font-weight:600}
+.hv-rows dd,.hv-table td,.hv-table tbody th,.hv-touch tbody th,.hv-touch td b{font-weight:600}
+
+/* Large red type carries the deeper tone; small type needs the brighter one to stay readable. */
+:root[data-theme="dark"] .hv :is(.hv-split,.hv-call,.hv-chance,.hv-duel-both,.hv-pattern) b.down{color:var(--red-large)}
+
+/* controls */
+.hv-choice{padding:3px;border-radius:22px;gap:0}.hv-choice button{border-radius:19px;font-weight:600;transition:background .25s var(--ease),color .25s var(--ease)}
+:root[data-theme="dark"] .hv-choice button[aria-pressed="true"]{background:rgba(245,243,238,.17);color:var(--text)}
+:root[data-theme="light"] .hv-choice button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+:root .hv-side .hv-choice button.up[aria-pressed="true"]{background:var(--green);color:var(--green-ink)}:root .hv-side .hv-choice button.down[aria-pressed="true"]{background:var(--red);color:var(--red-ink)}
+.hv .hv-btn{border:0!important;border-radius:22px;background:var(--mid);font-weight:600!important;transition:background .25s var(--ease)}.hv-btn:hover{background:color-mix(in srgb,var(--text) 17%,transparent)!important}
+.hv .theme-toggle,.hv .hv-me{border:0;border-radius:19px;background:var(--mid)}
+.hv-aids>button,.hv-duel-pick button{font-weight:600!important}
+
+/* one surface: no boxes around the price row, the chart or the tabs */
+.hv-prices{border:0;margin-top:10px}
+.hv .hv-tape button{border-radius:16px}.hv-tape button[aria-pressed="true"]{background:var(--soft)}.hv-tape button[aria-pressed="true"]::after{display:none}.hv-tape b{font-weight:600}
+.hv-desk{border-radius:0;background:none;margin-top:8px}
+.hv-chart-bar{padding-inline:0}.hv-side{padding-right:0;padding-left:28px;gap:24px}
+.hv-stats{padding:10px 0 0}.hv-stats>div{padding-left:0}.hv-back{padding-left:0}.hv-legend{padding-left:0!important}
+.hv-work{padding-top:56px}
+.hv-tabs{gap:0;border-bottom:1px solid var(--line)}
+.hv .hv-tabs button{padding:12px 14px 16px 0;border-radius:0;background:none}.hv-tabs b{font-weight:600}
+.hv-tabs button[aria-selected="true"]::before{inset:auto 14px -1px 0;height:2px;border-radius:1px;background:var(--text)}
+.hv-panel{padding:36px 0 24px;background:none;border-radius:0}
+.hv-duel{padding:24px 26px;border-radius:24px;margin-bottom:44px}
+.hv-cols{gap:44px 72px}.hv-panel .hv-cols+.hv-cols,.hv-panel .hv-facts.lead+.hv-cols{margin-top:52px;padding-top:52px}
+.hv-rows{border-top:0}.hv-rows>div:last-child,.hv-table tbody tr:last-child>*{border-bottom:0}
+
+/* The chart fades out by itself, so nothing has to match the colour behind it. */
+.hv-stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38px);mask-image:linear-gradient(90deg,transparent,#000 38px)}.hv-stage rect[fill="url(#hv-fade)"]{display:none}
+
+/* chart: the lean reads at a glance, the range stays in the background */
+.hv-future .far{fill-opacity:.34}
+.hv-odds-bar{height:8px}.hv-odds-bar i{border-radius:0}
+.hv-calls rect{fill:color-mix(in srgb,var(--gold-soft) 20%,transparent)}
+:root[data-theme="dark"] .hv-calls .out rect{fill:color-mix(in srgb,var(--red) 62%,transparent)}:root[data-theme="dark"] .hv-calls .out.on rect{fill:var(--red)}:root[data-theme="dark"] .hv-key .miss{background:var(--red)}
+/* On paper a thin red wash turns pink, so red is always solid there. */
+:root[data-theme="light"] .hv-stack .down{background:var(--red);color:var(--red-ink)}:root[data-theme="light"] .hv-stack .up{background:var(--green);color:var(--green-ink)}
+:root[data-theme="light"] .hv-future .dim{opacity:1}:root[data-theme="light"] .hv-future .dim .near{fill:var(--text);fill-opacity:.3}:root[data-theme="light"] .hv-future .dim text{opacity:.55}
+:root[data-theme="light"] .hv-calls .out rect,:root[data-theme="light"] .hv-calls .out.on rect,:root[data-theme="light"] .hv-key .miss{fill:var(--red-solid);background:var(--red-solid)}
+.hv-ask-open{box-shadow:0 0 0 1px var(--line),0 12px 34px rgba(0,0,0,.5)}
+.hv-share{border:0;border-radius:28px}:root[data-theme="dark"] .hv-share{background:#141414}
+
+@media(max-width:760px){
+  .hv-price b{font-size:40px}.hv-stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px);mask-image:linear-gradient(90deg,transparent,#000 12px)}
+  .hv-modes{padding-inline:0}.hv-chart-bar{padding:18px 20px 4px}.hv-side{padding:28px 20px}.hv .hv-stats{padding:0 20px}.hv-stats>div{padding:10px 0}.hv-back{padding:8px 20px 0}.hv-legend{padding:8px 20px 12px!important}
+  .hv-work{padding-top:36px}.hv .hv-tabs button{padding:12px 4px 13px}.hv-tabs button[aria-selected="true"]::before{inset:auto 14px 0}
+  .hv-panel{margin:0;padding:26px 0}.hv-duel{padding:18px;border-radius:22px;margin-bottom:32px}.hv-cols{gap:0}
+  .hv-cols>.hv-block+.hv-block,.hv-panel .hv-cols+.hv-cols{margin-top:34px;padding-top:34px}
+  .hv-call b{font-size:44px}.hv-split b{font-size:42px}
+}
+
+/* pro: the warm glow starts and ends in the page's own black */
+:root[data-theme="dark"] .hv-pro{background:linear-gradient(180deg,#000,#130e07 45%,#000);--red-word:#dc1f29}

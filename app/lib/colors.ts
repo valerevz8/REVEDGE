@@ -14,7 +14,7 @@ export const PAIRS: Array<Pair & { key: string; name: [id: string, en: string] }
 export const SWATCHES = ["#ededed", "#6f6f6f", "#d0a85c", "#e8862e", "#f23645", "#c4161f", "#8e0b13", "#7a4fd0", "#2f80ed", "#22b8cf", "#089981", "#2ea36f", "#8bc34a"];
 
 /** HALVER's own, for samples and as the start of a custom pair. */
-export const OWN = { dark: { up: "#75d79a", down: "#c04a4a" }, light: { up: "#2f7d55", down: "#b64040" } } satisfies Record<string, Pair>;
+export const OWN = { dark: { up: "#37b77f", down: "#b0101a" }, light: { up: "#2f7d55", down: "#8e0b13" } } satisfies Record<string, Pair>;
 
 const STORE = "halver:colors", HEX = /^#[0-9a-f]{6}$/i, listeners = new Set<() => void>();
 let pair: Pair | null = null, read = false;
@@ -43,6 +43,6 @@ export const apart = (a: string, b: string) => { const x = rgb(a), y = rgb(b), m
 
 export function colorStyle(p: Pair | null, dark: boolean): CSSProperties | undefined {
   if (!p) return undefined;
-  const set = (name: string, zone: string, color: string) => { const fill = seen(color, dark, 1.9), ink = contrast(rgb(fill), [255, 255, 255]) >= 3.2 ? "#ffffff" : "#0b0907"; return { [`--${name}`]: fill, [`--${name}-word`]: seen(color, dark, 4.2), [`--${name}-ink`]: ink, [`--${name}-solid`]: fill, [`--zone-${zone}`]: fill }; };
+  const set = (name: string, zone: string, color: string) => { const fill = seen(color, dark, 1.9), ink = contrast(rgb(fill), [255, 255, 255]) >= 3.2 ? "#ffffff" : "#0b0907"; return { [`--${name}`]: fill, [`--${name}-word`]: seen(color, dark, 4.2), [`--${name}-ink`]: ink, [`--${name}-solid`]: fill, [`--${name}-large`]: seen(color, dark, 3.2), [`--zone-${zone}`]: fill }; };
   return { ...set("green", "up", p.up), ...set("red", "down", p.down) } as CSSProperties;
 }
