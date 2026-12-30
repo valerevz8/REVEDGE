@@ -41,13 +41,12 @@ export const EVENTS: CalendarSeed[] = [
   ]),
 ];
 
-const etParts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-
-/** New York wall time to UTC, following daylight saving instead of assuming a fixed offset. */
-export function etToUtcMs(date: string, timeET: string): number | null {
-  if (!/^\d{2}:\d{2}$/.test(timeET)) return null;
-  const wanted = Date.parse(`${date}T${timeET}:00Z`);
-  const p = Object.fromEntries(etParts.formatToParts(new Date(wanted)).map((part) => [part.type, part.value]));
-  const shown = Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
-  return wanted + (wanted - shown);
+/** Wall time in a zone to UTC, following daylight saving instead of assuming a fixed offset. */
+export function zoneToUtcMs(date: string, time: string, timeZone: string): number | null {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const wanted = Date.parse(`${date}T${time}:00Z`);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(wanted));
+  const p = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return wanted + (wanted - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`));
 }
+export const etToUtcMs = (date: string, timeET: string) => zoneToUtcMs(date, timeET, "America/New_York");

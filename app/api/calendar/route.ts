@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cdn } from "../../../lib/store";
-import { EVENTS, etToUtcMs } from "../../../lib/calendar/events";
+import { BANKS } from "../../../lib/calendar/banks";
+import { EVENTS, etToUtcMs, zoneToUtcMs } from "../../../lib/calendar/events";
 
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 35;
@@ -11,12 +12,15 @@ function zoneTime(utcMs: number | null, timeZone: string, zone: string) {
 }
 
 // Default: the next 35 days, used by the home page engines.
-// ?range=all: the whole published schedule, used by the calendar page so later months are not shown as empty.
+// ?range=all: the whole published schedule with the other central banks, used by the calendar page so later months are not shown as empty.
 export async function GET(request: NextRequest) {
   const now = Date.now();
   const all = request.nextUrl.searchParams.get("range") === "all";
-  const events = EVENTS.map((event) => {
-    const utc = etToUtcMs(event.date, event.timeET);
+  const times = [
+    ...EVENTS.map((event) => ({ event: { ...event, currency: "USD" }, utc: etToUtcMs(event.date, event.timeET) })),
+    ...(all ? BANKS.map(({ local, ...event }) => ({ event, utc: local ? zoneToUtcMs(event.date, local.time, local.zone) : null })) : []),
+  ];
+  const events = times.map(({ event, utc }) => {
     return {
       ...event,
       timed: utc !== null,
