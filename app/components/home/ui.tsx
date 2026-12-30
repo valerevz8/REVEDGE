@@ -68,7 +68,7 @@ export function moveTab(event: KeyboardEvent<HTMLElement>, index: number, count:
 
 export function Waiting({ failed, id, lines = 4 }: { failed: boolean; id: boolean; lines?: number }) {
   if (failed) return <p className="hv-empty">{id ? "Datanya belum bisa dimuat. HALVER mencoba lagi otomatis." : "This data could not be loaded. HALVER retries on its own."}</p>;
-  return <div className="hv-wait" aria-label={id ? "Memuat" : "Loading"}>{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
+  return <div className="hv-wait" role="img" aria-label={id ? "Memuat" : "Loading"}>{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
 }
 
 export const toneOf = (value: number | null | undefined, dead = 0.05) => (value == null || Math.abs(value) <= dead ? "flat" : value > 0 ? "up" : "down");

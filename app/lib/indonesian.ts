@@ -96,7 +96,7 @@ const PHRASES: Record<string, string> = {
   "See the dates.": "Lihat tanggalnya.",
   "Prepare before the volatility.": "Bersiap sebelum volatilitas.",
   "HALVER maps the next high-impact macro events so traders can reduce surprise, prepare positions, and know exactly when the market deserves extra attention.": "HALVER memetakan event makro berdampak tinggi berikutnya agar trader bisa mengurangi kejutan, menyiapkan posisi, dan tahu kapan market perlu diperhatikan lebih serius.",
-  "Information → Preparation → Decision": "Informasi → Persiapan → Keputusan",
+  "Privacy": "Privasi", "Terms of use": "Ketentuan",
   "HALVER · EVENT CALENDAR": "HALVER · KALENDER EVENT",
   "Loading live intelligence…": "Memuat intelijen live…",
   "Live intelligence unavailable": "Intelijen live tidak tersedia",

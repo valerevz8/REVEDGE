@@ -84,7 +84,7 @@ const ID: Section[] = [
     { table: [["Makro", "Perubahan 5 sesi terakhir dari dolar AS (DXY), yield obligasi AS 10 tahun, Nasdaq, dan VIX, ukuran rasa takut market."], ["Chart dan harga", "Pola di chart, tren, momentum, posisi di rentang 30 hari, dan untuk koin juga pembeli agresif serta kekuatan relatif."], ["Rilis di jangka ini", "CPI, FOMC, NFP, atau PPI yang jatuh sebelum prediksinya selesai. Rentangnya dilebarkan."]] },
     "Titik awalnya adalah seberapa sering aset itu naik di masa lalu. Tiap bacaan hanya boleh menggeser angka itu sejauh yang terbukti membantu waktu diuji. Kalau batangnya kosong, bacaannya sudah dicek tapi belum terbukti berguna.",
     { table: [["Kotak", "Satu prediksi. Tingginya rentang harga yang diberikan, lebarnya jangka waktunya. Garisnya harga asli. Emas berarti harga berakhir di dalam, merah berarti keluar."], ["Segitiga", "Arah yang disebut, ke atas atau ke bawah. Hijau berarti tepat, merah berarti meleset. Kalau warna chart kamu ganti, warna naik berarti tepat dan warna turun berarti meleset."], ["Titik emas di tabel", "Prediksi yang dicatat saat dibuat dan tidak pernah diubah. Yang lain dihitung ulang, arahnya hanya memakai data sebelum tanggal itu."]] },
-    "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
+    "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara sekitar 43% dan 57%. Untuk koin di jangka 7 hari hasilnya di bawah 50%, jadi arahnya belum berguna di sana dan HALVER menuliskannya. Untuk aset yang memang cenderung naik seperti S&P 500, hasilnya sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
     "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang meleset ikut ditampilkan.",
   ] },
   { key: "duel", title: "Kamu vs HALVER", blocks: [
@@ -141,6 +141,25 @@ const ID: Section[] = [
   { key: "batas", title: "Yang tidak bisa HALVER lakukan", blocks: [
     { points: ["Memastikan arah harga.", "Menjamin stop dieksekusi di harga yang kamu pasang. Saat market lompat, harganya bisa lebih buruk.", "Memperkirakan kejadian yang belum pernah ada di data."] },
     "HALVER adalah informasi market, bukan saran keuangan. Keputusan akhir di tanganmu.",
+  ] },
+  { key: "privasi", title: "Privasi", blocks: [
+    { table: [
+      ["Tanpa akun", "Posisi, tebakan, hasil, rem harian, warna, dan bahasa hanya tersimpan di browsermu. Hapus data situs di browser untuk menghilangkannya."],
+      ["Dengan akun", "HALVER menyimpan email, posisi, tebakan, dan hasilmu supaya sama di semua perangkat. Password diurus layanan login Netlify dan tidak bisa dilihat HALVER. Hapus akun menghapus semuanya."],
+      ["Notifikasi", "HALVER menyimpan alamat notifikasi browsermu dan pilihanmu. Posisi dan tebakan ikut disimpan hanya kalau kamu minta dipantau. Semuanya dihapus saat notifikasi dimatikan."],
+      ["Layanan lain", "Situs ini berjalan di Netlify, yang mencatat data teknis seperti alamat IP. Notifikasi dikirim lewat Google, Apple, Mozilla, atau Microsoft, sesuai browsermu."],
+    ] },
+    "HALVER tidak memasang iklan atau pelacak, dan tidak menjual datamu. Data harga diambil oleh server HALVER, jadi penyedia data tidak melihat siapa yang membuka halaman.",
+  ] },
+  { key: "ketentuan", title: "Ketentuan", blocks: [
+    { points: [
+      "HALVER memberi informasi dan perhitungan, bukan saran investasi dan bukan ajakan membeli atau menjual.",
+      "HALVER bukan broker, bursa, atau penasihat berizin. HALVER tidak memegang uangmu dan tidak menjalankan transaksi.",
+      "Data harga berasal dari pihak lain. Bisa telat, salah, atau berhenti sementara. Cek lagi harga di exchange atau brokermu.",
+      "Notifikasi bisa telat atau tidak sampai. Jangan jadikan pengganti stop.",
+      "Hasil masa lalu tidak menjamin hasil berikutnya. Trading, apalagi dengan leverage, bisa menghabiskan modalmu.",
+      "Keputusan dan risikonya ada di tanganmu.",
+    ] },
   ] },
 ];
 
@@ -220,7 +239,7 @@ const EN: Section[] = [
     { table: [["Macro", "The change over the last 5 sessions of the US dollar (DXY), the US 10-year yield, Nasdaq and VIX, the market's fear gauge."], ["Chart and price", "Chart patterns, trend, momentum, place in the 30-day range, and for coins also taker buys and relative strength."], ["Releases on the way", "CPI, FOMC, NFP or PPI due before the prediction ends. The range is widened."]] },
     "The starting point is how often the asset rose in the past. A reading may move that number only as far as it proved to help in testing. An empty bar means it was checked but has not proven useful.",
     { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong. With your own chart colours, the up colour means right and the down colour wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
-    "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
+    "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it landed between about 43% and 57%. For coins over 7 days it was below 50%, so the direction is not useful there yet and HALVER says so. For assets that tend to rise, like the S&P 500, the result equals always guessing up. Use the range for your stop and target, and the direction as context.",
     "Share the results turns them into an image. The misses are on it as well.",
   ] },
   { key: "duel", title: "You vs HALVER", blocks: [
@@ -277,6 +296,25 @@ const EN: Section[] = [
   { key: "batas", title: "What HALVER cannot do", blocks: [
     { points: ["Be certain about direction.", "Guarantee that your stop fills at the price you set. When the market jumps, the fill can be worse.", "Foresee events that never appeared in the data."] },
     "HALVER is market information, not financial advice. You make the final call.",
+  ] },
+  { key: "privasi", title: "Privacy", blocks: [
+    { table: [
+      ["Without an account", "Positions, guesses, results, the daily brake, colours and language stay in your browser only. Clear the site data in your browser to remove them."],
+      ["With an account", "HALVER keeps your email, positions, guesses and results so every device shows the same. Passwords are handled by Netlify's sign-in service and HALVER cannot see them. Deleting the account deletes all of it."],
+      ["Alerts", "HALVER keeps your browser's push address and your choices. Positions and guesses are kept too, only if you ask to have them watched. Turning alerts off deletes all of it."],
+      ["Other services", "The site runs on Netlify, which logs technical data such as IP addresses. Alerts travel through Google, Apple, Mozilla or Microsoft, depending on your browser."],
+    ] },
+    "HALVER has no ads or trackers and does not sell your data. Prices are fetched by HALVER's server, so data providers do not see who opens the page.",
+  ] },
+  { key: "ketentuan", title: "Terms of use", blocks: [
+    { points: [
+      "HALVER gives information and calculations, not investment advice and not an invitation to buy or sell.",
+      "HALVER is not a broker, an exchange or a licensed adviser. It never holds your money and never places a trade.",
+      "Prices come from others. They can be late, wrong or missing for a while. Check the price at your exchange or broker.",
+      "Alerts can be late or never arrive. They do not replace a stop.",
+      "Past results do not guarantee what comes next. Trading, above all with leverage, can cost you all of your capital.",
+      "The decision and its risk are yours.",
+    ] },
   ] },
 ];
 

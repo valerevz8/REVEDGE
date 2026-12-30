@@ -1,7 +1,7 @@
 /* The HALVER look: one black surface, light type, colour only where price speaks. */
 :root[data-theme="dark"]:has(.hv){--bg:#000;background:#000}
 :root[data-theme="dark"]:has(.hv) body{background:#000}
-:root[data-theme="dark"] .hv{--bg:#000;--panel:#0d0d0d;--desk:#000;--text:#f5f3ee;--muted:#98958e;--line:rgba(245,243,238,.09);--soft:rgba(245,243,238,.05);--mid:rgba(245,243,238,.1);--gold-soft:#c6a877;--green:#37b77f;--red:#b0101a;--red-word:#dc1f29;--red-large:#c8141f;--good:#37b77f;--bad:#b0101a}
+:root[data-theme="dark"] .hv{--bg:#000;--panel:#0d0d0d;--desk:#000;--text:#f5f3ee;--muted:#98958e;--line:rgba(245,243,238,.09);--soft:rgba(245,243,238,.05);--mid:rgba(245,243,238,.1);--gold-soft:#c6a877;--green:#37b77f;--red:#b0101a;--red-word:#e3202b;--red-large:#c8141f;--good:#37b77f;--bad:#b0101a}
 :root[data-theme="light"] .hv{--red:#8e0b13;--red-word:#970d16;--red-solid:#8e0b13;--bad:#8e0b13;--line:rgba(23,21,18,.1)}
 .hv{--ease:cubic-bezier(.25,.1,.25,1);-webkit-font-smoothing:antialiased}
 
@@ -66,4 +66,6 @@
 }
 
 /* pro: the warm glow starts and ends in the page's own black */
-:root[data-theme="dark"] .hv-pro{background:linear-gradient(180deg,#000,#130e07 45%,#000);--red-word:#dc1f29}
+:root[data-theme="dark"] .hv-pro{background:linear-gradient(180deg,#000,#130e07 45%,#000);--red-word:#e3202b}
+.hv-lost{padding:clamp(70px,16vh,170px) 0;max-width:640px;margin:0 auto}.hv-lost h1{margin:0 0 12px;font-size:clamp(30px,5vw,46px);font-weight:600;letter-spacing:-.035em;line-height:1.1}.hv-lost p{margin:0 0 28px;color:var(--muted);font-size:16px}.hv-lost div{display:flex;gap:12px;flex-wrap:wrap}.hv-lost a.hv-btn{display:inline-flex;align-items:center;justify-content:center}
+.hv-foot a,.footer a,.hv-fine a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}

@@ -52,13 +52,15 @@ async function basketCandles({ units, fixed }: Weights, count: number): Promise<
 }
 
 /** Yahoo's currency candles carry single bad ticks; a wick far beyond anything recent is cut and a lone jump that reverses is dropped. */
-export function clean(bars: Candle[]) {
+export function clean(bars: Candle[], daily = false) {
   const size = bars.map((b, i) => (i ? Math.abs(Math.log(b.c / bars[i - 1].c)) : 0));
   const typical = (i: number) => { const list = size.slice(Math.max(0, i - 60), i).sort((a, b) => a - b); return Math.max(0.0008, list[list.length >> 1] ?? 0.002); };
   return bars.flatMap((b, i) => {
     if (i < 20 || i === bars.length - 1) return [b];
-    const limit = typical(i) * 8, before = bars[i - 1].c, after = bars[i + 1].c;
-    if (Math.abs(Math.log(b.c / before)) > limit * 1.5 && Math.abs(Math.log(after / before)) < limit * 0.5) return [];
+    const limit = typical(i) * 8, before = bars[i - 1].c, after = bars[i + 1].c, jump = Math.abs(Math.log(b.c / before)), kept = Math.abs(Math.log(after / before));
+    // A currency does not leap six ordinary days and give nearly all of it back on the next.
+    if (daily && jump > typical(i) * 6 && kept < jump * 0.25) return [];
+    if (jump > limit * 1.5 && kept < limit * 0.5) return [];
     const top = Math.max(b.c, before) * Math.exp(limit), low = Math.min(b.c, before) * Math.exp(-limit);
     return [{ ...b, h: Math.min(b.h, top), l: Math.max(b.l, low) }];
   });
@@ -79,7 +81,7 @@ async function sessionCandles(asset: keyof typeof YAHOO, range: string): Promise
   const days = new Map<string, Candle>();
   for (const b of bars) { const date = sessionDay(b.t, offset); if (weekday(date) && date !== running) days.set(date, { ...b, end: b.t + (isStock(asset) ? 6.5 * HOUR : DAY), date }); }
   const list = [...days.values()].sort((a, b) => a.t - b.t);
-  return noisy(asset) ? clean(list) : list;
+  return noisy(asset) ? clean(list, true) : list;
 }
 
 export async function hourly(asset: keyof typeof YAHOO, range: string): Promise<Candle[]> {

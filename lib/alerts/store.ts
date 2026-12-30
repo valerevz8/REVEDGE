@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import webpush from "web-push";
-import { memo, within } from "../store";
+import { appendBlob, memo, within } from "../store";
 import type { Device } from "./types";
 
 /**
@@ -25,6 +25,20 @@ export const getKeys = () => memo("alert-keys", 60 * 60 * 1000, async (): Promis
 });
 
 export const saveDevice = (device: Device) => within(4000, "write device", store().setJSON(`device/${nameOf(device.subscription.endpoint)}`, device));
+type Joined = { total: number; by: Record<string, number> };
+const PER_VISITOR = 10, PER_DAY = 1000;
+/** Counts new browsers per visitor and per day. Only a one-day fingerprint of the address is kept, never the address. */
+export async function mayJoin(address: string | null): Promise<boolean> {
+  const day = new Date().toISOString().slice(0, 10), who = createHash("sha256").update(`${day}:${address ?? "unknown"}`).digest("hex").slice(0, 16);
+  let full = false;
+  const step = (saved: Joined | null): Joined | null => {
+    const j = saved ?? { total: 0, by: {} };
+    full = j.total >= PER_DAY || (j.by[who] ?? 0) >= PER_VISITOR;
+    return full ? null : { total: j.total + 1, by: { ...j.by, [who]: (j.by[who] ?? 0) + 1 } };
+  };
+  for (let attempt = 0; attempt < 3; attempt += 1) { if (await appendBlob<Joined>(`alerts-joined-${day}`, step)) return !full; if (full) return false; }
+  return true; // The counter could not be saved; a real person should not be turned away for that.
+}
 export async function dropDevice(endpoint: string) {
   const name = nameOf(endpoint);
   await within(4000, "delete device", Promise.all([store().delete(`device/${name}`), store().delete(`sent/${name}`)]));

@@ -120,6 +120,7 @@ export default function PredictPanel({ asset, data, live, clockNow, failed, onAs
         <section className="hv-block">
           {head}
           <p className="hv-call"><b className={tone(p.up)}>{sideOf(p.up, id)}</b><span>{strength(p.up, id)}, {spanOf(asset, span, id)}</span></p>
+          {p.tested.hit < 0.5 && <p className="hv-fine">{id ? `Arahnya belum terbukti di jangka ini: waktu diuji hanya tepat ${num(p.tested.hit * 100, id, 0)}%. Pegang rentangnya saja.` : `Direction has not proven itself over this span: in testing it was right only ${num(p.tested.hit * 100, id, 0)}% of the time. Rely on the range.`}</p>}
           <dl className="hv-rows">
             <div><dt>{id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10"}</dt><dd className="gold">{money(p.low)} – {money(p.high)}</dd></div>
             <div><dt>{p.up >= 0.5 ? (id ? "Kalau naik, umumnya ke" : "If up, usually to") : id ? "Kalau turun, umumnya ke" : "If down, usually to"}</dt><dd>{money(p.target)}</dd></div>
