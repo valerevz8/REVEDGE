@@ -72,10 +72,16 @@ const ID: Section[] = [
   ] },
   { key: "prediksi", title: "Prediksi dan riwayatnya", blocks: [
     "Semua aset punya prediksi 1, 3, dan 7 hari. Aset yang tutup di akhir pekan dihitung 1, 3, dan 5 hari bursa. Isinya arah dengan peluangnya, rentang harga yang memuat 8 dari 10 kejadian, dan alasannya.",
-    { table: [["Makro", "Perubahan 5 sesi terakhir dari dolar AS (DXY), yield obligasi AS 10 tahun, Nasdaq, dan VIX, ukuran rasa takut market."], ["Harga", "Tren, momentum, posisi di rentang 30 hari, dan untuk koin juga pembeli agresif serta kekuatan relatif."], ["Rilis di jangka ini", "CPI, FOMC, NFP, atau PPI yang jatuh sebelum prediksinya selesai. Rentangnya dilebarkan."]] },
+    { table: [["Makro", "Perubahan 5 sesi terakhir dari dolar AS (DXY), yield obligasi AS 10 tahun, Nasdaq, dan VIX, ukuran rasa takut market."], ["Chart dan harga", "Pola di chart, tren, momentum, posisi di rentang 30 hari, dan untuk koin juga pembeli agresif serta kekuatan relatif."], ["Rilis di jangka ini", "CPI, FOMC, NFP, atau PPI yang jatuh sebelum prediksinya selesai. Rentangnya dilebarkan."]] },
     "Titik awalnya adalah seberapa sering aset itu naik di masa lalu. Tiap bacaan hanya boleh menggeser angka itu sejauh yang terbukti membantu waktu diuji. Kalau batangnya kosong, bacaannya sudah dicek tapi belum terbukti berguna.",
     { table: [["Kotak", "Satu prediksi. Tingginya rentang harga yang diberikan, lebarnya jangka waktunya. Garisnya harga asli. Emas berarti harga berakhir di dalam, merah berarti keluar."], ["Segitiga", "Arah yang disebut, ke atas atau ke bawah. Hijau berarti tepat, merah berarti meleset."], ["Titik emas di tabel", "Prediksi yang dicatat saat dibuat dan tidak pernah diubah. Yang lain dihitung ulang, arahnya hanya memakai data sebelum tanggal itu."]] },
     "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
+    "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang meleset ikut ditampilkan.",
+  ] },
+  { key: "pola", title: "Pola di chart", blocks: [
+    "HALVER mencari 14 pola: triangle, wedge, channel, range, flag, double top dan bottom, serta head and shoulders. Koin dibaca di 4H, aset lain di 1D. Puncak dan dasar baru dihitung setelah tiga candle sesudahnya selesai, jadi polanya tidak berubah belakangan.",
+    { table: [["Tembus atas atau bawah dulu", "Peluang harga ditutup di luar salah satu garis lebih dulu, dari jarak ke tiap garis dan hasil pola yang sama di masa lalu."], ["Pola ini sebelumnya", "Berapa kali pola itu muncul di aset sejenis, dan berapa persen yang tembus ke atas."], ["Belum ada pola jelas", "Garisnya belum rapi. Yang ditampilkan resistance dan support terdekat."]] },
+    "Peluang tembusnya tepat sekitar 6 dari 10, terutama karena level yang lebih dekat biasanya kena duluan. Nama polanya sendiri hampir tidak menambah ketepatan: arah menurut buku tepat 54% di 2.048 pola forex dan emas. Pakai polanya untuk tahu level mana yang penting.",
   ] },
   { key: "jebakan", title: "Asli atau jebakan", blocks: [
     "Tembusan dihitung saat candle 4 jam ditutup di luar harga tertinggi atau terendah 3 hari. HALVER lalu memberi peluang apakah harga masih di luar level itu 24 jam kemudian, dari lima hal:",
@@ -176,10 +182,16 @@ const EN: Section[] = [
   ] },
   { key: "prediksi", title: "Predictions and their history", blocks: [
     "Every asset has a prediction for 1, 3 and 7 days. Markets that close count 1, 3 and 5 trading days. Each one gives a direction with its chance, the price range that holds 8 out of 10 outcomes, and the reasons.",
-    { table: [["Macro", "The change over the last 5 sessions of the US dollar (DXY), the US 10-year yield, Nasdaq and VIX, the market's fear gauge."], ["Price", "Trend, momentum, place in the 30-day range, and for coins also taker buys and relative strength."], ["Releases on the way", "CPI, FOMC, NFP or PPI due before the prediction ends. The range is widened."]] },
+    { table: [["Macro", "The change over the last 5 sessions of the US dollar (DXY), the US 10-year yield, Nasdaq and VIX, the market's fear gauge."], ["Chart and price", "Chart patterns, trend, momentum, place in the 30-day range, and for coins also taker buys and relative strength."], ["Releases on the way", "CPI, FOMC, NFP or PPI due before the prediction ends. The range is widened."]] },
     "The starting point is how often the asset rose in the past. A reading may move that number only as far as it proved to help in testing. An empty bar means it was checked but has not proven useful.",
     { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
     "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
+    "Share the results turns them into an image. The misses are on it as well.",
+  ] },
+  { key: "pola", title: "Chart patterns", blocks: [
+    "HALVER looks for 14 patterns: triangles, wedges, channels, ranges, flags, double tops and bottoms, and head and shoulders. Coins are read on 4H, other assets on 1D. A high or low counts only after the next three candles have closed, so a pattern does not change afterwards.",
+    { table: [["Breaks up or down first", "The chance that price closes beyond one of the lines first, from the distance to each line and what the same pattern did before."], ["This pattern before", "How often it appeared in similar assets, and the share that broke upwards."], ["No clear pattern", "The lines do not hold yet. You see the nearest resistance and support."]] },
+    "The break odds are right about 6 times in 10, mostly because the nearer level tends to be hit first. The name of the pattern adds almost nothing: the textbook side was right 54% of the time over 2,048 currency and gold patterns. Use a pattern to see which levels matter.",
   ] },
   { key: "jebakan", title: "Real or trap", blocks: [
     "A breakout counts when a 4-hour candle closes beyond the 3-day high or low. HALVER then gives the chance that price is still beyond that level 24 hours later, from five things:",

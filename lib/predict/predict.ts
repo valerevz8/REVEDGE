@@ -7,8 +7,9 @@ import { getSpotGold } from "../market/gold";
 import { usualMoves } from "../risk/math";
 import { getModel, getRisk, pastSigma, type RiskEvent } from "../risk/risk";
 import { candles, type Candle } from "../risk/series";
-import { memo } from "../store";
+import { memo, within } from "../store";
 import { SPANS, aheadOf, getDirection, type SpanKey, type Tested, type Why } from "./direction";
+import { getStructure, type Structure } from "./structure";
 import { logPredictions, readLog, type Logged } from "./log";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,7 +23,7 @@ export type Prediction = {
   why: Why[]; events: RiskEvent[]; tested: Tested; /** Share of tested stretches that ended inside the range. */ covered: number;
   calls: Call[]; line: Array<[price: number, t: number]>;
 };
-export type Predictions = { asset: Asset; price: number; at: string; spans: Record<SpanKey, Prediction> };
+export type Predictions = { asset: Asset; price: number; at: string; spans: Record<SpanKey, Prediction>; /** Missing while past patterns are not ready. */ structure: Structure | null };
 
 /** Every prediction starts at a fixed point of the calendar, so the list does not shift from day to day. */
 function starts(asset: Asset, bars: Candle[], key: SpanKey) {
@@ -61,6 +62,9 @@ export const getPredictions = (asset: Asset) => memo(`predictions-${asset}`, 5 *
       calls, line: bars.slice(first).map((b) => [show(b.c), b.end]),
     }];
   })) as Predictions["spans"];
-  await logPredictions(asset, open);
-  return { asset, price: risk.price, at: new Date().toISOString(), spans };
+  const [structure] = await Promise.all([
+    within(18_000, `${asset} structure`, getStructure(asset, bars, show)).catch((error) => { console.error("HALVER structure missing", asset, error instanceof Error ? error.message : error); return null; }),
+    logPredictions(asset, open),
+  ]);
+  return { asset, price: risk.price, at: new Date().toISOString(), spans, structure };
 });

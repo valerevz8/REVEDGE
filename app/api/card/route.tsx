@@ -8,16 +8,11 @@ import { getRisk } from "../../../lib/risk/risk";
 import { cdn } from "../../../lib/store";
 import { capsules, pastOf, quoteOf, smooth, upOf, type Span } from "../../lib/chart";
 import { clock, day, nameOf, num, reasonText, spanOf } from "../../lib/copy";
-import { LOGO, MANROPE_600, MANROPE_800 } from "./assets";
+import { LOGO } from "./assets";
+import { C, SIZES, fonts, oneOf } from "./style";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-const SIZES = { story: [1080, 1920], post: [1080, 1350], wide: [1600, 900] } as const;
-const C = { ground: "#0b0907", ink: "#f5f2ea", muted: "#a79f92", gold: "#c9a977", line: "#342e26", up: "#75d79a", down: "#c04a4a", word: "#cd4a47" };
-const font = (data: string) => Uint8Array.from(Buffer.from(data, "base64")).buffer;
-const fonts = [{ name: "Manrope", data: font(MANROPE_600), weight: 600 as const }, { name: "Manrope", data: font(MANROPE_800), weight: 800 as const }];
-const oneOf = <T extends string>(value: string | null, list: readonly T[], other: T) => list.find((v) => v === value) ?? other;
 
 /** The odds on the reader's screen, same asset, holding time and history, as an image ready to post. */
 export async function GET(request: NextRequest) {
