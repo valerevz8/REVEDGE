@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Forecast } from "../../../lib/forecast/forecast";
 import type { Breakouts } from "../../../lib/risk/breakout";
-import { isCoin, type Asset } from "../../../lib/assets";
+import { isAsset, isCoin, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import type { Predictions } from "../../../lib/predict/predict";
 import { quoteOf, type Span } from "../../lib/chart";
 import { nameOf, num, say } from "../../lib/copy";
+import { askForCheck, keepAlerts } from "../../lib/push";
+import AlertsDialog, { AlertsButton } from "./Alerts";
 import Ask from "./Ask";
 import Compass from "./Compass";
 import EventPanel, { currentEvent, eventType, left } from "./EventPanel";
@@ -63,6 +65,10 @@ export default function Home() {
   const live = useLive<Live>(event ? `/api/halver/live?${new URLSearchParams({ eventMs: String(event.utcMs), eventType: type!, ...(type === "FOMC" ? { preset: "fomc" } : {}) })}` : null, 15_000);
   const suite = useLive<Suite>(calendar.data || calendar.failed ? `/api/halver/intelligence${fomc ? `?eventMs=${fomc.utcMs}` : ""}` : null, 15_000);
 
+  useEffect(() => { keepAlerts(saved.list, id); }, [saved.list, id]);
+  useEffect(() => { const timer = window.setInterval(askForCheck, 60_000); return () => window.clearInterval(timer); }, []);
+  // An alert opens the page on the asset it is about.
+  useEffect(() => { const wanted = new URLSearchParams(window.location.search).get("asset"); if (isAsset(wanted)) setAsset(wanted); }, []);
   useEffect(() => {
     const read = () => {
       const hash = window.location.hash.slice(1), next = (TABS as readonly string[]).includes(hash) ? (hash as Tab) : OLD[hash];
@@ -104,7 +110,8 @@ export default function Home() {
       <div className="shell" id="top"><Tape market={market.data} asset={asset} onAsset={setAsset} id={id} /></div>
       <div className="shell hv-modes">
         <Choice<"trade" | "invest"> label={id ? "Tampilan" : "View"} value={view} onChange={setView} options={[{ value: "trade", label: "Trader" }, { value: "invest", label: "Investor" }]} />
-        <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button>
+        <div className="hv-aids"><AlertsButton id={id} />
+        <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button></div>
       </div>
       {view === "invest" ? <Invest asset={asset} live={price} id={id} /> : data || mine ? (
         <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={setSharing} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
@@ -136,6 +143,7 @@ export default function Home() {
       <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p>Binance, CoinGecko, Yahoo Finance, Swissquote</p></footer>
       <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
       {saved.list.map((p) => <Watch key={p.key} position={p} market={market.data} id={id} onStatus={report} />)}
+      <AlertsDialog asset={asset} watched={saved.list.length} id={id} />
       {lost && <Compass asset={asset} risk={mine} forecast={data} breakout={broke} price={price?.price} id={id} onClose={() => setLost(false)} onOpen={(next, horizon) => { setView("trade"); setSide(next); setWish({ horizon }); }} />}
       {sharing && <ShareDialog asset={asset} {...sharing} id={id} onClose={() => setSharing(null)} />}
     </main>

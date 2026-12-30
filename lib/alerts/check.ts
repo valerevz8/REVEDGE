@@ -1,0 +1,114 @@
+import { quoteOf } from "../../app/lib/chart";
+import { clock, day, nameOf, num, shapeName } from "../../app/lib/copy";
+import { ASSETS, isCoin, price as priceText, type Asset } from "../assets";
+import { BANKS } from "../calendar/banks";
+import { EVENTS, etToUtcMs, zoneToUtcMs } from "../calendar/events";
+import { IMPACT, releaseType } from "../calendar/impact";
+import { TOUCHES } from "../calendar/touches";
+import { binanceKlines } from "../halver/binance";
+import { getSpotGold } from "../market/gold";
+import { getMarket } from "../market/market";
+import type { SavedPosition } from "../position";
+import { track, type Shape } from "../predict/pattern";
+import { basketWeights, candles } from "../risk/series";
+import { appendBlob, within } from "../store";
+import { allDevices, dropDevice, saveSent, send, type Note } from "./store";
+import type { Device } from "./types";
+
+const MINUTE = 60_000, HOUR = 60 * MINUTE;
+/** Price now, and how far it reached since the last check. */
+type Reach = { price: number; high: number; low: number };
+type Break = { asset: Asset; shape: Shape; side: 1 | -1; level: number; at: number; daily: boolean };
+type Due = { key: string; note: Note; /** Seconds a phone that is off may still get it. */ ttl: number; /** Later than this the same key may be sent again. */ again?: number };
+
+/** One-minute candles catch a touch that is already over when the check runs. */
+async function reachOf(asset: Asset, price: number, since: number, positions: SavedPosition[]): Promise<(from: number) => Reach> {
+  const still = () => ({ price, high: price, low: price });
+  if (!isCoin(asset) || !positions.some((p) => p.asset === asset)) return still;
+  const rows = await within(6000, `${asset} minutes`, binanceKlines({ symbol: `${asset}USDT`, interval: "1m", limit: Math.min(180, Math.max(3, Math.ceil((Date.now() - since) / MINUTE) + 2)) })).catch(() => []);
+  // Minutes that began before the position was saved say nothing about it.
+  return (from) => { const list = rows.filter((r: any[]) => Number(r[0]) >= Math.max(since - MINUTE, from)); return { price, high: Math.max(price, ...list.map((r: any[]) => Number(r[2]))), low: Math.min(price, ...list.map((r: any[]) => Number(r[3]))) }; };
+}
+
+async function breakOf(asset: Asset): Promise<Break | null> {
+  const basket = asset === "TOTAL2" || asset === "TOTAL3", [bars, scale] = await Promise.all([basket ? basketWeights(asset).then((w) => candles(asset, false, w)) : candles(asset, false), asset === "GOLD" ? getSpotGold().then((g) => g.ratio) : 1]);
+  const list = bars.slice(-400), state = track(list).at(-1);
+  if (!state?.broke) return null;
+  return { asset, shape: state.found.shape, side: state.broke, level: (state.broke > 0 ? state.found.up : state.found.down) * scale, at: list[state.when].end, daily: ASSETS[asset].kind === "session" };
+}
+
+export function aboutPosition(p: SavedPosition, r: Reach, id: boolean): Due | null {
+  const long = p.side === "long", money = (v: number) => priceText(v, p.asset, id), name = `${nameOf(p.asset, id)} ${long ? "Long" : "Short"}`, url = "/#position", tag = `position-${p.key}`;
+  const now = id ? `Harga sekarang ${money(r.price)}.` : `Price is now ${money(r.price)}.`;
+  if (long ? r.low <= p.stop : r.high >= p.stop) return { key: `p:${p.key}:done`, ttl: 6 * 3600, note: { url, tag, title: id ? `${name} kena stop` : `${name} hit the stop`, body: id ? `Harga menyentuh ${money(p.stop)}. ${now}` : `Price touched ${money(p.stop)}. ${now}` } };
+  if (long ? r.high >= p.target : r.low <= p.target) return { key: `p:${p.key}:done`, ttl: 6 * 3600, note: { url, tag, title: id ? `${name} sampai target` : `${name} reached the target`, body: id ? `Harga menyentuh ${money(p.target)}. ${now}` : `Price touched ${money(p.target)}. ${now}` } };
+  // Three quarters of the way from the entry to the stop.
+  if ((p.entry - r.price) / (p.entry - p.stop) >= 0.75) { const away = Math.abs(p.stop / r.price - 1) * 100; return { key: `p:${p.key}:near`, ttl: 1800, again: 24 * HOUR, note: { url, tag, title: id ? `${name} dekat stop` : `${name} is close to the stop`, body: id ? `Tinggal ${num(away, id, away < 1 ? 2 : 1)}% lagi ke ${money(p.stop)}. ${now}` : `${num(away, id, away < 1 ? 2 : 1)}% left to ${money(p.stop)}. ${now}` } }; }
+  return null;
+}
+
+type Release = { id: string; name: string; utc: number; currency: string; type: keyof typeof IMPACT | null };
+/** Releases that move markets hard and come out within the next hour. */
+export function releasesSoon(now: number): Release[] {
+  const us = EVENTS.flatMap((e): Release[] => { const type = releaseType(e.title), utc = etToUtcMs(e.date, e.timeET); return type && utc ? [{ id: e.id, name: type, utc, currency: "USD", type }] : []; });
+  const banks = BANKS.flatMap((e): Release[] => { const utc = e.local ? zoneToUtcMs(e.date, e.local.time, e.local.zone) : null; return utc ? [{ id: e.id, name: e.title.replace(" Rate Decision", ""), utc, currency: e.currency, type: null }] : []; });
+  return [...us, ...banks].filter((e) => e.utc > now + 2 * MINUTE && e.utc <= now + 62 * MINUTE);
+}
+export function aboutRelease(e: Release, device: Device, now: number, id: boolean): Due | null {
+  const mine = device.positions.filter((p) => e.currency === "USD" || TOUCHES[e.currency]?.includes(p.asset)).length;
+  // Decisions outside the US only matter to someone who holds that currency.
+  if (e.currency !== "USD" && !mine) return null;
+  const left = Math.round((e.utc - now) / MINUTE), about = left >= 55 ? (id ? "1 jam lagi" : "in 1 hour") : id ? `${left} menit lagi` : `in ${left} minutes`, what = e.type === "FOMC" || !e.type ? (id ? `Suku bunga ${e.type ?? e.name}` : `${e.type ?? e.name} rate decision`) : e.name;
+  const usual = e.type ? (id ? `BTC biasanya bergerak ${num(IMPACT[e.type].shock.m15, id, 1)}x hari biasa di 15 menit pertama.` : `BTC usually moves ${num(IMPACT[e.type].shock.m15, id, 1)}x an ordinary day in the first 15 minutes.`) : id ? "Pasangannya biasa bergerak keras di menit pertama." : "Its pair often moves hard in the first minutes.";
+  return { key: `e:${e.id}`, ttl: Math.max(60, Math.round((e.utc - now) / 1000)), note: { url: "/#event", tag: `event-${e.id}`, title: id ? `${what} ${about}` : `${what} ${about}`, body: `${clock(e.utc)}. ${usual}${mine ? (id ? ` Kamu memantau ${mine} posisi.` : ` You are watching ${mine} position${mine > 1 ? "s" : ""}.`) : ""}` } };
+}
+export function aboutBreak(b: Break, id: boolean): Due {
+  const name = nameOf(b.asset, id), up = b.side > 0, level = priceText(b.level, b.asset, id), candle = b.daily ? "1D" : "4H";
+  return { key: `b:${b.asset}:${b.shape}:${b.at}`, ttl: 4 * 3600, note: { url: `/?asset=${b.asset}#predict`, tag: `break-${b.asset}`, title: id ? `${name} tembus ke ${up ? "atas" : "bawah"}` : `${name} broke ${up ? "up" : "down"}`, body: id ? `Keluar dari ${shapeName(b.shape, id)}. Candle ${candle} ditutup ${up ? "di atas" : "di bawah"} ${level}, ${day(b.at, id)}.` : `It left the ${shapeName(b.shape, id)}. The ${candle} candle closed ${up ? "above" : "below"} ${level}, ${day(b.at, id)}.` } };
+}
+
+type Turn = { at: number; /** Patterns change with the candle, so they are read less often. */ patternsAt: number };
+export type Checked = { ran: boolean; devices: number; sent: number };
+/**
+ * Looks once at everything people asked to be told about. Runs at most once a minute however often it is asked:
+ * by the schedule on the published site, and by open pages on test versions.
+ */
+export async function checkAlerts(): Promise<Checked> {
+  const now = Date.now(), turn: { since: number; patterns: boolean } = { since: now - 6 * MINUTE, patterns: false };
+  let mine = false;
+  const saved = await appendBlob<Turn>("alerts-turn-v1", (old) => {
+    if (old && now - old.at < 55_000) return null;
+    mine = true; turn.since = Math.max(old?.at ?? 0, now - 3 * HOUR); turn.patterns = now - (old?.patternsAt ?? 0) > 15 * MINUTE;
+    return { at: now, patternsAt: turn.patterns ? now : old!.patternsAt };
+  });
+  if (!mine || !saved) return { ran: false, devices: 0, sent: 0 };
+
+  const devices = await allDevices();
+  if (!devices.length) return { ran: true, devices: 0, sent: 0 };
+  const positions = devices.flatMap((d) => d.device.positions), held = [...new Set(positions.map((p) => p.asset))], watched = [...new Set(devices.flatMap((d) => d.device.choices.patterns))];
+  const market = held.length ? await within(12_000, "market", getMarket()).catch(() => null) : null;
+  const [reach, breaks] = await Promise.all([
+    Promise.all(held.map(async (asset) => { const price = quoteOf(market, asset)?.price; return [asset, price ? await reachOf(asset, price, turn.since, positions) : null] as const; })).then((list) => new Map(list)),
+    turn.patterns ? Promise.allSettled(watched.map((asset) => within(12_000, `${asset} pattern`, breakOf(asset)))).then((all) => all.flatMap((r) => (r.status === "fulfilled" && r.value && now - r.value.at < 6 * HOUR ? [r.value] : []))) : [],
+  ]);
+  const soon = releasesSoon(now);
+  let count = 0;
+  const one = async ({ device, sent }: (typeof devices)[number]) => {
+    const id = device.lang === "id", { choices } = device;
+    const due = [
+      ...device.positions.flatMap((p) => { const r = reach.get(p.asset)?.(p.savedAt); return r && !sent[`p:${p.key}:done`] ? [aboutPosition(p, r, id)] : []; }),
+      ...(choices.events ? soon.map((e) => aboutRelease(e, device, now, id)) : []),
+      ...breaks.filter((b) => choices.patterns.includes(b.asset)).map((b) => aboutBreak(b, id)),
+    ].filter((d): d is Due => d !== null && (!sent[d.key] || (d.again !== undefined && now - sent[d.key] > d.again))).slice(0, 5);
+    if (!due.length) return;
+    const next = { ...sent };
+    for (const d of due) {
+      const result = await send(device, d.note, d.ttl);
+      if (result === "gone") return void (await dropDevice(device.subscription.endpoint));
+      if (result === "sent") { next[d.key] = now; count += 1; }
+    }
+    await saveSent(device.subscription.endpoint, next);
+  };
+  for (let i = 0; i < devices.length; i += 20) await Promise.allSettled(devices.slice(i, i + 20).map(one));
+  return { ran: true, devices: devices.length, sent: count };
+}

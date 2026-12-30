@@ -1,0 +1,27 @@
+import { isAsset, type Asset } from "../assets";
+import { cleanPositions, type SavedPosition } from "../position";
+
+/** What one browser asked to be told about. */
+export type Choices = { positions: boolean; events: boolean; /** Assets whose pattern breaks are reported. */ patterns: Asset[] };
+export type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
+export type Device = { subscription: Subscription; choices: Choices; positions: SavedPosition[]; lang: "id" | "en"; at: number };
+
+// Browsers name their own push service. Any other address is refused, so this can never be made to call a stranger's server.
+const SERVICES = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)push\.apple\.com$/];
+export function goodEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 1000) return false;
+  try { const url = new URL(value); return url.protocol === "https:" && !url.port && !url.username && SERVICES.some((s) => s.test(url.hostname)); } catch { return false; }
+}
+const code = (v: unknown, most: number): v is string => typeof v === "string" && v.length > 10 && v.length <= most && /^[A-Za-z0-9_-]+=*$/.test(v);
+
+/** Keeps only what HALVER knows, in the shape it expects; null when it cannot be a real subscription. */
+export function cleanDevice(value: any): Device | null {
+  const s = value?.subscription;
+  if (!goodEndpoint(s?.endpoint) || !code(s?.keys?.p256dh, 200) || !code(s?.keys?.auth, 60)) return null;
+  const c = value.choices ?? {}, patterns: Asset[] = Array.isArray(c.patterns) ? [...new Set<Asset>(c.patterns.filter(isAsset))] : [], positions = c.positions === true;
+  return {
+    subscription: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } },
+    choices: { positions, events: c.events === true, patterns }, // positions leave the browser only when they are asked to be watched
+    positions: positions ? cleanPositions(value.positions) : [], lang: value.lang === "en" ? "en" : "id", at: Date.now(),
+  };
+}
