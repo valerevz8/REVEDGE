@@ -56,7 +56,7 @@ const LENSES: Lens[] = ["trade", "invest"], MAX_AGE = 7 * 86_400_000;
 type Test = NonNullable<Bias["test"]>;
 /** What followed days in each state. Every day is read with only what was known then. */
 const getTest = (asset: Asset) => memo(`bias-test-${asset}`, 60 * 60_000, async (): Promise<Test> => {
-  const key = `bias-test-v1-${asset}`, saved = await readBlob<Test & { at: number }>(key);
+  const key = `bias-test-v2-${asset}`, saved = await readBlob<Test & { at: number }>(key);
   if (saved && Date.now() - saved.at < MAX_AGE) return saved;
   const [days, m] = await Promise.all([daysOf(asset, true), macro("10y")]), session = ASSETS[asset].kind === "session";
   const rows = read(days, asset, m, 0), first = days.length - rows.length, wind = Object.keys(windOf(asset)).length, blank = () => ({ n: 0, soon: 0, later: 0 });

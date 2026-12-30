@@ -15,8 +15,11 @@ export type Vote = -1 | 0 | 1;
 export type Sign = { key: SignKey; vote: Vote; /** In percent, or -1, 0, 1 for the swings. */ value: number };
 
 export type Side = "bull" | "bear" | "even";
-/** Share of the signs pointing up; one that points nowhere counts for half. */
-export const bullOf = (signs: Sign[]) => (signs.length ? signs.reduce((s, x) => s + (x.vote + 1) / 2, 0) / signs.length : 0.5);
+/**
+ * Share of the signs pointing up; one that points nowhere counts for half. Two undecided ones are always added, so that
+ * even full agreement never reads as certainty.
+ */
+export const bullOf = (signs: Sign[]) => (signs.reduce((s, x) => s + (x.vote + 1) / 2, 0) + 1) / (signs.length + 2);
 export const sideOfBull = (bull: number): Side => (bull >= 0.575 ? "bull" : bull <= 0.425 ? "bear" : "even");
 export const inLens = (signs: Sign[], lens: Lens) => signs.filter((s) => LENS[lens].includes(PART[s.key]));
 
