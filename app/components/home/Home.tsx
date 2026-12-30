@@ -14,6 +14,7 @@ import { useGuesses } from "../../lib/guesses";
 import { askForCheck, keepAlerts } from "../../lib/push";
 import AlertsDialog, { AlertsButton } from "./Alerts";
 import Ask from "./Ask";
+import BiasStrip from "./Bias";
 import Compass from "./Compass";
 import EventPanel, { currentEvent, eventType, left } from "./EventPanel";
 import MarketPanel from "./MarketPanel";
@@ -30,6 +31,7 @@ import TodayStrip from "./Today";
 import TrapPanel from "./TrapPanel";
 import type { CalendarEvent, Live, Market, News, Suite } from "./types";
 import { named } from "../../../lib/predict/side";
+import type { Bias } from "../../../lib/bias";
 import type { Today } from "../../../lib/today";
 import type { HorizonKey } from "../../../lib/risk/math";
 import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
@@ -53,6 +55,7 @@ export default function Home() {
   const predictions = useLive<Predictions>(`/api/halver/predict?asset=${asset}`, 5 * 60_000);
   const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
   const today = useLive<Today>(`/api/halver/today?asset=${asset}`, 5 * 60_000);
+  const bias = useLive<Bias>(`/api/halver/bias?asset=${asset}`, 5 * 60_000);
   const breakouts = useLive<Breakouts>("/api/halver/breakout", 3 * 60_000);
   const [side, setSide] = useState<Side>("none");
   const [context, setContext] = useState("");
@@ -121,7 +124,10 @@ export default function Home() {
         <div className="hv-aids"><AlertsButton id={id} />
         <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button></div>
       </div>
-      {view === "trade" && now > 0 && <TodayStrip asset={asset} data={today.data?.asset === asset ? today.data : null} failed={today.failed} now={now} list={saved.list} rate={market.data?.quotes?.USDIDR.value ?? null} live={price?.price} id={id} onBrake={() => { go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} />}
+      <section className="shell hv-today"><div className="hv-day">
+        <BiasStrip asset={asset} data={bias.data?.asset === asset ? bias.data : null} failed={bias.failed} lens={view} id={id} />
+        {view === "trade" && now > 0 && <TodayStrip asset={asset} data={today.data?.asset === asset ? today.data : null} failed={today.failed} now={now} list={saved.list} rate={market.data?.quotes?.USDIDR.value ?? null} live={price?.price} id={id} onBrake={() => { go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} />}
+      </div></section>
       {view === "invest" ? <Invest asset={asset} live={price} id={id} /> : data || mine ? (
         <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={setSharing} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
       ) : (

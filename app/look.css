@@ -71,16 +71,19 @@
 .hv-foot a,.footer a,.hv-fine a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 
 /* Is today a day to trade? One line above the chart that opens into the reasons. */
-.hv-today{margin-top:14px}
-.hv .hv-today-bar{display:flex;align-items:center;gap:6px 20px;width:100%;min-height:64px;padding:12px 22px;border-radius:22px;background:var(--soft);text-align:left;transition:background .25s var(--ease)}
+.hv-today{margin-top:14px}.hv-day{border-radius:22px;background:var(--soft)}.hv-day:empty{display:none}.hv-day>*+*{position:relative}.hv-day>*+*::before{content:"";position:absolute;top:0;left:22px;right:22px;border-top:1px solid var(--line)}
+.hv-bias-share{flex:none;width:132px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--green) calc(var(--bull) - 1px),transparent calc(var(--bull) - 1px),transparent calc(var(--bull) + 1px),var(--red) calc(var(--bull) + 1px))}
+.hv-bias-days{display:flex;gap:3px;height:92px;margin-top:4px}.hv-bias-days i{position:relative;flex:1;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}.hv-bias-days i::before{content:"";position:absolute;left:0;right:0;bottom:50%;height:var(--size);border-radius:3px;background:var(--yellow)}.hv-bias-days i[data-up="false"]::before{bottom:auto;top:50%}.hv-bias-days .up::before{background:var(--green)}.hv-bias-days .down::before{background:var(--red)}
+.hv-today-more>.hv-cols+.hv-cols{margin-top:26px}
+.hv .hv-today-bar{display:flex;align-items:center;gap:6px 20px;width:100%;min-height:64px;padding:12px 22px;border-radius:22px;text-align:left;transition:background .25s var(--ease)}
 .hv button.hv-today-bar:hover{background:var(--mid)}
 .hv-today-ask,.hv .hv-today-bar h2{font:500 14px/1.4 Inter,sans-serif;letter-spacing:0;color:var(--muted);white-space:nowrap}
 .hv-today-bar b{display:inline-flex;align-items:center;gap:10px;font:600 21px/1.2 Manrope,sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .hv-today-bar b i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
 .hv-today-why{flex:1;font-size:14.5px;line-height:1.45;text-wrap:pretty}.hv-today-bar p{color:var(--muted);font-size:14.5px}
 .hv-today-bar svg{flex:none;width:22px;height:22px;color:var(--muted);transition:transform .3s var(--ease)}.hv-today-bar[aria-expanded="true"] svg{transform:rotate(180deg)}
-.hv-today-more{padding:24px 22px 8px}.hv-today-more .hv-rows>div{font-size:14px;padding:9px 0}.hv-today-more .hv-btn{margin-top:16px}
+.hv-today-more{padding:14px 22px 24px}.hv-today-more .hv-rows>div{font-size:14px;padding:9px 0}.hv-today-more .hv-btn{margin-top:16px}
 .hv .muted{color:var(--muted)}.hv-key .tri.even{border-bottom-color:var(--muted)}.hv-tally+.hv-sr+.hv-btn{margin-top:18px}
 .hv-call.even b{font-size:34px}.hv .hv-proof{margin:-4px 0 16px!important;color:var(--muted);font-size:14px;line-height:1.5}
-@media(max-width:760px){.hv .hv-today-bar{display:grid;grid-template-columns:1fr auto;padding:14px 18px;gap:5px 14px}.hv-today-ask{grid-column:1/-1;font-size:13px}.hv-today-why{grid-column:1/-1;font-size:14px}.hv-today-bar b{font-size:22px}.hv-today-bar svg{grid-row:2;grid-column:2}.hv-today-more{padding:20px 18px 0}.hv-call.even b{font-size:32px}}
+@media(max-width:760px){.hv .hv-today-bar{display:grid;grid-template-columns:1fr auto;padding:14px 18px;gap:5px 14px}.hv-today-ask{grid-column:1/-1;font-size:13px}.hv-today-why{grid-column:1/-1;font-size:14px}.hv-today-bar b{font-size:22px}.hv-today-bar svg{grid-row:2;grid-column:2}.hv-today-more{padding:10px 18px 20px}.hv-day>*+*::before{left:18px;right:18px}.hv-bias-share{grid-column:1/-1;width:100%;height:5px;margin-top:5px}.hv-today-more>.hv-cols+.hv-cols{padding-top:26px;border-top:1px solid var(--line)}.hv-call.even b{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.hv-today-bar,.hv-today-bar svg{transition:none}}
