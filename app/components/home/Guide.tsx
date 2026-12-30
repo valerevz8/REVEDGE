@@ -36,7 +36,7 @@ const ID: Section[] = [
   { key: "hariini", title: "Trade hari ini?", blocks: [
     "Baris di atas chart menjawab satu pertanyaan untuk aset yang kamu pilih: hari ini boleh trade atau jangan dulu. Tekan barisnya untuk melihat alasannya, arah dan kondisi market, serta ukuran dan stop kalau kamu tetap trade.",
     { table: [["Boleh", "Gerakan hari ini diperkirakan tidak lebih besar dari biasa dan tidak ada rilis besar dalam 24 jam."], ["Boleh, hati-hati", "Gerakannya 1 sampai 1,35x hari biasa, atau ada CPI, FOMC, NFP, PPI, atau rapat bank sentral terkait dalam 24 jam."], ["Jangan dulu", "Gerakannya 1,35x hari biasa atau lebih, atau rilis besar tinggal 3 jam lagi sampai 1 jam setelah keluar."], ["Pasar tutup", "Akhir pekan atau hari libur bursa."], ["Cukup untuk hari ini", "Batas di Rem harian sudah tercapai. Batasnya kamu sendiri yang pasang di tab Posisi."]] },
-    "HALVER menilai seberapa berisiko harinya, bukan ke mana harganya. Itu bagian yang memang bisa diperkirakan: hari yang ditandai lebih liar memang lebih sering bergerak liar. Angka ujinya per aset ada di dalam barisnya, dihitung dari data yang sudah ada sebelum hari itu dimulai.",
+    "HALVER menilai seberapa berisiko harinya, bukan ke mana harganya. Itu bagian yang memang bisa diperkirakan: hari yang ditandai lebih liar memang lebih sering bergerak liar. Angka ujinya per aset ada di dalam barisnya, dihitung dari data yang sudah ada sebelum hari itu dimulai. Perkiraannya menggabungkan beberapa hari terakhir, 30 hari, dan setahun, jadi bisa berbeda dari Volatilitas di bawah chart yang hanya melihat beberapa hari terakhir.",
     "Boleh bukan berarti pasti untung, dan Jangan dulu bukan berarti pasti rugi. Tidak trade juga sebuah keputusan.",
   ] },
   { key: "warna", title: "Warna chart", blocks: [
@@ -197,7 +197,7 @@ const EN: Section[] = [
   { key: "hariini", title: "Trade today?", blocks: [
     "The line above the chart answers one question for the asset you picked: is today a day to trade it. Press it to see why, the direction and conditions, and the size and stop if you trade anyway.",
     { table: [["Yes", "The day is expected to move no more than usual and no big release is due within 24 hours."], ["Yes, with care", "Expected to move 1 to 1.35x a usual day, or CPI, FOMC, NFP, PPI or a related central bank meeting falls within 24 hours."], ["Not now", "Expected to move 1.35x a usual day or more, or a big release is due within 3 hours or came out less than an hour ago."], ["Market closed", "Weekends and exchange holidays."], ["Enough for today", "The limit in your Daily brake has been reached. You set it yourself on the Positions tab."]] },
-    "HALVER rates how risky the day is, not where price goes. That part can be estimated: days marked as rougher do turn wild more often. The test for each asset is inside the line, using only data known before each day began.",
+    "HALVER rates how risky the day is, not where price goes. That part can be estimated: days marked as rougher do turn wild more often. The test for each asset is inside the line, using only data known before each day began. It blends the last few days, 30 days and one year, so it can differ from Volatility under the chart, which looks at the last few days only.",
     "Yes does not mean a sure profit and Not now does not mean a sure loss. Not trading is a decision too.",
   ] },
   { key: "warna", title: "Chart colours", blocks: [
