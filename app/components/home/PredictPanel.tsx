@@ -104,8 +104,8 @@ function Everything({ asset, span, onAsset, id }: { asset: Asset; span: SpanKey;
   );
 }
 
-export default function PredictPanel({ asset, data, failed, onAsset, id }: { asset: Asset; data: Predictions | null; failed: boolean; onAsset: (asset: Asset) => void; id: boolean }) {
-  const [span, setSpan] = useState<SpanKey>("h24"), mine = data?.asset === asset ? data : null, p = mine?.spans[span], name = nameOf(asset, id), money = (v: number) => priceText(v, asset, id);
+export default function PredictPanel({ asset, data, live, failed, onAsset, id }: { asset: Asset; data: Predictions | null; /** Price right now. */ live?: number; failed: boolean; onAsset: (asset: Asset) => void; id: boolean }) {
+  const [span, setSpan] = useState<SpanKey>("h24"), mine = data?.asset === asset ? data : null, p = mine?.spans[span], name = nameOf(asset, id), now = mine && live ? live / mine.price : 1, money = (v: number) => priceText(v * now, asset, id); // counted from the live price, like the chart above
   const head = <div className="hv-block-head"><h3>{id ? `Prediksi ${name}` : `${name} prediction`}</h3><Choice<SpanKey> label={id ? "Jangka prediksi" : "Prediction span"} value={span} onChange={setSpan} options={KEYS.map((k) => ({ value: k, label: spanOf(asset, k, id, true) }))} /></div>;
   if (!p) return <div className="hv-predict">{head}<Waiting failed={failed} id={id} lines={8} /></div>;
   const session = ASSETS[asset].kind === "session";
