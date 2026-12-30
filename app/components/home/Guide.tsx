@@ -33,8 +33,14 @@ const ID: Section[] = [
     ] },
     "4H, 1D, 3D, dan 1W di atas grafik adalah jangka ke depan. Riwayat di bawah grafik mengatur seberapa jauh ke belakang yang tampil. 4H ada untuk crypto dan XAU/USD.",
   ] },
+  { key: "bias", title: "Bullish atau bearish hari ini", blocks: [
+    "Baris paling atas membaca keadaan aset yang kamu pilih: Bullish, Bearish, atau Netral, dengan persentasenya. HALVER melihat sampai 11 tanda yang biasa dipakai trader, lalu menghitung berapa yang menunjuk naik dan berapa yang menunjuk turun. Tanda yang netral dihitung setengah.",
+    { table: [["Jangka pendek", "Gerakan 24 jam dan 7 hari, harga terhadap rata-rata 20 hari, dan pembeli agresif untuk koin."], ["Jangka menengah", "Gerakan sebulan, harga terhadap rata-rata 50 hari, dan apakah puncak serta dasarnya makin tinggi atau makin rendah."], ["Makro", "Dolar AS, yield obligasi AS 10 tahun, Nasdaq, dan VIX, sesuai pengaruhnya ke aset itu. Dolar naik biasanya menekan BTC dan emas, tapi mendorong USD/JPY."], ["Jangka panjang", "Dipakai di mode Investor: harga terhadap rata-rata 200 hari, rata-rata 50 lawan 200, gerakan 3 bulan, dan posisi di rentang setahun."]] },
+    "Bearish 64% artinya tanda-tandanya sekarang condong 64% ke bearish. Itu bukan peluang harga turun besok. Peluang arah ada di chart dan tab Prediksi, dan angkanya memang sering dekat 50%. Di dalam barisnya kamu bisa lihat apa yang terjadi setelah hari-hari yang mirip.",
+    "Gunanya supaya kamu tahu sedang melawan atau searah keadaan market, dan apa yang berubah dari kemarin.",
+  ] },
   { key: "hariini", title: "Trade hari ini?", blocks: [
-    "Baris di atas chart menjawab satu pertanyaan untuk aset yang kamu pilih: hari ini boleh trade atau jangan dulu. Tekan barisnya untuk melihat alasannya, arah dan kondisi market, serta ukuran dan stop kalau kamu tetap trade.",
+    "Baris kedua di atas chart menjawab satu pertanyaan untuk aset yang kamu pilih: hari ini boleh trade atau jangan dulu. Tekan barisnya untuk melihat alasannya, arah dan kondisi market, serta ukuran dan stop kalau kamu tetap trade.",
     { table: [["Boleh", "Gerakan hari ini diperkirakan tidak lebih besar dari biasa dan tidak ada rilis besar dalam 24 jam."], ["Boleh, hati-hati", "Gerakannya 1 sampai 1,35x hari biasa, atau ada CPI, FOMC, NFP, PPI, atau rapat bank sentral terkait dalam 24 jam."], ["Jangan dulu", "Gerakannya 1,35x hari biasa atau lebih, atau rilis besar tinggal 3 jam lagi sampai 1 jam setelah keluar."], ["Pasar tutup", "Akhir pekan atau hari libur bursa."], ["Cukup untuk hari ini", "Batas di Rem harian sudah tercapai. Batasnya kamu sendiri yang pasang di tab Posisi."]] },
     "HALVER menilai seberapa berisiko harinya, bukan ke mana harganya. Itu bagian yang memang bisa diperkirakan: hari yang ditandai lebih liar memang lebih sering bergerak liar. Angka ujinya per aset ada di dalam barisnya, dihitung dari data yang sudah ada sebelum hari itu dimulai. Perkiraannya menggabungkan beberapa hari terakhir, 30 hari, dan setahun, jadi bisa berbeda dari Volatilitas di bawah chart yang hanya melihat beberapa hari terakhir.",
     "Boleh bukan berarti pasti untung, dan Jangan dulu bukan berarti pasti rugi. Tidak trade juga sebuah keputusan.",
@@ -194,8 +200,14 @@ const EN: Section[] = [
     ] },
     "4H, 1D, 3D and 1W above the chart are the time ahead. History below the chart sets how far back it shows. 4H covers crypto and XAU/USD.",
   ] },
+  { key: "bias", title: "Bullish or bearish today", blocks: [
+    "The top line reads the state of the asset you picked: Bullish, Bearish or Neutral, with a percentage. HALVER looks at up to 11 signs traders use and counts how many point up and how many point down. A neutral sign counts for half.",
+    { table: [["Short term", "The move over 24 hours and 7 days, price against its 20-day average, and aggressive buyers for coins."], ["Medium term", "The move over a month, price against its 50-day average, and whether highs and lows are rising or falling."], ["Macro", "The US dollar, the US 10-year yield, Nasdaq and VIX, by how they affect that asset. A rising dollar usually weighs on BTC and gold but lifts USD/JPY."], ["Long term", "Used in the Investor view: price against its 200-day average, the 50 against the 200-day average, the 3-month move and the place in the year's range."]] },
+    "Bearish 64% means the signs lean 64% to the bearish side right now. It is not the chance that price falls tomorrow. The odds of a direction are on the chart and the Prediction tab, and they often sit near 50%. Inside the line you can see what came after days like this one.",
+    "It tells you whether you are trading with or against the state of the market, and what changed since yesterday.",
+  ] },
   { key: "hariini", title: "Trade today?", blocks: [
-    "The line above the chart answers one question for the asset you picked: is today a day to trade it. Press it to see why, the direction and conditions, and the size and stop if you trade anyway.",
+    "The second line above the chart answers one question for the asset you picked: is today a day to trade it. Press it to see why, the direction and conditions, and the size and stop if you trade anyway.",
     { table: [["Yes", "The day is expected to move no more than usual and no big release is due within 24 hours."], ["Yes, with care", "Expected to move 1 to 1.35x a usual day, or CPI, FOMC, NFP, PPI or a related central bank meeting falls within 24 hours."], ["Not now", "Expected to move 1.35x a usual day or more, or a big release is due within 3 hours or came out less than an hour ago."], ["Market closed", "Weekends and exchange holidays."], ["Enough for today", "The limit in your Daily brake has been reached. You set it yourself on the Positions tab."]] },
     "HALVER rates how risky the day is, not where price goes. That part can be estimated: days marked as rougher do turn wild more often. The test for each asset is inside the line, using only data known before each day began. It blends the last few days, 30 days and one year, so it can differ from Volatility under the chart, which looks at the last few days only.",
     "Yes does not mean a sure profit and Not now does not mean a sure loss. Not trading is a decision too.",

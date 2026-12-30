@@ -27,7 +27,7 @@ type Stored = { trainedAt: number; spans: Record<SpanKey, One> };
 const keyFor = (asset: Asset) => `direction-v3-${asset}`;
 
 type Macro = Record<"dollar" | "yields" | "nasdaq" | "vix", Daily[]>;
-const macro = (range: string) => memo(`direction-macro-${range}`, 10 * 60 * 1000, async (): Promise<Macro> => {
+export const macro = (range: string) => memo(`direction-macro-${range}`, 10 * 60 * 1000, async (): Promise<Macro> => {
   const [dollar, yields, nasdaq, vix] = await Promise.all(["DX-Y.NYB", "^TNX", "^IXIC", "^VIX"].map((s) => loadDaily(s, range)));
   // Trained without one of them, a model would ignore it for a week. Today's reading can do without: a missing one pushes nothing.
   const missing = [dollar, yields, nasdaq, vix].filter((l) => l.length <= 80).length;

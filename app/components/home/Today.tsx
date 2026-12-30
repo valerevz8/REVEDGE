@@ -22,13 +22,13 @@ export default function TodayStrip({ asset, data: t, failed, now, list, rate, li
   const [open, setOpen] = useState(false), results = useResults(), limits = useLimits(), [wealth, setWealth] = useState<number | null>(null), say = (a: string, b: string) => (id ? a : b);
   // The capital typed into the calculator, counted in dollars; looked at again as the clock ticks.
   useEffect(() => { try { const purse = JSON.parse(kept(PURSE) ?? "null"), sum = purse ? readNumber(String(purse.capital)) : null; setWealth(sum === null ? null : purse.unit === "Rp" ? (rate ? sum / rate : null) : sum); } catch { setWealth(null); } }, [now, rate]);
-  if (!t) return failed ? null : <section className="shell hv-today" aria-busy="true"><div className="hv-today-bar"><h2>{say(`Trade ${nameOf(asset, id)} hari ini?`, `Trade ${nameOf(asset, id)} today?`)}</h2><p>{say("Mengecek kondisi hari ini", "Checking today")}</p></div></section>;
+  if (!t) return failed ? null : <div className="hv-today-bar" aria-busy="true"><h2>{say(`Trade ${nameOf(asset, id)} hari ini?`, `Trade ${nameOf(asset, id)} today?`)}</h2><p>{say("Mengecek kondisi hari ini", "Checking today")}</p></div>;
   const v = judge(t, now, limits.on && dayState(results, list, limits, wealth).over), pct = (n: number, digits = 0) => `${num(n * 100, id, digits)}%`;
   const lv = t.test?.levels, all = lv && Object.values(lv).reduce((s, l) => ({ n: s.n + l.n, wild: s.wild + l.wild }), { n: 0, wild: 0 }), like = lv && lv[t.rough >= 1.35 ? "wait" : t.rough >= 1 ? "care" : "go"], known = all && like && like.n >= 30;
   const next = t.releases.filter((r) => r.utc > now).sort((a, b) => a.utc - b.utc), clear = named(t.up, t.picked ?? undefined), pace = Math.abs(t.week) / Math.max(t.usual, 1e-9), big = Math.max(...t.stop) < 0.01 ? 2 : 1;
   const level = (away: number) => (live ? ` (${priceText(live * (1 + away), asset, id)})` : "");
   return (
-    <section className="shell hv-today" aria-label={say("Trade hari ini?", "Trade today?")}>
+    <section aria-label={say("Trade hari ini?", "Trade today?")}>
       <button type="button" className="hv-today-bar" aria-expanded={open} aria-controls="hv-today-more" onClick={() => setOpen(!open)}>
         <span className="hv-today-ask">{say(`Trade ${nameOf(asset, id)} hari ini?`, `Trade ${nameOf(asset, id)} today?`)}</span>
         <b className={verdictTone(v)}><i aria-hidden="true" />{verdictName(v, id)}</b>
