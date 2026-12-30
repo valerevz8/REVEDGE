@@ -7,6 +7,7 @@ import { nameOf, num, signed } from "../../lib/copy";
 import { smooth } from "../../lib/chart";
 import { Choice, Waiting } from "./ui";
 import { useLive } from "./use-live";
+import ChartSettings from "./ChartColors";
 
 const TICKS = [-0.95, -0.9, -0.8, -0.7, -0.5, -0.3, -0.2, -0.1, 0.1, 0.2, 0.5, 1, 2, 4, 9, 19, 49];
 
@@ -57,7 +58,7 @@ export default function Invest({ asset, live, id }: { asset: Asset; live?: { pri
       <div className="hv-chart">
         <div className="hv-chart-bar">
           <div className="hv-price"><b>{money(price)}</b><span>{name} {data.fall < -0.005 && <em>{num(-data.fall * 100, id, 0)}% {id ? "di bawah puncaknya" : "below its peak"}</em>}</span></div>
-          <div className="hv-picks"><Choice label={id ? "Berapa lama ditahan" : "How long you hold"} value={String(picked.months)} onChange={(v) => setMonths(Number(v))} options={data.spans.map((x) => ({ value: String(x.months), label: span(x.months, true) }))} /></div>
+          <div className="hv-picks"><Choice label={id ? "Berapa lama ditahan" : "How long you hold"} value={String(picked.months)} onChange={(v) => setMonths(Number(v))} options={data.spans.map((x) => ({ value: String(x.months), label: span(x.months, true) }))} /><ChartSettings id={id} /></div>
         </div>
         <div className="hv-stage" ref={frame}>
           {width > 0 && <svg width={width} height={height} role="img" aria-label={data.spans.map((x) => `${span(x.months)}: ${pct(x[way].up)} ${id ? "untung" : "in profit"}, ${id ? "hasil tengah" : "middle result"} ${move(x[way].q50)}`).join("; ")}>

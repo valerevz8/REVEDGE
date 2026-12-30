@@ -33,6 +33,10 @@ const ID: Section[] = [
     ] },
     "4H, 1D, 3D, dan 1W di atas grafik adalah jangka ke depan. Riwayat di bawah grafik mengatur seberapa jauh ke belakang yang tampil. 4H ada untuk crypto dan XAU/USD.",
   ] },
+  { key: "warna", title: "Warna chart", blocks: [
+    "Tombol pengaturan di sebelah 4H, 1D, 3D, dan 1W membuka pilihan warna. Pilih satu pasangan, atau atur warna naik dan turun sendiri. Berlaku di semua chart dan angka naik turun, dan tersimpan di browser yang kamu pakai.",
+    "Gambar yang dibagikan tetap memakai warna HALVER.",
+  ] },
   { key: "posisi", title: "Mengecek posisi sebelum entry", blocks: [
     { steps: ["Pilih Crypto, Forex, atau Indeks, lalu asetnya.", "Pilih Long atau Short di panel kanan.", "Geser garis Stop dan Target langsung di grafik, atau pakai slider.", "Atur leverage kalau kamu memakainya.", "Lihat angka merah besar: itu peluang stop-mu tersentuh.", "Bandingkan 24 jam, 3 hari, dan 7 hari. Makin lama ditahan, makin besar peluangnya kena."] },
     "Grafik ikut berubah: area merah adalah di luar stop-mu, area hijau di luar target, masing-masing dengan peluang tersentuhnya.",
@@ -74,7 +78,7 @@ const ID: Section[] = [
     "Semua aset punya prediksi 1, 3, dan 7 hari. Aset yang tutup di akhir pekan dihitung 1, 3, dan 5 hari bursa. Isinya arah dengan peluangnya, rentang harga yang memuat 8 dari 10 kejadian, dan alasannya.",
     { table: [["Makro", "Perubahan 5 sesi terakhir dari dolar AS (DXY), yield obligasi AS 10 tahun, Nasdaq, dan VIX, ukuran rasa takut market."], ["Chart dan harga", "Pola di chart, tren, momentum, posisi di rentang 30 hari, dan untuk koin juga pembeli agresif serta kekuatan relatif."], ["Rilis di jangka ini", "CPI, FOMC, NFP, atau PPI yang jatuh sebelum prediksinya selesai. Rentangnya dilebarkan."]] },
     "Titik awalnya adalah seberapa sering aset itu naik di masa lalu. Tiap bacaan hanya boleh menggeser angka itu sejauh yang terbukti membantu waktu diuji. Kalau batangnya kosong, bacaannya sudah dicek tapi belum terbukti berguna.",
-    { table: [["Kotak", "Satu prediksi. Tingginya rentang harga yang diberikan, lebarnya jangka waktunya. Garisnya harga asli. Emas berarti harga berakhir di dalam, merah berarti keluar."], ["Segitiga", "Arah yang disebut, ke atas atau ke bawah. Hijau berarti tepat, merah berarti meleset."], ["Titik emas di tabel", "Prediksi yang dicatat saat dibuat dan tidak pernah diubah. Yang lain dihitung ulang, arahnya hanya memakai data sebelum tanggal itu."]] },
+    { table: [["Kotak", "Satu prediksi. Tingginya rentang harga yang diberikan, lebarnya jangka waktunya. Garisnya harga asli. Emas berarti harga berakhir di dalam, merah berarti keluar."], ["Segitiga", "Arah yang disebut, ke atas atau ke bawah. Hijau berarti tepat, merah berarti meleset. Kalau warna chart kamu ganti, warna naik berarti tepat dan warna turun berarti meleset."], ["Titik emas di tabel", "Prediksi yang dicatat saat dibuat dan tidak pernah diubah. Yang lain dihitung ulang, arahnya hanya memakai data sebelum tanggal itu."]] },
     "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
     "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang meleset ikut ditampilkan.",
   ] },
@@ -155,6 +159,10 @@ const EN: Section[] = [
     ] },
     "4H, 1D, 3D and 1W above the chart are the time ahead. History below the chart sets how far back it shows. 4H covers crypto and XAU/USD.",
   ] },
+  { key: "warna", title: "Chart colours", blocks: [
+    "The settings button next to 4H, 1D, 3D and 1W opens the colours. Pick a pair, or set your own for up and down. They apply to every chart and every up or down number, and are kept in the browser you use.",
+    "Shared images keep HALVER's colours.",
+  ] },
   { key: "posisi", title: "Checking a position before you enter", blocks: [
     { steps: ["Pick Crypto, Forex or Indices, then the asset.", "Choose Long or Short in the side panel.", "Drag the Stop and Target lines in the chart, or use the sliders.", "Set the leverage if you use it.", "Read the large red number: the chance your stop is touched.", "Compare 24 hours, 3 days and 7 days. The longer you hold, the higher the chance."] },
     "The chart changes with you: the red area lies beyond your stop, the green area beyond your target, each with its chance of being touched.",
@@ -196,7 +204,7 @@ const EN: Section[] = [
     "Every asset has a prediction for 1, 3 and 7 days. Markets that close count 1, 3 and 5 trading days. Each one gives a direction with its chance, the price range that holds 8 out of 10 outcomes, and the reasons.",
     { table: [["Macro", "The change over the last 5 sessions of the US dollar (DXY), the US 10-year yield, Nasdaq and VIX, the market's fear gauge."], ["Chart and price", "Chart patterns, trend, momentum, place in the 30-day range, and for coins also taker buys and relative strength."], ["Releases on the way", "CPI, FOMC, NFP or PPI due before the prediction ends. The range is widened."]] },
     "The starting point is how often the asset rose in the past. A reading may move that number only as far as it proved to help in testing. An empty bar means it was checked but has not proven useful.",
-    { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
+    { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong. With your own chart colours, the up colour means right and the down colour wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
     "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
     "Share the results turns them into an image. The misses are on it as well.",
   ] },
