@@ -8,6 +8,7 @@ import type { AssetRisk } from "../../../lib/risk/risk";
 import { clock, day, nameOf, num, signed } from "../../lib/copy";
 import { openAccount, useAccount } from "../../lib/account";
 import { quoteOf } from "../../lib/chart";
+import { openAlerts } from "../../lib/push";
 import type { Market } from "./types";
 import { Choice } from "./ui";
 import { useLive } from "./use-live";
@@ -186,7 +187,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
             {s && s.chance < 1 && <p className="hv-fine">{id ? `Peluang kena stop dalam 24 jam: ${pct(s.chance)}. Waktu disimpan: ${pct(p.chance)}.` : `Chance of the stop within 24 hours: ${pct(s.chance)}. When saved: ${pct(p.chance)}.`}</p>}
           </li>;
         })}</ul>
-        {list.length > 0 && <p className="hv-fine">{id ? <>{person ? "Tersimpan di akunmu." : <>Tersimpan di browser ini saja. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Masuk</button> supaya muncul di semua perangkat.</>} Kabar otomatis saat halaman ditutup ada di <a href="/pro">HALVER Pro</a>, segera hadir.</> : <>{person ? "Kept in your account." : <>Kept in this browser only. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Sign in</button> to see them on every device.</>} Alerts while the page is closed come with <a href="/pro">HALVER Pro</a>, coming soon.</>}</p>}
+        {list.length > 0 && <p className="hv-fine">{id ? <>{person ? "Tersimpan di akunmu." : <>Tersimpan di browser ini saja. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Masuk</button> supaya muncul di semua perangkat.</>} <button type="button" className="hv-link" onClick={() => openAlerts(true)}>Nyalakan notifikasi</button> supaya tetap dapat kabar saat halaman ditutup.</> : <>{person ? "Kept in your account." : <>Kept in this browser only. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Sign in</button> to see them on every device.</>} <button type="button" className="hv-link" onClick={() => openAlerts(true)}>Switch alerts on</button> to hear about them while the page is closed.</>}</p>}
       </section>
     </div>
   );

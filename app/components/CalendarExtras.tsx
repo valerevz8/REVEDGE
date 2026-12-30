@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { price, type Asset } from "../../lib/assets";
+import { TOUCHES } from "../../lib/calendar/touches";
 import { IMPACT, releaseType } from "../../lib/calendar/impact";
 import type { Recap } from "../../lib/halver/recap";
 import { day, nameOf, num, signed } from "../lib/copy";
 import { sharedFetch } from "../lib/shared-fetch";
 import { usePositions } from "./home/Positions";
 
-/** Markets that react to news about one currency. News from the US reaches all of them. */
-const MOVES: Record<string, Asset[]> = { EUR: ["EURUSD", "DXY"], GBP: ["GBPUSD", "DXY"], JPY: ["USDJPY", "NASDAQ"], IDR: ["USDIDR"] };
 
 export default function CalendarExtras({ event, id }: { event: { id: string; title: string; currency: string }; id: boolean }) {
   const type = releaseType(event.title), usual = type ? IMPACT[type] : null;
@@ -23,7 +22,7 @@ export default function CalendarExtras({ event, id }: { event: { id: string; tit
   }, [type]);
   const rows = (recap?.type === type ? recap?.rows ?? [] : []).filter((r) => r.moves.h24 != null).slice(0, 5);
   const widest = Math.max(...rows.map((r) => Math.abs(r.moves.h24!)), 1);
-  const mine = positions.filter((p) => event.currency === "USD" || MOVES[event.currency]?.includes(p.asset));
+  const mine = positions.filter((p) => event.currency === "USD" || TOUCHES[event.currency]?.includes(p.asset));
 
   return (
     <>

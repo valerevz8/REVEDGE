@@ -334,7 +334,7 @@
 
 /* trader or investor, and the three questions */
 .hv-modes{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
-.hv-modes>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--mid);font-weight:650;font-size:13.5px}.hv-modes>button:hover{background:color-mix(in srgb,var(--text) 16%,transparent)}.hv-modes svg{width:20px;height:20px;color:var(--gold-soft)}
+.hv-aids>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--mid);font-weight:650;font-size:13.5px}.hv-aids>button:hover{background:color-mix(in srgb,var(--text) 16%,transparent)}.hv-modes svg{width:20px;height:20px;color:var(--gold-soft)}
 .hv-compass{width:min(460px,calc(100vw - 24px));border:0;border-radius:28px}.hv-compass .hv-share-in{padding:18px 22px 24px;gap:8px}
 .hv-compass .hv-share-head>p{display:flex;gap:6px}.hv-compass .hv-share-head i{width:7px;height:7px;border-radius:50%;background:var(--mid);transition:background .3s}.hv-compass .hv-share-head i.on{background:var(--gold-soft)}
 .hv-compass .hv-share-head>span,.hv-compass .hv-share-head button{width:44px;margin:0 -8px;color:var(--muted)}
@@ -474,3 +474,17 @@
 .hv-problem{padding:11px 14px!important;border-radius:12px;background:color-mix(in srgb,var(--red) 14%,transparent);font-size:13.5px}
 .hv-sure{display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.hv .hv-btn.danger{background:#8e1a20!important;border-color:#8e1a20!important;color:#fff!important}
 @media(max-width:760px){.hv .hv-me{width:38px;padding:0}.hv-me span{display:none}}
+
+/* alerts */
+.hv-aids{display:flex;gap:8px}
+.hv-alerts h2 em{margin-left:10px;color:var(--green);font-style:normal;font-size:14px;font-weight:650;letter-spacing:0}
+.hv-switch{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:4px 0 14px;border-bottom:1px solid var(--line);cursor:pointer}.hv-switch b,.hv-asks b{display:block;font-size:15px;font-weight:650}.hv-switch small,.hv-asks small{display:block;margin-top:3px;color:var(--muted);font-size:13px;line-height:1.45}
+.hv-switch input{appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;border-radius:14px;background:var(--mid);cursor:pointer;transition:background .2s}.hv-switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}.hv-switch input:checked{background:var(--gold-soft)}.hv-switch input:checked::after{transform:translateX(18px)}.hv-switch input:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
+.hv-asks{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:0;padding:0;border:0;min-width:0}.hv-asks legend{padding:0;margin-bottom:12px}.hv-asks .hv-choice i{margin-left:6px;color:var(--gold-soft);font-style:normal;font-weight:700}
+.hv-chips{display:flex;flex-wrap:wrap;gap:8px}.hv .hv-chips button{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:18px;color:var(--muted);font-size:13px;font-weight:650}.hv .hv-chips button[aria-pressed="true"]{border-color:var(--gold-soft);background:color-mix(in srgb,var(--gold-soft) 18%,transparent);color:var(--text)}
+.hv .hv-steps{display:grid;gap:10px;margin:0;padding-left:22px;line-height:1.5;list-style:decimal}.hv-steps li::marker{color:var(--gold-soft);font-weight:700}
+.hv-alerts .hv-share-do .hv-btn{flex:1}
+@media(max-width:560px){.hv-modes .hv-bell{width:40px;padding:0;justify-content:center}.hv-bell span{display:none}.hv-aids{gap:6px}.hv-aids>button{white-space:nowrap;font-size:13px;gap:6px}.hv-aids>button:not(.hv-bell){padding:0 13px 0 10px}}
+@media(max-width:410px){.hv-modes{gap:6px;padding-inline:4px}.hv-modes .hv-choice button{padding:0 10px;font-size:12.5px}.hv-aids>button{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.hv-switch input,.hv-switch input::after{transition:none}}
+@media(max-width:350px){.hv-modes{flex-wrap:wrap}}

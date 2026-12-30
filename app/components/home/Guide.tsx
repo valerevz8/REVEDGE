@@ -78,6 +78,12 @@ const ID: Section[] = [
     "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
     "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang meleset ikut ditampilkan.",
   ] },
+  { key: "notifikasi", title: "Notifikasi", blocks: [
+    "Tombol lonceng di atas chart menyalakan notifikasi di browser yang sedang dipakai. Tidak perlu akun, dan setiap perangkat diatur sendiri.",
+    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."]] },
+    "Harga dicek tiap 5 menit. Untuk BTC, ETH, SOL, dan BNB, sentuhan singkat di antara dua pengecekan ikut terbaca. Untuk aset lain bisa terlewat. Tetap pasang stop di exchange atau broker kamu.",
+    "Di iPhone dan iPad, pasang dulu HALVER di Layar Utama lewat tombol Bagikan di Safari, lalu nyalakan dari sana. Perlu versi 16.4 ke atas.",
+  ] },
   { key: "pola", title: "Pola di chart", blocks: [
     "HALVER mencari 14 pola: triangle, wedge, channel, range, flag, double top dan bottom, serta head and shoulders. Koin dibaca di 4H, aset lain di 1D. Puncak dan dasar baru dihitung setelah tiga candle sesudahnya selesai, jadi polanya tidak berubah belakangan.",
     { table: [["Tembus atas atau bawah dulu", "Peluang harga ditutup di luar salah satu garis lebih dulu, dari jarak ke tiap garis dan hasil pola yang sama di masa lalu."], ["Pola ini sebelumnya", "Berapa kali pola itu muncul di aset sejenis, dan berapa persen yang tembus ke atas."], ["Belum ada pola jelas", "Garisnya belum rapi. Yang ditampilkan resistance dan support terdekat."]] },
@@ -187,6 +193,12 @@ const EN: Section[] = [
     { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
     "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
     "Share the results turns them into an image. The misses are on it as well.",
+  ] },
+  { key: "notifikasi", title: "Alerts", blocks: [
+    "The bell above the chart switches alerts on in the browser you are using. No account needed, and each device has its own settings.",
+    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."]] },
+    "Prices are checked every 5 minutes. For BTC, ETH, SOL and BNB, a short touch between two checks is seen as well. For other assets it can be missed. Always keep a stop at your exchange or broker.",
+    "On iPhone and iPad, first add HALVER to the Home Screen from Safari's Share button and switch alerts on there. Needs version 16.4 or later.",
   ] },
   { key: "pola", title: "Chart patterns", blocks: [
     "HALVER looks for 14 patterns: triangles, wedges, channels, ranges, flags, double tops and bottoms, and head and shoulders. Coins are read on 4H, other assets on 1D. A high or low counts only after the next three candles have closed, so a pattern does not change afterwards.",
