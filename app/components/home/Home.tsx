@@ -8,6 +8,8 @@ import type { AssetRisk } from "../../../lib/risk/risk";
 import type { Predictions } from "../../../lib/predict/predict";
 import { quoteOf, type Span } from "../../lib/chart";
 import { nameOf, num, say } from "../../lib/copy";
+import { colorStyle, useColors } from "../../lib/colors";
+import { usePreferences } from "../Preferences";
 import { useGuesses } from "../../lib/guesses";
 import { askForCheck, keepAlerts } from "../../lib/push";
 import AlertsDialog, { AlertsButton } from "./Alerts";
@@ -106,7 +108,7 @@ export default function Home() {
   };
 
   return (
-    <main className="hv" data-no-translate>
+    <main className="hv" data-no-translate style={colorStyle(useColors(), usePreferences().theme === "dark")}>
       <Header page="data" />
       <h1 className="hv-sr">{id ? "HALVER, data risiko dan arah market" : "HALVER, market risk and direction data"}</h1>
       <div className="shell" id="top"><Tape market={market.data} asset={asset} onAsset={setAsset} id={id} /></div>
