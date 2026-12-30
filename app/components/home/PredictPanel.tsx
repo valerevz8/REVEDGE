@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IMPACT } from "../../../lib/calendar/impact";
-import { ASSETS, price as priceText, type Asset } from "../../../lib/assets";
+import { ASSETS, ASSET_KEYS, price as priceText, type Asset } from "../../../lib/assets";
 import type { Board } from "../../../lib/predict/board";
 import type { SpanKey, Why } from "../../../lib/predict/direction";
 import type { Call, Prediction, Predictions } from "../../../lib/predict/predict";
@@ -95,7 +95,9 @@ function Results({ p, asset, id }: { p: Prediction; asset: Asset; id: boolean })
 
 /** All assets at a glance; picking one moves the whole page to it. */
 function Everything({ asset, span, onAsset, id }: { asset: Asset; span: SpanKey; onAsset: (asset: Asset) => void; id: boolean }) {
-  const { data, failed } = useLive<Board>("/api/halver/board", 10 * 60_000);
+  // The answer can come before every asset is ready; then it is asked again soon.
+  const [every, setEvery] = useState(10 * 60_000), { data, failed } = useLive<Board>("/api/halver/board", every), ready = data ? data.rows.length >= ASSET_KEYS.length : true;
+  useEffect(() => setEvery(ready ? 10 * 60_000 : 45_000), [ready]);
   return (
     <section className="hv-block">
       <h3>{id ? "Semua aset" : "All assets"}</h3>
@@ -129,7 +131,7 @@ export default function PredictPanel({ asset, data, live, failed, onAsset, onSha
           <button type="button" className="hv-btn" onClick={() => onShare(span)}>{id ? "Bagikan hasilnya" : "Share the results"}</button>
         </section>
       </div>
-      {mine.structure && <PatternView key={asset} s={mine.structure} asset={asset} id={id} />}
+      {mine.structure && <PatternView key={asset} s={mine.structure} live={live} asset={asset} id={id} />}
       <div className="hv-cols hv-lists"><Results key={`${asset}-${span}`} p={p} asset={asset} id={id} /><Everything asset={asset} span={span} onAsset={onAsset} id={id} /></div>
     </div>
   );
