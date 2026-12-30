@@ -8,7 +8,7 @@ import { day, num, shapeName, shapeText } from "../../lib/copy";
 const big = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** The candles with the pattern drawn on them, the way a trader would mark it by hand. */
-function Chart({ s, asset, id }: { s: Structure; asset: Asset; id: boolean }) {
+function Chart({ s, resistance, support, asset, id }: { s: Structure; resistance: number | null; support: number | null; asset: Asset; id: boolean }) {
   const holder = useRef<HTMLDivElement>(null), [width, setWidth] = useState(0);
   useEffect(() => {
     if (!holder.current) return;
@@ -17,12 +17,12 @@ function Chart({ s, asset, id }: { s: Structure; asset: Asset; id: boolean }) {
     return () => observer.disconnect();
   }, []);
   const small = width < 600, bars = small ? s.bars.slice(-70) : s.bars, cut = s.bars.length - bars.length, f = s.found, height = small ? 240 : 320, right = 74, n = bars.length;
-  const levels = f ? [f.up, f.down] : [s.resistance, s.support].filter((v): v is number => v !== null), near = levels.filter((v) => Math.abs(v / bars[n - 1][0] - 1) < 0.25);
+  const levels = f ? [f.up, f.down] : [resistance, support].filter((v): v is number => v !== null), near = levels.filter((v) => Math.abs(v / bars[n - 1][0] - 1) < 0.25);
   const lo = Math.min(...bars.map((b) => b[2]), ...near), hi = Math.max(...bars.map((b) => b[1]), ...near), slot = (width - right) / n;
   const x = (i: number) => slot * (i - cut + 0.5), y = (v: number) => 12 + (1 - (v - lo) / (hi - lo)) * (height - 24), body = Math.max(1.5, slot * 0.6);
   const line = (l: [number, number, number, number]) => { const from = Math.max(l[0], cut), v = l[1] + ((l[3] - l[1]) * (from - l[0])) / Math.max(1, l[2] - l[0]); return <path d={`M${x(from)} ${y(v)}L${x(l[2])} ${y(l[3])}`} />; };
   // Two labels that would touch are pushed apart.
-  const tags = near.map((v, i) => ({ v, top: y(v), up: f ? v === f.up : i === 0 && s.resistance !== null }));
+  const tags = near.map((v) => ({ v, top: y(v), up: f ? v === f.up : v === resistance }));
   if (tags.length === 2 && Math.abs(tags[0].top - tags[1].top) < 16) { const mid = (tags[0].top + tags[1].top) / 2; tags[0].top = mid - 8; tags[1].top = mid + 8; }
   return (
     <div className="hv-shape" ref={holder} style={{ height }}>
@@ -37,7 +37,8 @@ function Chart({ s, asset, id }: { s: Structure; asset: Asset; id: boolean }) {
   );
 }
 
-export default function PatternView({ s, asset, id }: { s: Structure; asset: Asset; id: boolean }) {
+export default function PatternView({ s, live, asset, id }: { s: Structure; /** Price right now. */ live?: number; asset: Asset; id: boolean }) {
+  const now = live ?? s.bars[s.bars.length - 1][0], above = s.turns.highs.filter((v) => v > now), below = s.turns.lows.filter((v) => v < now), resistance = above.length ? Math.min(...above) : null, support = below.length ? Math.max(...below) : null;
   const f = s.found, money = (v: number) => priceText(v, asset, id), pct = (v: number) => `${num(v * 100, id, 0)}%`;
   const trend = s.trend > 0 ? (id ? "Naik, puncak dan dasar makin tinggi" : "Up, higher highs and higher lows") : s.trend < 0 ? (id ? "Turun, puncak dan dasar makin rendah" : "Down, lower highs and lower lows") : id ? "Campur, belum satu arah" : "Mixed, no single direction";
   const rows: Array<[string, string, string?]> = [];
@@ -47,12 +48,12 @@ export default function PatternView({ s, asset, id }: { s: Structure; asset: Ass
     if (f.chance !== null) rows.push([id ? "Uji peluang tembus" : "Break odds tested", id ? `tepat ${pct(s.tested.hit)} dari ${num(s.tested.n, id, 0)} pola` : `right ${pct(s.tested.hit)} of ${num(s.tested.n, id, 0)}`, "gold"]);
   }
   rows.push([id ? "Struktur" : "Structure", trend, s.trend > 0 ? "up" : s.trend < 0 ? "down" : undefined]);
-  if (!f) { if (s.resistance !== null) rows.push(["Resistance", money(s.resistance)]); if (s.support !== null) rows.push(["Support", money(s.support)]); }
+  if (!f) { if (resistance !== null) rows.push(["Resistance", money(resistance)]); if (support !== null) rows.push(["Support", money(support)]); }
   return (
     <div className="hv-cols hv-pattern">
       <section className="hv-block">
         <div className="hv-block-head"><h3>{id ? "Pola di chart" : "Chart pattern"}</h3><span className="hv-tf">{s.daily ? "1D" : "4H"}, {id ? "sejak" : "since"} {day(s.bars[0][3], id)}</span></div>
-        <Chart s={s} asset={asset} id={id} />
+        <Chart s={s} resistance={resistance} support={support} asset={asset} id={id} />
       </section>
       <section className="hv-block">
         <h4>{f ? big(shapeName(f.shape, id)) : id ? "Belum ada pola jelas" : "No clear pattern"}</h4>

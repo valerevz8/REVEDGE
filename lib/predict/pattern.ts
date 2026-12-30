@@ -145,11 +145,10 @@ export function history(bars: Array<Candle3 & { end: number }>, states: Array<St
   return out;
 }
 
-/** Higher highs and higher lows make an uptrend, lower ones a downtrend. The levels are the nearest swings around price. */
+/** Higher highs and higher lows make an uptrend, lower ones a downtrend. The turning points of the last 120 candles serve as levels. */
 export function outline(bars: Candle3[]) {
-  const recent = bars.slice(-120), { highs, lows } = swings(recent), c = recent[recent.length - 1].c, [h1, h2] = highs.slice(-2).map((p) => p[1]), [l1, l2] = lows.slice(-2).map((p) => p[1]);
-  const above = highs.map((p) => Math.exp(p[1])).filter((v) => v > c), below = lows.map((p) => Math.exp(p[1])).filter((v) => v < c);
-  return { trend: h2 > h1 && l2 > l1 ? 1 as const : h2 < h1 && l2 < l1 ? -1 as const : 0 as const, resistance: above.length ? Math.min(...above) : null, support: below.length ? Math.max(...below) : null };
+  const { highs, lows } = swings(bars.slice(-120)), [h1, h2] = highs.slice(-2).map((p) => p[1]), [l1, l2] = lows.slice(-2).map((p) => p[1]);
+  return { trend: h2 > h1 && l2 > l1 ? 1 as const : h2 < h1 && l2 < l1 ? -1 as const : 0 as const, turns: { highs: highs.map((p) => Math.exp(p[1])), lows: lows.map((p) => Math.exp(p[1])) } };
 }
 
 const PULL = 60;
