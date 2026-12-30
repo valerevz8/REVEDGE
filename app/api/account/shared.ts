@@ -15,3 +15,14 @@ export async function run(work: (user: string) => Promise<object>) {
     return reply(503, { ok: false, reason: "unavailable" });
   }
 }
+
+/** Adds what this browser has to what the account has, and answers with both together. */
+export async function addTo<T>(request: NextRequest, clean: (value: unknown) => T[], add: (user: string, more: T[]) => Promise<object>) {
+  if (!ownPage(request)) return reply(403, { ok: false, reason: "origin" });
+  const text = await request.text();
+  if (text.length > 200_000) return reply(413, { ok: false, reason: "too-large" });
+  let body: { list?: unknown };
+  try { body = JSON.parse(text); } catch { return reply(400, { ok: false, reason: "invalid" }); }
+  if (!Array.isArray(body?.list)) return reply(400, { ok: false, reason: "invalid" });
+  return run((user) => add(user, clean(body.list)));
+}

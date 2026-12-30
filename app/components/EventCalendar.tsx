@@ -25,6 +25,9 @@ export default function EventCalendar() {
       const list = d.events ?? [];
       setEvents(list); setState("ready");
       // Opens on something worth reading: today, or the next big event when today is empty.
+      // A link from elsewhere can name the event.
+      const asked = new URLSearchParams(window.location.search).get("event"), wanted = asked ? list.find((e) => e.id === asked) : undefined;
+      if (wanted) { setPicked(wanted.id); setSelected(wanted.date); setCursor(monthOf(wanted.date)); return void requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "start" })); }
       const first = list.some((e) => e.date === today) ? undefined : list.find((e) => e.impact === "HIGH" && e.timed !== false && isUp(e, Date.now()));
       if (first) { setSelected(first.date); setCursor(monthOf(first.date)); }
     }).catch(() => { if (!stop) setState("failed"); });
