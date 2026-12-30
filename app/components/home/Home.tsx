@@ -123,7 +123,7 @@ export default function Home() {
           ))}
         </div>
         <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
-          {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} failed={predictions.failed} onAsset={setAsset} id={id} />
+          {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} live={price?.price} failed={predictions.failed} onAsset={setAsset} id={id} />
             : tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
             : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
             : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
