@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { named } from "../../../../lib/predict/side";
 import { NextRequest, NextResponse } from "next/server";
 import { isAsset, price as priceText } from "../../../../lib/assets";
 import { getMarket } from "../../../../lib/market/market";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   const size = oneOf(query.get("size"), ["story", "post", "wide"] as const, "post"), [width, height] = SIZES[size], wide = size === "wide", story = size === "story", id = query.get("lang") === "id";
   try {
     const [all, market] = await Promise.all([getPredictions(asset), getMarket().catch(() => null)]), p = all.spans[key], scale = (quoteOf(market, asset)?.price ?? all.price) / all.price;
-    const done = p.calls.filter((c) => c.end !== undefined), inside = done.filter((c) => c.inside).length, hits = done.filter((c) => c.hit).length, live = done.filter((c) => c.recorded).length, hold = spanOf(asset, key, id), since = new Date(p.tested.from).getFullYear();
+    const done = p.calls.filter((c) => c.end !== undefined), inside = done.filter((c) => c.inside).length, leaned = done.filter((c) => c.leans), hits = leaned.filter((c) => c.hit).length, clear = named(p.up, p.tested.picked), live = done.filter((c) => c.recorded).length, hold = spanOf(asset, key, id), since = new Date(p.tested.from).getFullYear();
     const money = (v: number) => priceText(v, asset, id), pct = (v: number) => `${num(v * 100, id, 0)}%`, odds = Math.max(p.up, 1 - p.up) * 100, rises = p.up >= 0.5;
 
     /* the same drawing as on the page */
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     const values = [...p.line.map((l) => l[0]), ...p.calls.flatMap((c) => [c.low, c.high])], lo = Math.min(...values), hi = Math.max(...values), x = (i: number) => 6 + (i / Math.max(1, last)) * (w - 12), y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (floor - 16);
     const boxes = p.calls.map((c) => { const left = x(c.at) + 3, wd = Math.max(4, x(c.to) - x(c.at) - 6), mid = (x(c.at) + x(c.to)) / 2, r = Math.min(11, wd / 2.4), up = c.up >= 0.5;
       const look = c.end === undefined ? `fill="none" stroke="${C.gold}" stroke-width="3" stroke-dasharray="8 8"` : c.inside ? `fill="${C.gold}" fill-opacity=".3"` : `fill="${C.down}" fill-opacity=".48"`;
-      return `<rect x="${left}" y="${y(c.high)}" width="${wd}" height="${Math.max(3, y(c.low) - y(c.high))}" rx="${Math.min(12, wd / 3)}" ${look}/><path d="M${mid} ${up ? tall - 28 : tall - 8}l${r} ${up ? 20 : -20}h${-2 * r}z" fill="${c.end === undefined ? C.muted : c.hit ? C.up : C.down}"/>`; }).join("");
+      return `<rect x="${left}" y="${y(c.high)}" width="${wd}" height="${Math.max(3, y(c.low) - y(c.high))}" rx="${Math.min(12, wd / 3)}" ${look}/><path d="M${mid} ${up ? tall - 28 : tall - 8}l${r} ${up ? 20 : -20}h${-2 * r}z" fill="${c.end === undefined || !c.leans ? C.muted : c.hit ? C.up : C.down}"/>`; }).join("");
     const dots = p.calls.map((c) => (c.end === undefined ? "" : `<circle cx="${x(c.to)}" cy="${y(c.end)}" r="6" fill="${c.inside ? C.ink : C.word}"/>`)).join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${tall}" viewBox="0 0 ${w} ${tall}">${boxes}<polyline points="${p.line.map(([v], i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
 
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     const next = (
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ fontSize: wide ? 26 : 32, color: C.muted }}>{id ? `Prediksi sekarang, sampai ${day(p.until, id)}` : `Prediction now, until ${day(p.until, id)}`}</div>
-        <div style={{ display: "flex", flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "baseline", fontSize: wide ? 38 : 48, fontWeight: 800, letterSpacing: "-0.03em" }}><div style={{ color: rises ? C.up : C.word, marginRight: 22 }}>{`${rises ? (id ? "Naik" : "Up") : id ? "Turun" : "Down"} ${num(odds, id, odds < 52 ? 1 : 0)}%`}</div><div>{`${money(p.low * scale)} – ${money(p.high * scale)}`}</div></div>
+        <div style={{ display: "flex", flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "baseline", fontSize: wide ? 38 : 48, fontWeight: 800, letterSpacing: "-0.03em" }}><div style={{ color: !clear ? C.ink : rises ? C.up : C.word, marginRight: 22 }}>{!clear ? (id ? "Belum ada arah" : "No clear side") : `${rises ? (id ? "Naik" : "Up") : id ? "Turun" : "Down"} ${num(odds, id, odds < 52 ? 1 : 0)}%`}</div><div>{`${money(p.low * scale)} – ${money(p.high * scale)}`}</div></div>
         {story && notes.map(([color, text]) => <div key={text} style={{ display: "flex", alignItems: "center", marginTop: 12, fontSize: 30, color: C.muted }}><div style={{ width: 8, height: 30, borderRadius: 4, marginRight: 18, background: color }} />{text}</div>)}
       </div>
     );
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
     const chart = <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} alt="" width={w} height={tall} />;
     const foot = (
       <div style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${C.line}`, paddingTop: 22, fontSize: 24, lineHeight: 1.5, color: C.muted }}>
-        <div>{id ? `Emas: masuk rentang. Merah: keluar. Segitiga: arah, tepat ${hits} dari ${done.length}.` : `Gold: inside the range. Red: outside. Triangle: direction, right ${hits} of ${done.length}.`}</div>
+        <div>{id ? `Emas: masuk rentang. Merah: keluar. Segitiga: arah${leaned.length ? `, tepat ${hits} dari ${leaned.length}` : ""}, abu-abu seimbang.` : `Gold: inside the range. Red: outside. Triangle: direction${leaned.length ? `, right ${hits} of ${leaned.length}` : ""}, grey is balanced.`}</div>
         <div>{id ? `Uji sejak ${since}: rentang ${pct(p.covered)}, arah ${pct(p.tested.hit)}. ${live ? `${live} dicatat langsung.` : "Dihitung ulang dari data lama."}` : `Tested since ${since}: range ${pct(p.covered)}, direction ${pct(p.tested.hit)}. ${live ? `${live} recorded live.` : "Worked out from past data."}`}</div>
         <div style={{ display: "flex", justifyContent: "space-between" }}><div>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</div><div style={{ color: C.gold, fontWeight: 800 }}>halver.netlify.app</div></div>
       </div>

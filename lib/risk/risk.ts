@@ -7,6 +7,7 @@ import { getDirection, type Direction, type SpanKey } from "../predict/direction
 import { memo, readBlob, within, writeBlob } from "../store";
 import { addTrading, tradingMs, weekend, END_MAX, END_STEP, Z_STEP, cutsFor, endBelow, type Horizon, type HorizonKey } from "./math";
 import { getSpotGold } from "../market/gold";
+import { levelOf, type DayTest, type Level } from "../today";
 import { basketWeights, recentHours, candles, hourly, type Candle, type Weights, type YAHOO } from "./series";
 
 /**
@@ -17,7 +18,7 @@ import { basketWeights, recentHours, candles, hourly, type Candle, type Weights,
  */
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const Z = 61, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
-const keyFor = (asset: Asset) => `risk-model-v7-${asset}`;
+const keyFor = (asset: Asset) => `risk-model-v8-${asset}`;
 /** The four-hour horizon exists only for markets that trade day and night. */
 type PerHorizon<T> = { h4?: T } & Record<Exclude<HorizonKey, "h4">, T>;
 type Setup = { bars: number; weights: [number, number, number]; stops: number[] };
@@ -75,12 +76,12 @@ const timed = (rows: Row[], clock: number[]) => rows.map((r) => ({ ...r, s: r.s 
 export type Bucket = { said: number; was: number; n: number };
 export type RiskReport = {
   from: number; to: number; days: number; buckets: Bucket[]; error: number; /** Smallest and largest distance tested. */ stops: [number, number];
-  /** Share of all stretches since `since` that ended higher, and how often price ended inside the 80% range. */
-  rose: number; since: number; covered: number;
+  /** Share of all stretches since `since` that ended higher, and how often price ended inside the 80% and the 90% range. */
+  rose: number; since: number; covered: number; covered90: number;
   /** Average gap, in share points, between the stated and real chance of ending in a zone. */ zones: number;
   /** Four hours only: how often the direction reading was right, over how many tested stretches. */ turn?: { hit: number; n: number };
 };
-type Trained = { touch: number[]; /** Size of the 80% range in sigmas. */ q80: number; /** Share of past stretches that ended below each step, in sigmas. */ ends: number[]; /** Four hours only. */ clock?: number[]; turns?: Turns; report: RiskReport };
+type Trained = { touch: number[]; /** Size of the 80% and 90% ranges in sigmas. */ q80: number; q90: number; /** Share of past stretches that ended below each step, in sigmas. */ ends: number[]; /** Four hours only. */ clock?: number[]; turns?: Turns; report: RiskReport };
 type Stored = { trainedAt: number; weights?: Weights; stretch: Record<ImpactType, number>; horizons: PerHorizon<Trained> };
 
 type Vol = readonly [number, number, number];
@@ -138,13 +139,14 @@ function trainHorizon(rows: Row[], plan: Plan, key: HorizonKey): Trained {
   // The zones on the chart are tested the same way: stated chance of ending there against what happened.
   const cuts = cutsFor(typical), edges = [...cuts.map((c) => Math.log(1 - c)).reverse(), 0, ...cuts.map((c) => Math.log(1 + c))];
   const ended = Array.from({ length: 20 }, () => ({ said: 0, was: 0, n: 0 }));
-  let inside = 0, right = 0;
+  let inside = 0, wide = 0, right = 0;
   for (let from = start; from < rows.length; from += plan.refit) {
     const seen = rows.slice(0, from - ahead), block = rows.slice(from, from + plan.refit), clock = short ? clockOf(seen) : null, turns = short ? turning(seen) : null;
-    const past = clock ? timed(seen, clock) : seen, known = survival(sizes(past)), q = quantile(past.map((r) => Math.abs(r.end) / r.s), 0.8), before = endings(past);
+    const past = clock ? timed(seen, clock) : seen, known = survival(sizes(past)), ends = past.map((r) => Math.abs(r.end) / r.s), q = quantile(ends, 0.8), q9 = quantile(ends, 0.9), before = endings(past);
     if (turns) for (const r of block) if ((turnUp(turns, r.z) > 0.5) === (r.end > 0)) right += 1;
     for (const r of clock ? timed(block, clock) : block) {
       if (Math.abs(r.end) <= q * r.s) inside += 1;
+      if (Math.abs(r.end) <= q9 * r.s) wide += 1;
       for (let e = 0; e <= edges.length; e += 1) {
         const from = e ? edges[e - 1] : -Infinity, to = edges[e] ?? Infinity, h = { sigma: r.s, ends: before };
         const p = (to === Infinity ? 1 : endBelow(h, to)) - (from === -Infinity ? 0 : endBelow(h, from)), b = ended[Math.min(19, Math.floor(p * 20))];
@@ -161,11 +163,11 @@ function trainHorizon(rows: Row[], plan: Plan, key: HorizonKey): Trained {
   const clock = short ? clockOf(rows) : undefined, every = clock ? timed(rows, clock) : rows;
   const spots = ended.filter((b) => b.n >= 200), spotted = spots.reduce((s, b) => s + b.n, 0);
   return {
-    touch: survival(sizes(every)), ends: endings(every), q80: quantile(every.map((r) => Math.abs(r.end) / r.s), 0.8), ...(clock ? { clock, turns: turning(rows) } : {}),
+    touch: survival(sizes(every)), ends: endings(every), q80: quantile(every.map((r) => Math.abs(r.end) / r.s), 0.8), q90: quantile(every.map((r) => Math.abs(r.end) / r.s), 0.9), ...(clock ? { clock, turns: turning(rows) } : {}),
     report: {
       from: rows[start].t, to: rows[rows.length - 1].t, days: Math.floor((rows.length - start) / plan.perDay), buckets, stops: [stops[0], stops[stops.length - 1]],
       error: Number((buckets.reduce((s, b) => s + Math.abs(b.said - b.was) * b.n, 0) / total).toFixed(4)),
-      rose: Number((rows.filter((r) => r.end > 0).length / rows.length).toFixed(4)), since: rows[0].t, covered: Number((inside / (rows.length - start)).toFixed(4)),
+      rose: Number((rows.filter((r) => r.end > 0).length / rows.length).toFixed(4)), since: rows[0].t, covered: Number((inside / (rows.length - start)).toFixed(4)), covered90: Number((wide / (rows.length - start)).toFixed(4)),
       zones: Number((spots.reduce((s, b) => s + Math.abs(b.said - b.was), 0) / spotted).toFixed(4)), ...(short ? { turn: { hit: Number((right / (rows.length - start)).toFixed(4)), n: Math.floor((rows.length - start) / ahead) } } : {}),
     },
   };
@@ -218,7 +220,7 @@ export type RiskEvent = { type: ImpactType; title: string; utcMs: number; at: nu
 export type RiskHorizon = Horizon & {
   /** The same reading without the releases inside the horizon. */
   calm: number; events: RiskEvent[]; report: RiskReport; /** End of the horizon. */ until: number;
-  /** Price ended this far away or closer, up or down, 8 times out of 10 (log distance). */ range: number;
+  /** Price ended this far away or closer, up or down, 8 times out of 10, and 9 out of 10 (log distance). */ range: number; wide: number;
   /** Four hours only. `last` is the move over the past four hours in percent; after `n` like it, price turned around `back` of the time. */
   turn?: { up: number; last: number; back: number; n: number; tested: boolean };
   /** The lean over one, three and seven days with what pushes it. Coins take their 24 hours from the forecast instead. */
@@ -229,6 +231,7 @@ export type RiskHorizon = Horizon & {
 export type Point = [number, number, number, number];
 export type AssetRisk = {
   asset: Asset; price: number; /** Volatility now against its one-year normal. */ pace: number;
+  /** Size expected of the next day against an ordinary one of the past year, releases included. */ rough: number;
   at: string; trainedAt: string; closedAt: string; /** Candles per day in `history`. */ perDay: number; history: Point[]; /** The last 48 one-hour candles, coins, gold and currency pairs. */ hours?: Point[];
   horizons: PerHorizon<RiskHorizon>;
 };
@@ -257,7 +260,7 @@ export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, as
   const start = session ? now : last.end, rush = isPair(asset) || asset === "DXY" ? PAIR_RUSH : RUSH;
   /** The next four hours, counted from this moment and across the two slots they run through. */
   const four = (base: number): RiskHorizon => {
-    const { touch, report, ends, q80, clock, turns } = model.horizons.h4!, until = session ? addTrading(now, 1 / 6) : now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR);
+    const { touch, report, ends, q80, q90, clock, turns } = model.horizons.h4!, until = session ? addTrading(now, 1 / 6) : now + 4 * HOUR, left = 1 - (now % (4 * HOUR)) / (4 * HOUR);
     const lively = Math.sqrt(left * clock![slotOf(now)] ** 2 + (1 - left) * clock![slotOf(until)] ** 2), calm = base * lively;
     const events = releases.filter((e) => e.utcMs < until).map((e): RiskEvent => ({ ...e, at: Math.min(1, (e.utcMs - now) / (until - now)) }));
     const sigma = events.reduce((s, e) => s * (1 + (rush[e.type] - 1) * Math.sqrt(1 - e.at)), calm);
@@ -265,7 +268,7 @@ export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, as
     // The reading is used only where its own test beat a coin flip by more than luck allows.
     const tested = Boolean(report.turn && report.turn.hit > 0.5 + 1 / Math.sqrt(report.turn.n));
     const turn = z === null ? undefined : { up: tested ? turnUp(turns!, z) : report.rose, last: (close! / before! - 1) * 100, back: turns!.share[turnOf(z)], n: turns!.n[turnOf(z)], tested };
-    return { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, clock: lively, ...(turn ? { turn } : {}) };
+    return { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, wide: q90 * sigma, clock: lively, ...(turn ? { turn } : {}) };
   };
   const hourVol = half.length > HOURLY.year ? volatility(half, HOURLY).at(-1) : null;
   const short = !model.horizons.h4 ? null : byHour(asset) ? (hourVol ? four(sigmaOf(hourVol, HOURLY.setup.h4!)) : null) : four(sigmaOf(vol, plan.setup.h4!));
@@ -273,15 +276,15 @@ export const getRisk = (asset: Asset) => memo(`risk-${asset}`, 5 * 60 * 1000, as
   const lean = await within(20_000, `${asset} direction`, getDirection(asset, model.weights)).catch((error) => { console.error("HALVER direction missing", asset, error instanceof Error ? error.message : error); return null; });
   const leanOf = (key: HorizonKey) => { const d = key === "h4" || (kind === "coin" && key === "h24") ? null : lean?.spans[key]; return d ? { lean: { up: d.up, why: d.why, tested: d.tested } } : {}; };
   const horizons = Object.fromEntries([...(short ? [["h4", short]] : []), ...keysOf(plan).filter((key) => key !== "h4").map((key) => {
-    const { touch, report, ends, q80 } = model.horizons[key]!, setup = plan.setup[key]!, days = setup.bars / plan.perDay;
+    const { touch, report, ends, q80, q90 } = model.horizons[key]!, setup = plan.setup[key]!, days = setup.bars / plan.perDay;
     const calm = sigmaOf(vol, setup), until = session ? addTrading(start, days) : start + days * DAY;
     const events = releases.filter((e) => e.utcMs < Math.max(until, now + (session ? 0 : days * DAY))).map((e): RiskEvent => ({ ...e, at: Math.max(0, Math.min(1, (session ? tradingMs(start, e.utcMs) : e.utcMs - start) / (days * DAY))) }));
     // A release widens its own day; over several days that extra is spread out.
     const extra = events.reduce((s, e) => s + (model.stretch[e.type] ** 2 - 1) / days, 0), sigma = calm * Math.sqrt(1 + extra);
-    return [key, { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, ...leanOf(key) }];
+    return [key, { sigma, calm, touch, ends, events, report, until, range: q80 * sigma, wide: q90 * sigma, ...leanOf(key) }];
   })]) as PerHorizon<RiskHorizon>;
   const sized = (list: Point[]) => (scale === 1 ? list : list.map(([c, h, l, t]): Point => [digits(c * scale), digits(h * scale), digits(l * scale), t]));
-  return { asset, price: digits((fine.at(-1)?.c ?? last.c) * scale), pace: Math.sqrt(vol[0] / vol[2]), at: new Date(now).toISOString(), trainedAt: new Date(model.trainedAt).toISOString(), closedAt: new Date(last.end).toISOString(), perDay: past.perDay, history: sized(past.history), ...(fine.length ? { hours: sized(fine.map((b): Point => [digits(b.c), digits(b.h), digits(b.l), b.t])) } : {}), horizons };
+  return { asset, price: digits((fine.at(-1)?.c ?? last.c) * scale), pace: Math.sqrt(vol[0] / vol[2]), rough: Number((horizons.h24.sigma / Math.sqrt(vol[2] * plan.setup.h24.bars)).toFixed(3)), at: new Date(now).toISOString(), trainedAt: new Date(model.trainedAt).toISOString(), closedAt: new Date(last.end).toISOString(), perDay: past.perDay, history: sized(past.history), ...(fine.length ? { hours: sized(fine.map((b): Point => [digits(b.c), digits(b.h), digits(b.l), b.t])) } : {}), horizons };
 });
 
 /** One finished day: the range HALVER's method gave at its start, and where price ended. */
@@ -311,3 +314,28 @@ export function pastSigma(asset: Asset, bars: Candle[]): Record<SpanKey, Array<n
   const plan = planOf(ASSETS[asset].kind), vols = volatility(bars, plan), of = (key: SpanKey) => vols.map((v) => (v ? sigmaOf(v, plan.setup[key]) : null));
   return { h24: of("h24"), h72: of("h72"), d7: of("d7") };
 }
+
+/**
+ * Were the days HALVER calls rough really rough? Every past day is sorted by what was known at its start, and counted as
+ * wild when it moved over one and a half times as far as the usual day of the year before it.
+ */
+export const getDayTest = (asset: Asset) => memo(`day-test-${asset}`, 60 * 60 * 1000, async (): Promise<DayTest> => {
+  const key = `day-test-v1-${asset}`, saved = await readBlob<DayTest & { at: number }>(key);
+  if (saved && Date.now() - saved.at < MAX_AGE) return saved;
+  const model = await getModel(asset), { kind } = ASSETS[asset], plan = planOf(kind), setup = plan.setup.h24, bars = await candles(asset, true, model.weights), vols = volatility(bars, plan);
+  const count = (): Record<Level, { n: number; wild: number }> => ({ go: { n: 0, wild: 0 }, care: { n: 0, wild: 0 }, wait: { n: 0, wild: 0 } }), levels = count(), sizes: number[] = [];
+  let from = 0;
+  for (let i = 1; i + setup.bars < bars.length; i += 1) {
+    if (kind !== "session" && bars[i].end % DAY !== 0) continue;
+    const day = bars.slice(i + 1, i + 1 + setup.bars), size = Math.log(Math.max(bars[i].c, ...day.map((b) => b.h)) / Math.min(bars[i].c, ...day.map((b) => b.l))), v = vols[i], year = sizes.slice(-250);
+    sizes.push(size);
+    if (!v || year.length < 200) continue;
+    const date = day[day.length - 1].date, extra = (Object.keys(RELEASES) as ImpactType[]).filter((type) => RELEASES[type].includes(kind === "session" ? date : isoOf(bars[i].end))).reduce((s, type) => s + model.stretch[type] ** 2 - 1, 0);
+    const level = levels[levelOf((sigmaOf(v, setup) * Math.sqrt(1 + extra)) / Math.sqrt(v[2] * setup.bars))];
+    from ||= bars[i].end; level.n += 1; if (size > 1.5 * quantile(year, 0.5)) level.wild += 1;
+  }
+  const test = { from, levels, at: Date.now() };
+  await writeBlob(key, test);
+  return test;
+});
+const isoOf = (t: number) => new Date(t).toISOString().slice(0, 10);

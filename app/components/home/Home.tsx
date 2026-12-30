@@ -21,13 +21,16 @@ import NewsPanel, { ago, fresh } from "./NewsPanel";
 import Hero, { type Side } from "./Hero";
 import Header from "./Header";
 import Invest from "./Invest";
-import PredictPanel, { oddsOf, sideOf } from "./PredictPanel";
+import PredictPanel, { callOf, oddsOf } from "./PredictPanel";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
 import ShareDialog from "./ShareDialog";
 import Tape from "./Tape";
+import TodayStrip from "./Today";
 import TrapPanel from "./TrapPanel";
 import type { CalendarEvent, Live, Market, News, Suite } from "./types";
+import { named } from "../../../lib/predict/side";
+import type { Today } from "../../../lib/today";
 import type { HorizonKey } from "../../../lib/risk/math";
 import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
 import { useLive, useNow } from "./use-live";
@@ -49,6 +52,7 @@ export default function Home() {
   const risk = useLive<AssetRisk>(`/api/halver/risk?asset=${asset}`, 3 * 60_000);
   const predictions = useLive<Predictions>(`/api/halver/predict?asset=${asset}`, 5 * 60_000);
   const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
+  const today = useLive<Today>(`/api/halver/today?asset=${asset}`, 5 * 60_000);
   const breakouts = useLive<Breakouts>("/api/halver/breakout", 3 * 60_000);
   const [side, setSide] = useState<Side>("none");
   const [context, setContext] = useState("");
@@ -95,10 +99,10 @@ export default function Home() {
   const stories = fresh(news.data);
   const mine = risk.data;
   const broke = breakouts.data?.assets.find((a) => a.asset === asset) ?? null;
-  const price = quoteOf(market.data, asset), called = predictions.data?.asset === asset ? predictions.data.spans.h24.up : null;
+  const price = quoteOf(market.data, asset), called = predictions.data?.asset === asset ? predictions.data.spans.h24 : null;
   const report = (key: string, next: Status) => setStatus((old) => (JSON.stringify(old[key]) === JSON.stringify(next) ? old : { ...old, [key]: next }));
   const tile: Record<Tab, { name: string; brief: [name: string, state: string]; state: string; tone?: string }> = {
-    predict: { name: id ? "Prediksi" : "Prediction", brief: [id ? "Prediksi" : "Predict", called === null ? "–" : `${called >= 0.5 ? "▲" : "▼"} ${oddsOf(called, id)}`], state: called === null ? "" : `${sideOf(called, id)}, 1D` },
+    predict: { name: id ? "Prediksi" : "Prediction", brief: [id ? "Prediksi" : "Predict", called === null ? "–" : !named(called.up, called.tested.picked) ? (id ? "seimbang" : "even") : `${called.up >= 0.5 ? "▲" : "▼"} ${oddsOf(called.up, id)}`], state: called === null ? "" : `${callOf(called, id)}, 1D` },
     position: { name: id ? "Posisi" : "Positions", brief: [id ? "Posisi" : "Position", alarms ? `${alarms} ${id ? "cek" : "check"}` : String(saved.list.length)], state: alarms ? (id ? `${alarms} perlu dicek` : `${alarms} to check`) : saved.list.length ? (id ? `${saved.list.length} dipantau, aman` : `${saved.list.length} watched, fine`) : id ? "Hitung dan pantau" : "Size and watch", tone: alarms ? "down" : undefined },
     trap: { name: id ? "Asli atau jebakan?" : "Real or trap?", brief: [id ? "Jebakan" : "Trap", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : id ? "tenang" : "quiet") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Tembusan, peluang bertahan" : "Break, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada tembusan" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
     event: { name: id ? "Event berikutnya" : "Next event", brief: ["Event", event ? (event.utcMs > now ? left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ") : id ? "baru rilis" : "just out") : "–"], state: event ? `${type === "MACRO" ? say(event.title, id) : type} ${event.utcMs > now ? `${id ? "dalam" : "in"} ${left(event.utcMs - now, id)}` : id ? "baru rilis" : "just out"}` : calendar.data ? (id ? "Belum ada" : "None soon") : "", tone: event && event.utcMs - now < 24 * 3600_000 ? "gold" : undefined },
@@ -117,6 +121,7 @@ export default function Home() {
         <div className="hv-aids"><AlertsButton id={id} />
         <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button></div>
       </div>
+      {view === "trade" && now > 0 && <TodayStrip asset={asset} data={today.data?.asset === asset ? today.data : null} failed={today.failed} now={now} list={saved.list} rate={market.data?.quotes?.USDIDR.value ?? null} live={price?.price} id={id} onBrake={() => { go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} />}
       {view === "invest" ? <Invest asset={asset} live={price} id={id} /> : data || mine ? (
         <Hero wish={wish} onSize={(next) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} asset={asset} forecast={forecast.data} data={data} risk={mine} breakout={broke} live={price} side={side} onSide={setSide} onShare={setSharing} onContext={setContext} waiting={isCoin(asset) && !forecast.data && !forecast.failed} next={event && event.utcMs > now && now ? `${type === "MACRO" ? say(event.title, id) : type}, ${left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ")}` : ""} id={id} />
       ) : (
