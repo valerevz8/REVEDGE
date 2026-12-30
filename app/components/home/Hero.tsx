@@ -11,6 +11,7 @@ import { pastOf, smooth, ticks, upOf, type Span } from "../../lib/chart";
 import { Capsules } from "./Capsules";
 import type { Draft } from "./Positions";
 import { Choice, Waiting } from "./ui";
+import ChartSettings from "./ChartColors";
 
 export type Side = "none" | "long" | "short";
 const BAR = 4 * 3600_000;
@@ -166,7 +167,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
               : <><b>{money(price)}</b><span>{name} {live?.change != null && <em className={live.change >= 0 ? "up" : "down"}>{signed(live.change, id, dp)} {session ? (id ? "dari penutupan" : "since close") : id ? "24 jam" : "24h"}</em>}</span></>}
           </div>
           {open && <div className="hv-chance top"><b className="down">{chance ? pct(chance.stop) : "—"}</b><span>{id ? `kena stop, ${within}` : `stop hit, ${within}`}</span></div>}
-          <div className="hv-picks"><Choice<HorizonKey> label={id ? "Berapa lama ditahan" : "How long you hold"} value={horizon} onChange={pick} options={keys.map((value) => ({ value, label: spanOf(asset, value, id, true) }))} /></div>
+          <div className="hv-picks"><Choice<HorizonKey> label={id ? "Berapa lama ditahan" : "How long you hold"} value={horizon} onChange={pick} options={keys.map((value) => ({ value, label: spanOf(asset, value, id, true) }))} /><ChartSettings id={id} /></div>
         </div>
         <div className="hv-stage" ref={frame}>
         {width > 0 && <svg width={width} height={height} role="img" onPointerDown={move} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => { if (!drag.current) { setStep(null); setProbe(null); } }}
