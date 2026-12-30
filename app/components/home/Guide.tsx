@@ -21,13 +21,13 @@ const ID: Section[] = [
   ] },
   { key: "mulai", title: "Membaca halaman Data", blocks: [
     { table: [
-      ["Baris harga", "Sembilan aset yang bisa dipilih. Klik satu, seluruh halaman ikut berganti. Tiga angka di ujung kanan (dolar, yield, Nasdaq) hanya untuk dilihat."],
+      ["Baris harga", "Empat belas aset dalam tiga kelompok: Crypto, Forex, dan Indeks. Klik satu, seluruh halaman ikut berganti. Yield 10 tahun di kelompok Indeks hanya untuk dilihat."],
       ["Grafik kiri", "Harga yang sudah terjadi. Garis titik-titik tegak artinya sekarang."],
       ["Kapsul di kanan", "Tiap kapsul adalah satu langkah waktu ke depan. Bagian pudar menunjukkan rentang harga yang memuat 8 dari 10 kejadian, sesuai skala harga. Bagian pekat menunjukkan condong arahnya: kalau peluang naik lebih besar, hijaunya memanjang dan merahnya memendek, begitu juga sebaliknya. Selisihnya digambar 8 kali lebih besar supaya terlihat, jadi baca juga angka persennya. Sentuh grafik di titik mana pun untuk melihat peluang harga sampai ke sana."],
       ["Panel kanan", "Peluang naik dan turun beserta besarnya. Pilih Long atau Short untuk mengecek posisi."],
       ["Sempat menyentuh", "Peluang harga menyentuh jarak itu kapan saja selama jangka waktunya, walaupun kemudian balik lagi. Karena itu angkanya lebih besar daripada peluang berakhir di sana."],
       ["Baris angka di bawah grafik", "Volatilitas, volume, pembeli agresif, perubahan 7 hari, dan rilis berikutnya."],
-      ["Tab di bawah", "Posisi, jebakan, event, berita, cuaca dan kondisi market, dan rekam jejak."],
+      ["Tab di bawah", "Prediksi dan riwayatnya, posisi, jebakan, event, berita, cuaca dan kondisi market, dan rekam jejak."],
       ["Trader atau Investor", "Trader menghitung jam sampai hari. Investor menghitung bulan sampai tahun."],
       ["Lagi bingung?", "Tiga pertanyaan, lalu HALVER menilai kondisinya: tenang, kecilkan ukuran, atau mending tunggu. Alasannya selalu ditulis."],
     ] },
@@ -68,7 +68,14 @@ const ID: Section[] = [
     "Untuk BTC, ETH, SOL, dan BNB, HALVER menghitung peluang harga lebih tinggi 24 jam lagi dari sembilan bacaan: tren, momentum, posisi di rentang 30 hari, pembeli agresif, kekuatan relatif, dolar, Nasdaq, dan yield. Batang di sebelah tiap alasan menunjukkan ke mana dan seberapa kuat bacaan itu mendorong.",
     "Arah jangka pendek sangat sulit ditebak. Waktu diuji, arahnya benar sedikit di atas 50%, hampir seperti lempar koin. Hal yang sama berlaku untuk aturan tren di jangka 7 dan 30 hari. Karena itu peluang naik dan turunnya sering dekat 50%, dan angka akurasinya selalu ditulis apa adanya. Pakai arah sebagai konteks, bukan alasan masuk.",
     "Yang bisa diandalkan adalah besarnya gerakan: peluang tiap zona dan rentang 8 dari 10.",
-    "XAU/USD, forex, indeks, TOTAL2, dan TOTAL3 belum punya prediksi arah. Peluang naik dan turunnya diambil dari seberapa sering aset itu naik di masa lalu. Hal yang sama dipakai untuk jangka 3 dan 7 hari di semua aset.",
+    "Aset lain, dan jangka 3 serta 7 hari di semua aset, memakai cara di bagian Prediksi.",
+  ] },
+  { key: "prediksi", title: "Prediksi dan riwayatnya", blocks: [
+    "Semua aset punya prediksi 1, 3, dan 7 hari. Aset yang tutup di akhir pekan dihitung 1, 3, dan 5 hari bursa. Isinya arah dengan peluangnya, rentang harga yang memuat 8 dari 10 kejadian, dan alasannya.",
+    { table: [["Makro", "Perubahan 5 sesi terakhir dari dolar AS (DXY), yield obligasi AS 10 tahun, Nasdaq, dan VIX, ukuran rasa takut market."], ["Harga", "Tren, momentum, posisi di rentang 30 hari, dan untuk koin juga pembeli agresif serta kekuatan relatif."], ["Rilis di jangka ini", "CPI, FOMC, NFP, atau PPI yang jatuh sebelum prediksinya selesai. Rentangnya dilebarkan."]] },
+    "Titik awalnya adalah seberapa sering aset itu naik di masa lalu. Tiap bacaan hanya boleh menggeser angka itu sejauh yang terbukti membantu waktu diuji. Kalau batangnya kosong, bacaannya sudah dicek tapi belum terbukti berguna.",
+    { table: [["Kotak", "Satu prediksi. Tingginya rentang harga yang diberikan, lebarnya jangka waktunya. Garisnya harga asli. Emas berarti harga berakhir di dalam, merah berarti keluar."], ["Segitiga", "Arah yang disebut, ke atas atau ke bawah. Hijau berarti tepat, merah berarti meleset."], ["Titik emas di tabel", "Prediksi yang dicatat saat dibuat dan tidak pernah diubah. Yang lain dihitung ulang, arahnya hanya memakai data sebelum tanggal itu."]] },
+    "Rentangnya bisa diandalkan: masuk sekitar 8 dari 10 kali di semua aset. Arahnya jauh lebih sulit. Waktu diuji hasilnya antara 49% dan 58%, dan untuk aset yang memang cenderung naik seperti S&P 500, itu sama saja dengan selalu menebak naik. Pakai rentangnya untuk mengatur stop dan target, arahnya sebagai konteks.",
   ] },
   { key: "jebakan", title: "Asli atau jebakan", blocks: [
     "Tembusan dihitung saat candle 4 jam ditutup di luar harga tertinggi atau terendah 3 hari. HALVER lalu memberi peluang apakah harga masih di luar level itu 24 jam kemudian, dari lima hal:",
@@ -118,13 +125,13 @@ const EN: Section[] = [
   ] },
   { key: "mulai", title: "Reading the Data page", blocks: [
     { table: [
-      ["Price row", "Nine assets to choose from. Pick one and the whole page follows. The three readings on the far right (dollar, yield, Nasdaq) are for reference."],
+      ["Price row", "Fourteen assets in three groups: Crypto, Forex and Indices. Pick one and the whole page follows. The 10-year yield under Indices is for reference."],
       ["Chart, left", "Price that already happened. The dotted upright line is now."],
       ["Capsules, right", "Each capsule is one step ahead in time. The pale part is the price range that holds 8 out of 10 outcomes, true to the price scale. The solid part shows the lean: when a rise is likelier the green grows and the red shrinks, and the other way round. The difference is drawn 8 times larger so it can be seen, so read the percentages too. Touch the chart anywhere to see the chance of getting there."],
       ["Side panel", "The odds of a rise and a fall with their size. Choose Long or Short to check a position."],
       ["Touches", "The chance that price touches that distance at any moment within the horizon, even if it comes back. That is why it is higher than the chance of ending there."],
       ["Numbers under the chart", "Volatility, volume, taker buys, 7-day change and the next release."],
-      ["Tabs below", "Positions, traps, events, news, market weather and conditions, and the track record."],
+      ["Tabs below", "Predictions and their history, positions, traps, events, news, market weather and conditions, and the track record."],
       ["Trader or Investor", "Trader counts hours to days. Investor counts months to years."],
       ["Not sure?", "Three questions, then HALVER rates the conditions: calm, keep it small, or better to wait. The reasons are always listed."],
     ] },
@@ -165,7 +172,14 @@ const EN: Section[] = [
     "For BTC, ETH, SOL and BNB, HALVER estimates the chance that price is higher 24 hours from now, from nine readings: trend, momentum, place in the 30-day range, taker buys, relative strength, the dollar, Nasdaq and yields. The bar beside each reason shows which way it pushes and how hard.",
     "Short-term direction is very hard to call. In testing it was right only slightly more than 50% of the time, close to a coin flip. The same went for trend rules over 7 and 30 days. That is why the odds often sit near 50%, and the real accuracy is always printed. Use direction as context, not as a reason to enter.",
     "The size of the move is the dependable part: the chance of each zone and the 8-in-10 range.",
-    "XAU/USD, currencies, indices, TOTAL2 and TOTAL3 have no direction forecast. Their odds come from how often they rose in the past. The 3-day and 7-day odds of every asset work the same way.",
+    "Other assets, and the 3-day and 7-day spans of every asset, work as described under Predictions.",
+  ] },
+  { key: "prediksi", title: "Predictions and their history", blocks: [
+    "Every asset has a prediction for 1, 3 and 7 days. Markets that close count 1, 3 and 5 trading days. Each one gives a direction with its chance, the price range that holds 8 out of 10 outcomes, and the reasons.",
+    { table: [["Macro", "The change over the last 5 sessions of the US dollar (DXY), the US 10-year yield, Nasdaq and VIX, the market's fear gauge."], ["Price", "Trend, momentum, place in the 30-day range, and for coins also taker buys and relative strength."], ["Releases on the way", "CPI, FOMC, NFP or PPI due before the prediction ends. The range is widened."]] },
+    "The starting point is how often the asset rose in the past. A reading may move that number only as far as it proved to help in testing. An empty bar means it was checked but has not proven useful.",
+    { table: [["Block", "One prediction. Its height is the range that was given, its width the span. The line is the real price. Gold means price ended inside, red means outside."], ["Triangle", "The named direction, up or down. Green means right, red means wrong."], ["Gold dot in the table", "Written down when the prediction was made and never changed. The others are worked out afterwards, with the direction using only earlier data."]] },
+    "The range is dependable: about 8 out of 10 end inside, for every asset. Direction is far harder. In testing it was right between 49% and 58% of the time, and for assets that tend to rise, such as the S&P 500, that is no better than always saying up. Use the range for your stop and target, and the direction as context.",
   ] },
   { key: "jebakan", title: "Real or trap", blocks: [
     "A breakout counts when a 4-hour candle closes beyond the 3-day high or low. HALVER then gives the chance that price is still beyond that level 24 hours later, from five things:",

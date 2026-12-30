@@ -23,8 +23,8 @@ export function pastOf(risk: Pick<AssetRisk, "asset" | "hours" | "history" | "pe
   return risk.history.slice(-risk.perDay * (ASSETS[risk.asset].kind === "session" ? { "3": 3, "7": 5, "30": 22 }[span] : Number(span)));
 }
 
-/** Chance of a rise. Coins have a direction reading for 4 and 24 hours; everything else uses how often it rose in the past. */
-export const upOf = (data: Forecast["assets"][number] | null | undefined, risk: AssetRisk | null, key: HorizonKey) => (data && key === "h24" ? data.up : (key === "h4" ? risk?.horizons.h4?.turn?.up : undefined) ?? risk?.horizons[key]?.report.rose ?? 0.5);
+/** Chance of a rise: the coin forecast for 24 hours, the lean of the asset otherwise, and how often it rose in the past when neither is ready. */
+export const upOf = (data: Forecast["assets"][number] | null | undefined, risk: AssetRisk | null, key: HorizonKey) => (data && key === "h24" ? data.up : (key === "h4" ? risk?.horizons.h4?.turn?.up : risk?.horizons[key]?.lean?.up) ?? risk?.horizons[key]?.report.rose ?? 0.5);
 
 /** A curve through every point that never overshoots between them. */
 export function smooth(points: Array<[number, number]>) {

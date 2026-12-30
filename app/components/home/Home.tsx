@@ -5,6 +5,7 @@ import type { Forecast } from "../../../lib/forecast/forecast";
 import type { Breakouts } from "../../../lib/risk/breakout";
 import { isCoin, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
+import type { Predictions } from "../../../lib/predict/predict";
 import { quoteOf, type Span } from "../../lib/chart";
 import { nameOf, num, say } from "../../lib/copy";
 import Ask from "./Ask";
@@ -15,6 +16,7 @@ import NewsPanel, { ago, fresh } from "./NewsPanel";
 import Hero, { type Side } from "./Hero";
 import Header from "./Header";
 import Invest from "./Invest";
+import PredictPanel, { oddsOf, sideOf } from "./PredictPanel";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
 import ShareDialog from "./ShareDialog";
@@ -25,7 +27,7 @@ import type { HorizonKey } from "../../../lib/risk/math";
 import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
 import { useLive, useNow } from "./use-live";
 
-const TABS = ["position", "trap", "event", "news", "market", "record"] as const;
+const TABS = ["predict", "position", "trap", "event", "news", "market", "record"] as const;
 type Tab = (typeof TABS)[number];
 // Addresses the old page used keep working.
 const OLD: Record<string, Tab> = { impact: "news", sectors: "market" };
@@ -34,12 +36,13 @@ export default function Home() {
   const id = useIndonesian();
   const now = useNow(30_000);
   const [asset, setAsset] = useState<Asset>("BTC");
-  const [tab, setTab] = useState<Tab>("trap");
+  const [tab, setTab] = useState<Tab>("predict");
   const [sharing, setSharing] = useState<{ horizon: HorizonKey; span: Span } | null>(null);
   const work = useRef<HTMLElement>(null);
 
   const forecast = useLive<Forecast>("/api/halver/forecast", 60_000);
   const risk = useLive<AssetRisk>(`/api/halver/risk?asset=${asset}`, 3 * 60_000);
+  const predictions = useLive<Predictions>(`/api/halver/predict?asset=${asset}`, 5 * 60_000);
   const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
   const breakouts = useLive<Breakouts>("/api/halver/breakout", 3 * 60_000);
   const [side, setSide] = useState<Side>("none");
@@ -82,9 +85,10 @@ export default function Home() {
   const stories = fresh(news.data);
   const mine = risk.data;
   const broke = breakouts.data?.assets.find((a) => a.asset === asset) ?? null;
-  const price = quoteOf(market.data, asset);
+  const price = quoteOf(market.data, asset), called = predictions.data?.asset === asset ? predictions.data.spans.h24.up : null;
   const report = (key: string, next: Status) => setStatus((old) => (JSON.stringify(old[key]) === JSON.stringify(next) ? old : { ...old, [key]: next }));
   const tile: Record<Tab, { name: string; brief: [name: string, state: string]; state: string; tone?: string }> = {
+    predict: { name: id ? "Prediksi" : "Prediction", brief: [id ? "Prediksi" : "Predict", called === null ? "–" : `${called >= 0.5 ? "▲" : "▼"} ${oddsOf(called, id)}`], state: called === null ? "" : `${sideOf(called, id)}, 1D` },
     position: { name: id ? "Posisi" : "Positions", brief: [id ? "Posisi" : "Position", alarms ? `${alarms} ${id ? "cek" : "check"}` : String(saved.list.length)], state: alarms ? (id ? `${alarms} perlu dicek` : `${alarms} to check`) : saved.list.length ? (id ? `${saved.list.length} dipantau, aman` : `${saved.list.length} watched, fine`) : id ? "Hitung dan pantau" : "Size and watch", tone: alarms ? "down" : undefined },
     trap: { name: id ? "Asli atau jebakan?" : "Real or trap?", brief: [id ? "Jebakan" : "Trap", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : id ? "tenang" : "quiet") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Tembusan, peluang bertahan" : "Break, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada tembusan" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
     event: { name: id ? "Event berikutnya" : "Next event", brief: ["Event", event ? (event.utcMs > now ? left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ") : id ? "baru rilis" : "just out") : "–"], state: event ? `${type === "MACRO" ? say(event.title, id) : type} ${event.utcMs > now ? `${id ? "dalam" : "in"} ${left(event.utcMs - now, id)}` : id ? "baru rilis" : "just out"}` : calendar.data ? (id ? "Belum ada" : "None soon") : "", tone: event && event.utcMs - now < 24 * 3600_000 ? "gold" : undefined },
@@ -119,7 +123,8 @@ export default function Home() {
           ))}
         </div>
         <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
-          {tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
+          {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} failed={predictions.failed} onAsset={setAsset} id={id} />
+            : tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
             : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
             : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
             : tab === "news" ? <NewsPanel news={news.data} failed={news.failed} id={id} />

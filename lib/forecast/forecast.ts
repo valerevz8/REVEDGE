@@ -100,3 +100,16 @@ export const getForecast = () => memo("forecast", 5 * 60 * 1000, async (): Promi
     trainedAt: new Date(model.trainedAt).toISOString(), assets,
   };
 });
+
+/**
+ * What the 24-hour model said at 00:00 UTC on past days, by time. Days before the last training come from the test, where
+ * the model had not seen them; days after it are read with the stored model, which could not have seen them either.
+ */
+export const getPastUps = (asset: Asset) => memo(`forecast-past-${asset}`, 30 * 60 * 1000, async (): Promise<Map<number, number>> => {
+  const [model, m, bars, other] = await Promise.all([getModel(), macro("1y"), loadBars(`${asset}USDT`, 400), loadBars(`${otherOf(asset)}USDT`, 400)]);
+  const one = model.assets[asset];
+  if (!one) throw new Error(`no ${asset} forecast`);
+  const said = new Map(one.recent.map((d) => [d.t, d.up])), known = one.recent.at(-1)?.t ?? 0;
+  for (const row of buildRows({ bars, other, ...m })) if (row.t > known && row.t % (24 * 60 * 60 * 1000) === 0) said.set(row.t, calibrate(predict(one.model, row.x).up, one.slope));
+  return said;
+});

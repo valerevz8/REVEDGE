@@ -23,13 +23,13 @@ const WARMUP = 200;
 const PRIOR_SD = 0.15;
 const INTERCEPT_SD = 0.1;
 
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
-const sd = (a: number[]) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
-const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
+export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+export const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
+export const sd = (a: number[]) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+export const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 
 /** Change over `sessions` completed sessions, in units of its own recent volatility. */
-function macroSeries(rows: Daily[], sessions: number) {
+export function macroSeries(rows: Daily[], sessions: number) {
   const out: Array<{ readyAt: number; z: number; pct: number }> = [];
   for (let i = sessions + 60; i < rows.length; i += 1) {
     const moves: number[] = [];
@@ -42,7 +42,7 @@ function macroSeries(rows: Daily[], sessions: number) {
   return out;
 }
 
-function asOf<T extends { readyAt: number }>(rows: T[], t: number): T | null {
+export function asOf<T extends { readyAt: number }>(rows: T[], t: number): T | null {
   let lo = 0, hi = rows.length - 1, found = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (rows[mid].readyAt <= t) { found = mid; lo = mid + 1; } else hi = mid - 1; }
   // More than a week old means the feed is missing, not that the market was quiet.

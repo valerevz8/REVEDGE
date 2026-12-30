@@ -1,5 +1,6 @@
 "use client";
 
+import { upOf } from "../../lib/chart";
 import { useEffect, useRef, useState } from "react";
 import { ASSETS, isPair, price as priceText, type Asset } from "../../../lib/assets";
 import type { AssetForecast } from "../../../lib/forecast/forecast";
@@ -44,7 +45,7 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
     if (liquid >= 0.03) reasons.push({ weight: liquid >= 0.08 ? 3 : 1, text: id ? `Dengan leverage ${lever}x, peluang likuidasi sampai ${pct(liquid)}.` : `At ${lever}x leverage the chance of liquidation is up to ${pct(liquid)}.` });
     if (h.clock && h.clock > 1.2) reasons.push({ weight: 1, text: id ? `Jam-jam ini biasanya ${num(h.clock, id)}x lebih ramai dari rata-rata.` : `These hours are usually ${num(h.clock, id)}x as lively as average.` });
     if (breakout?.active && breakout.active.chance < 0.5) reasons.push({ weight: 1, text: id ? `Tembusan di ${priceText(breakout.active.level, asset, id)} rawan jebakan. Peluang bertahannya ${pct(breakout.active.chance)}.` : `The break of ${priceText(breakout.active.level, asset, id)} looks like a trap, with a ${pct(breakout.active.chance)} chance to hold.` });
-    const up = horizon === "h4" && h.turn ? h.turn.up : horizon === "h24" && forecast ? forecast.up : h.report.rose, against = plan === "long" ? 0.5 - up : plan === "short" ? up - 0.5 : 0;
+    const up = upOf(forecast, risk, horizon), against = plan === "long" ? 0.5 - up : plan === "short" ? up - 0.5 : 0;
     if (against >= 0.02) reasons.push({ weight: 1, text: id ? `Peluang arahnya sedikit melawan rencanamu, ${pct(0.5 - against)} lawan ${pct(0.5 + against)}.` : `The odds lean slightly against your plan, ${pct(0.5 - against)} to ${pct(0.5 + against)}.` });
     const score = reasons.reduce((s, r) => s + r.weight, 0), level = score >= 3 ? 2 : score >= 1 ? 1 : 0;
     const title = [id ? "Kondisinya tenang" : "Conditions are calm", id ? "Boleh, tapi kecilkan ukurannya" : "Fine, but keep it small", plan === "hold" ? (id ? "Kurangi risikonya dulu" : "Cut the risk first") : id ? "Mending tunggu dulu" : "Better to wait"][level];
