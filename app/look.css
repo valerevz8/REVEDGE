@@ -64,3 +64,6 @@
   .hv-cols>.hv-block+.hv-block,.hv-panel .hv-cols+.hv-cols{margin-top:34px;padding-top:34px}
   .hv-call b{font-size:44px}.hv-split b{font-size:42px}
 }
+
+/* pro: the warm glow starts and ends in the page's own black */
+:root[data-theme="dark"] .hv-pro{background:linear-gradient(180deg,#000,#130e07 45%,#000);--red-word:#dc1f29}

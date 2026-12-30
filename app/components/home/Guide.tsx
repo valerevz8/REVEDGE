@@ -105,6 +105,11 @@ const ID: Section[] = [
     { table: [["65% ke atas", "Cenderung asli."], ["50% sampai 65%", "Belum meyakinkan."], ["Di bawah 50%", "Rawan jebakan."]] },
     "Bertahan artinya harga masih di luar level, bukan jaminan untung. Cek ini hanya ada untuk BTC, ETH, SOL, dan BNB karena butuh data pembeli dan penjual agresif.",
   ] },
+  { key: "kalender", title: "Kalender Event", blocks: [
+    "Kalender memuat jadwal resmi rilis data AS dan keputusan suku bunga The Fed, ECB, BoE, BoJ, dan BI. Merah berarti dampak tinggi, kuning berarti waspada.",
+    { table: [["Pita 35 hari", "Geser untuk melihat event tiap tanggal dalam lima minggu ke depan."], ["Putar reaksinya", "Gerak BTC 24 jam setelah lima rilis terakhir, untuk CPI, PPI, NFP, dan FOMC. Geser grafiknya untuk melihat jam tertentu. Skalanya mengikuti rilis yang dipilih."], ["Posisi kamu sekarang", "Pilih Tanpa posisi, Long, atau Short, dan sarannya ikut berganti."], ["Simpan ke kalender HP", "Menambahkan event itu ke kalender di perangkatmu."]] },
+    "Tanggalnya mengikuti hari di tempat rilisnya. Keputusan FOMC jam 14.00 di New York berarti dini hari berikutnya di Indonesia, dan jam WIB-nya selalu ditulis.",
+  ] },
   { key: "event", title: "CPI, FOMC, NFP, dan PPI", blocks: [
     "Arah setelah rilis tidak bisa diketahui dari grafik sebelum rilis. HALVER sudah mengujinya ke 170 rilis sejak 2023: naik dan turunnya hampir imbang, dan tren sebelum rilis tidak membantu menebak.",
     "Yang bisa disiapkan adalah besarnya guncangan. Batang di tab Event menunjukkan berapa kali lipat gerakan BTC dibanding hari biasa di jam yang sama. Baris di bawahnya menunjukkan bagaimana peluang stop yang sama berubah di hari rilis, dan berapa jarak yang diperlukan supaya risikonya tetap sama.",
@@ -230,6 +235,11 @@ const EN: Section[] = [
     { table: [["Distance", "Thin breaks get pulled back more often. This is the strongest factor."], ["Volume", "A move without volume often only sweeps stop orders."], ["Taker buys or sells", "Who is willing to trade at market price, from Binance trades."], ["Candle close", "A close near the extreme beats a long wick."], ["The move before", "How far price had already run in 24 hours."]] },
     { table: [["65% and up", "Looks real."], ["50% to 65%", "Not convincing yet."], ["Below 50%", "Likely a trap."]] },
     "Holding means price is still beyond the level. It does not guarantee a profit. The check covers BTC, ETH, SOL and BNB only, because it needs taker data.",
+  ] },
+  { key: "kalender", title: "Event Calendar", blocks: [
+    "The calendar holds the official schedule of US data and of the rate decisions by the Fed, ECB, BoE, BoJ and Bank Indonesia. Red means high impact, yellow means caution.",
+    { table: [["35-day ribbon", "Drag along it to see the events of the next five weeks."], ["Play the reaction", "How BTC moved in the 24 hours after the last five releases, for CPI, PPI, NFP and FOMC. Drag the chart to see a given hour. The scale follows the release you pick."], ["Your position now", "Choose No position, Long or Short, and the advice changes with it."], ["Add to phone calendar", "Adds the event to the calendar on your device."]] },
+    "Dates follow the place of the release. An FOMC decision at 14:00 in New York is early the next morning in Indonesia, and the WIB time is always shown.",
   ] },
   { key: "event", title: "CPI, FOMC, NFP and PPI", blocks: [
     "The direction after a release cannot be read from the chart before it. HALVER tested this on 170 releases since 2023: ups and downs were almost even, and the trend before did not help.",
