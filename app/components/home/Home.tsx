@@ -144,7 +144,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p><a href="/guide#privasi">{id ? "Privasi" : "Privacy"}</a> · <a href="/guide#ketentuan">{id ? "Ketentuan" : "Terms of use"}</a></p><p>Binance, CoinGecko, Yahoo Finance, Swissquote</p></footer>
+      <footer className="shell hv-foot"><p>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</p><p><a href="/guide#privasi">{id ? "Privasi" : "Privacy"}</a> · <a href="/guide#ketentuan">{id ? "Ketentuan" : "Terms of use"}</a></p><p>Binance, Yahoo Finance, Swissquote. <a href="https://www.coingecko.com" target="_blank" rel="noopener">Data provided by CoinGecko</a></p></footer>
       <Ask asset={asset} data={{ asset, forecast: data ?? undefined, risk: mine ?? undefined, breakout: broke ?? undefined, report: breakouts.data?.report, events, price: price?.price, change: price?.change ?? undefined }} context={context} id={id} />
       {saved.list.map((p) => <Watch key={p.key} position={p} market={market.data} id={id} onStatus={report} />)}
       <AlertsDialog asset={asset} watched={saved.list.length} id={id} />
