@@ -42,7 +42,7 @@ export default function Home() {
   const now = useNow(30_000);
   const [asset, setAsset] = useState<Asset>("BTC");
   const [tab, setTab] = useState<Tab>("predict");
-  const [sharing, setSharing] = useState<{ horizon: HorizonKey; span: Span; calls?: boolean } | null>(null);
+  const [sharing, setSharing] = useState<{ horizon: HorizonKey; span: Span; calls?: boolean; week?: Record<string, number> } | null>(null);
   const work = useRef<HTMLElement>(null);
 
   const forecast = useLive<Forecast>("/api/halver/forecast", 60_000);
@@ -135,7 +135,7 @@ export default function Home() {
         </div>
         <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
           {tab === "predict" ? <PredictPanel asset={asset} data={predictions.data} live={price?.price} clockNow={now} failed={predictions.failed} onAsset={setAsset} onShare={(horizon) => setSharing({ horizon, span: "3", calls: true })} id={id} />
-            : tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} id={id} />
+            : tab === "position" ? <Positions asset={asset} draft={draft} risk={mine} market={market.data} list={saved.list} status={status} onAdd={saved.add} onRemove={saved.remove} onShare={(week) => setSharing({ horizon: "h24", span: "3", week })} id={id} />
             : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
             : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
             : tab === "news" ? <NewsPanel news={news.data} failed={news.failed} id={id} />

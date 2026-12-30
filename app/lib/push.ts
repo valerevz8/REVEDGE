@@ -8,7 +8,7 @@ import type { SavedPosition } from "../../lib/position";
 /** Alerts of this browser: whether they can work here, whether they are on, and what they are about. */
 export type Where = "checking" | "none" | /** iPhone and iPad allow them only for a site on the home screen. */ "install" | "blocked" | "off" | "on";
 type State = { where: Where; busy: boolean; problem: "failed" | "service" | null; open: boolean; choices: Choices; /** False on test versions, where checks need an open page. */ scheduled: boolean };
-const STORE = "halver:alerts", START: Choices = { positions: true, events: true, patterns: ["BTC"], guesses: true, brief: true };
+const STORE = "halver:alerts", START: Choices = { positions: true, events: true, patterns: ["BTC"], guesses: true, brief: true, weekly: true };
 
 let state: State = { where: "checking", busy: false, problem: null, open: false, choices: START, scheduled: true }, started = false;
 let positions: SavedPosition[] | null = null, guesses: Guess[] = [], lang: "id" | "en" = "id", told = "", timer = 0;
@@ -23,7 +23,7 @@ const ask = async (path: string, method: string, body?: object) => {
 };
 
 async function start() {
-  try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "null"); if (saved) set({ choices: { positions: saved.positions !== false, events: saved.events !== false, patterns: Array.isArray(saved.patterns) ? saved.patterns : START.patterns, guesses: saved.guesses !== false, brief: saved.brief !== false } }); } catch { /* the usual choices */ }
+  try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "null"); if (saved) set({ choices: { positions: saved.positions !== false, events: saved.events !== false, patterns: Array.isArray(saved.patterns) ? saved.patterns : START.patterns, guesses: saved.guesses !== false, brief: saved.brief !== false, weekly: saved.weekly !== false } }); } catch { /* the usual choices */ }
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     return set({ where: apple ? "install" : "none" });

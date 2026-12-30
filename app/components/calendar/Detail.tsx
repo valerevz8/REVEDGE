@@ -8,6 +8,7 @@ import { nameOf } from "../../lib/copy";
 import { usePositions } from "../home/Positions";
 import { copyID, dayName, daysUntil, intel, noteOf, shortOf, titleOf, type Event } from "./copy";
 import Replay from "./Replay";
+import Scenario from "./Scenario";
 
 type Stance = "none" | "long" | "short";
 
@@ -28,7 +29,8 @@ export default function Detail({ date, sameDay, event, before, after, onPick, on
             <div><label>{id ? "Posisi kamu yang kena" : "Your positions affected"}</label>{mine.length ? mine.map((p) => <strong key={p.key}>{nameOf(p.asset, id)} {p.side === "long" ? "Long" : "Short"}, stop {price(p.stop, p.asset, id)}</strong>) : <span className="re-small">{positions.length ? (id ? "Tidak ada posisi yang terkait event ini." : "None of your positions is tied to this event.") : id ? "Belum ada posisi yang dipantau." : "No positions watched yet."}</span>}</div>
             <a className="re-save" href={`/api/calendar/ics?id=${encodeURIComponent(event.id)}`}>{id ? "Simpan ke kalender HP" : "Add to phone calendar"}</a>
           </div>
-          <div className="re-box re-stance"><label>{id ? "Posisi kamu sekarang" : "Your position now"}</label><div className="re-switch" role="group" aria-label={id ? "Posisi kamu sekarang" : "Your position now"}>{stances.map(([key, name]) => <button key={key} type="button" className={key} aria-pressed={stance === key} onClick={() => setStance(key)}>{name}</button>)}</div><p key={stance} className={stance} aria-live="polite">{stance === "long" ? plan.long : stance === "short" ? plan.short : plan.prep}</p></div>
+          <div className="re-box re-stance"><label>{id ? "Posisi kamu sekarang" : "Your position now"}</label><div className="re-switch" role="group" aria-label={id ? "Posisi kamu sekarang" : "Your position now"}>{stances.map(([key, name]) => <button key={key} type="button" className={key} aria-pressed={stance === key} onClick={() => setStance(key)}>{name}</button>)}</div><p key={stance} className={stance} aria-live="polite">{stance === "long" ? plan.long : stance === "short" ? plan.short : plan.prep}</p>
+            {type && (stance === "none" ? <p className="re-small">{id ? `Pilih Long atau Short untuk menguji posisinya di semua rilis ${type} sebelumnya.` : `Choose Long or Short to run the position through every past ${type} release.`}</p> : <Scenario key={`${type}-${stance}`} type={type} side={stance} positions={mine} id={id} />)}</div>
           <div className="re-intel"><div className="re-box"><label>{id ? copyID.watch : "What to watch"}</label><ol className="re-chain">{plan.watch.split(" → ").map((step) => <li key={step}>{step}</li>)}</ol></div>
             <div className="re-box re-action"><label>{id ? copyID.final : "Final action"}</label><strong className="re-do">{plan.action}</strong><span className="re-small">{event.category === "BANK" ? (id ? "Jangan menebak arah dari headline. Tunggu reaksi harga di pasangan mata uangnya, lalu ikuti konfirmasinya." : "Do not guess direction from the headline. Wait for the currency pair to react, then follow the confirmation.") : id ? copyID.finalText : "Do not guess direction from the headline. Wait for price reaction, then follow BTC and breadth confirmation."}</span></div></div>
         </>}

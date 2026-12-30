@@ -38,7 +38,9 @@ function Chart({ s, resistance, support, asset, id }: { s: Structure; resistance
 }
 
 export default function PatternView({ s, live, asset, id }: { s: Structure; /** Price right now. */ live?: number; asset: Asset; id: boolean }) {
-  const now = live ?? s.bars[s.bars.length - 1][0], above = s.turns.highs.filter((v) => v > now), below = s.turns.lows.filter((v) => v < now), resistance = above.length ? Math.min(...above) : null, support = below.length ? Math.max(...below) : null;
+  const now = live ?? s.bars[s.bars.length - 1][0], sizes = s.bars.slice(-40).map((b) => (b[1] - b[2]) / b[0]).sort((a, b) => a - b),
+    // A level closer than one ordinary candle says nothing: price is already there.
+    least = sizes[sizes.length >> 1] ?? 0, above = s.turns.highs.filter((v) => v > now * (1 + least)), below = s.turns.lows.filter((v) => v < now * (1 - least)), resistance = above.length ? Math.min(...above) : null, support = below.length ? Math.max(...below) : null;
   const f = s.found, money = (v: number) => priceText(v, asset, id), pct = (v: number) => `${num(v * 100, id, 0)}%`;
   const trend = s.trend > 0 ? (id ? "Naik, puncak dan dasar makin tinggi" : "Up, higher highs and higher lows") : s.trend < 0 ? (id ? "Turun, puncak dan dasar makin rendah" : "Down, lower highs and lower lows") : id ? "Campur, belum satu arah" : "Mixed, no single direction";
   const rows: Array<[string, string, string?]> = [];

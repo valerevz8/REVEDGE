@@ -9,13 +9,19 @@ import { clock, day, nameOf, num, signed } from "../../lib/copy";
 import { openAccount, useAccount } from "../../lib/account";
 import { quoteOf } from "../../lib/chart";
 import { openAlerts } from "../../lib/push";
+import { isToday, useLimits } from "../../lib/limits";
+import { addResult, useResults } from "../../lib/results";
+import { togetherness, type Held } from "../../../lib/risk/book";
+import type { Days } from "../../../lib/risk/days";
+import { tally } from "../../../lib/result";
+import { BookPanel, Brake, Week, type DayState } from "./Discipline";
 import type { Market } from "./types";
 import { Choice } from "./ui";
 import { useLive } from "./use-live";
 
 export type Draft = Pick<SavedPosition, "asset" | "side" | "entry" | "stop" | "target" | "leverage">;
 export type Position = SavedPosition;
-export type Status = { tone: "up" | "flat" | "down"; text: string; price: number; chance: number };
+export type Status = { tone: "up" | "flat" | "down"; text: string; price: number; chance: number; /** The level that ended it, once touched. */ ended?: "stop" | "target" };
 const STORE = "halver:positions", OWNER = "halver:positions-owner", UNSENT = "halver:positions-unsent", PURSE = "halver:purse", MOST = MOST_POSITIONS;
 const keep = (key: string, value: string | null) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage is off: kept for this visit only */ } };
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -93,7 +99,7 @@ export function Watch({ position: p, market, id, onStatus }: { position: Positio
       : soon ? ["flat", id ? `${soon.type} rilis ${when(soon.utcMs)}. Harga bisa bergerak lebih keras.` : `${soon.type} is out ${when(soon.utcMs)}. Moves can be harder.`]
       : p.chance - chance >= 0.1 ? ["up", id ? `Lebih aman. Peluang kena stop turun dari ${pct(p.chance)} ke ${pct(chance)}.` : `Safer. Chance of the stop fell from ${pct(p.chance)} to ${pct(chance)}.`]
       : ["up", id ? "Belum ada yang berubah." : "Nothing has changed."];
-    onStatus(p.key, { tone, text, price, chance });
+    onStatus(p.key, { tone, text, price, chance, ...(stopped !== null && (won === null || stopped <= won) ? { ended: "stop" as const } : won !== null ? { ended: "target" as const } : {}) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [risk, price, saved, id]);
   return null;
@@ -109,7 +115,7 @@ export function readNumber(text: string): number | null {
   return t && Number.isFinite(v) && v > 0 ? v : null;
 }
 
-export default function Positions({ asset, draft, risk, market, list, status, onAdd, onRemove, id }: { asset: Asset; /** Levels carried over from the chart. */ draft: Draft | null; risk: AssetRisk | null; market: Market | null; list: Position[]; status: Record<string, Status>; onAdd: (p: Position) => void; onRemove: (key: string) => void; id: boolean }) {
+export default function Positions({ asset, draft, risk, market, list, status, onAdd, onRemove, onShare, id }: { asset: Asset; /** Levels carried over from the chart. */ draft: Draft | null; risk: AssetRisk | null; market: Market | null; list: Position[]; status: Record<string, Status>; onAdd: (p: Position) => void; onRemove: (key: string) => void; onShare: (numbers: Parameters<Parameters<typeof Week>[0]["onShare"]>[0]) => void; id: boolean }) {
   const now = quoteOf(market, asset)?.price ?? risk?.price ?? null, h = risk?.horizons.h24 ?? null, basket = ASSETS[asset].kind === "basket", mine = draft?.asset === asset ? draft : null;
   const { person } = useAccount();
   const [side, setSide] = useState<"long" | "short">("long");
@@ -145,6 +151,18 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   if (rr && rr < 1) notes.push(["flat", id ? "Targetnya lebih dekat dari stop, jadi untungnya lebih kecil dari ruginya." : "The target is closer than the stop, so a win pays less than a loss costs."]);
   if (chance && chance > 0.5) notes.push(["flat", id ? "Stop ini lebih sering kena daripada tidak dalam 24 jam." : "Within 24 hours this stop is hit more often than not."]);
   if (risked && risked > 5) notes.push(["flat", id ? `Rugi ${num(risked, id, 0)}% sekali kena itu besar. Lima kali beruntun menghabiskan sekitar ${num((1 - (1 - Math.min(99, risked) / 100) ** 5) * 100, id, 0)}% modal.` : `Losing ${num(risked, id, 0)}% at once is a lot. Five in a row take about ${num((1 - (1 - Math.min(99, risked) / 100) ** 5) * 100, id, 0)}% of the capital.`]);
+  // Everything about the whole book is counted in dollars and shown in the currency of the calculator.
+  const inUsd = (v: number | null) => (v === null ? null : purse.unit === "$" ? v : rate ? v / rate : null), wealth = inUsd(capital), show = (v: number) => cash(purse.unit === "$" ? v : v * (rate ?? 0));
+  const worth = (p: Position) => { if (p.dollars) return p.dollars; const v = p.size ? readNumber(p.size) : null; return v === null ? null : p.size!.startsWith("Rp") ? (rate ? v / rate : null) : v; };
+  const held = list.flatMap((p): Held[] => { const dollars = worth(p), at = status[p.key]?.price ?? p.entry, room = (at / p.stop - 1) * (p.side === "long" ? 1 : -1); return dollars && room > 0 && !status[p.key]?.ended ? [{ key: p.key, asset: p.asset, long: p.side === "long", dollars, room: Math.abs(p.stop / at - 1) }] : []; });
+  const { data: days, failed: noDays } = useLive<Days>(list.length ? "/api/halver/days" : null, 30 * 60_000), planned = held.reduce((s, h) => { const p = list.find((x) => x.key === h.key)!; return s + h.dollars * Math.abs(p.stop / p.entry - 1); }, 0);
+  const twin = days && entry && stop && !wrong ? list.map((p) => ({ p, together: togetherness({ asset, long }, { asset: p.asset, long: p.side === "long" }, days.moves) })).sort((a, b) => b.together - a.together)[0] : undefined;
+  if (twin && twin.together >= 0.7) notes.push(["flat", id ? `Posisi ini untung dan rugi bareng ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} kamu di ${num(twin.together * 100, id, 0)}% hari. Risikonya bertambah, bukan tersebar.` : `This wins and loses together with your ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} on ${num(twin.together * 100, id, 0)}% of days. It adds risk instead of spreading it.`]);
+  const results = useResults(), limits = useLimits(), today = tally(results.filter((r) => isToday(r.closedAt))), trades = list.filter((p) => isToday(p.savedAt)).length + results.filter((r) => isToday(r.openedAt)).length, used = wealth ? (Math.max(0, -today.dollars) / wealth) * 100 : 0;
+  const brake: DayState = { net: today.dollars, trades, used, over: used >= limits.loss || trades >= limits.trades }, [sure, setSure] = useState(false), held0 = limits.on && brake.over;
+  const [closing, setClosing] = useState<{ key: string; exit: string } | null>(null);
+  const close = (p: Position) => { if (!closing) return; const ended = status[p.key]?.ended, hit = ended && closing.exit === typed(p[ended], p.asset), exit = hit ? p[ended] : readNumber(closing.exit); if (!exit) return; const dollars = worth(p); addResult({ key: p.key, asset: p.asset, side: p.side, entry: p.entry, exit, stop: p.stop, target: p.target, leverage: p.leverage, ...(dollars ? { dollars } : {}), openedAt: p.savedAt, closedAt: Date.now(), how: hit ? ended! : "manual" }); setClosing(null); onRemove(p.key); };
+  const typed = (v: number, a: Asset) => { const d = digitsOf(a, v); return d ? num(v, id, d) : String(Math.round(v)); };
   const field = (key: string, label: string, value: string, set: (v: string) => void, unit?: string) => <label key={key} className="hv-field"><span>{label}</span><span>{unit && <i>{unit}</i>}<input id={`hv-${key}`} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => set(e.target.value)} /></span></label>;
   type Fact = [string, string, string?];
   const out: Fact[] = [
@@ -155,6 +173,8 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const ready = entry && stop && target && !wrong && !wrongTarget && chance !== null;
 
   return (
+    <div className="hv-book">
+    <Brake limits={limits} state={brake} capital={wealth} cash={show} id={id} />
     <div className="hv-cols hv-pos">
       <section className="hv-block">
         <div className="hv-block-head"><h3>{id ? "Ukuran posisi" : "Position size"}, {nameOf(asset, id)}</h3>{!basket && <Choice<"long" | "short"> label={id ? "Arah posisi" : "Side"} value={side} onChange={(v) => { setSide(v); if (entry) fill(v, entry); }} options={[{ value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />}</div>
@@ -169,7 +189,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
           <div className="hv-size" aria-live="polite"><span>{id ? "Besar posisi" : "Position size"}</span><b>{size ? cash(size) : "—"}</b></div>
           {notes.length > 0 && <ul className="hv-warn">{notes.map(([tone, note]) => <li key={note} className={tone}>{note}</li>)}</ul>}
           <dl className="hv-rows">{out.map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd className={tone}>{value}</dd></div>)}</dl>
-          <button type="button" className="hv-btn solid" disabled={!ready || list.length >= MOST} onClick={() => ready && onAdd({ key: `${Date.now()}`, asset, side, entry, stop, target, leverage, savedAt: Date.now(), chance, ...(size ? { size: cash(size) } : {}) })}>{list.length >= MOST ? (id ? "Sudah 10 posisi" : "10 positions saved") : id ? "Pantau posisi ini" : "Watch this position"}</button>
+          <button type="button" className="hv-btn solid" disabled={!ready || list.length >= MOST} onClick={() => { if (!ready) return; if (held0 && !sure) return setSure(true); setSure(false); onAdd({ key: `${Date.now()}`, asset, side, entry, stop, target, leverage, savedAt: Date.now(), chance, ...(size ? { size: cash(size) } : {}), ...(inDollars ? { dollars: inDollars } : {}) }); }}>{list.length >= MOST ? (id ? "Sudah 10 posisi" : "10 positions saved") : held0 && sure ? (id ? "Batas hari ini tercapai. Tetap pantau?" : "Past today's limit. Watch it anyway?") : id ? "Pantau posisi ini" : "Watch this position"}</button>
           <p className="hv-fine">{pair ? (id ? "Belum termasuk spread dan swap. Lot dihitung untuk lot standar 100.000." : "Spread and swap are not included. One lot is the standard 100,000.") : id ? "Belum termasuk fee dan funding." : "Fees and funding are not included."}</p>
         </>}
       </section>
@@ -185,10 +205,15 @@ export default function Positions({ asset, draft, risk, market, list, status, on
             <p className="hv-w-ends"><span>Stop {cost(p.stop)}</span><span>Entry {cost(p.entry)}</span><span>Target {cost(p.target)}</span></p>
             <p className={`hv-w-say ${s?.tone ?? ""}`}>{s?.text ?? (id ? "Menghitung" : "Checking")}</p>
             {s && s.chance < 1 && <p className="hv-fine">{id ? `Peluang kena stop dalam 24 jam: ${pct(s.chance)}. Waktu disimpan: ${pct(p.chance)}.` : `Chance of the stop within 24 hours: ${pct(s.chance)}. When saved: ${pct(p.chance)}.`}</p>}
+            {closing?.key === p.key ? <form className="hv-close" onSubmit={(e) => { e.preventDefault(); close(p); }}><label className="hv-field"><span>{id ? "Ditutup di harga" : "Closed at"}</span><span><input inputMode="decimal" autoComplete="off" autoFocus value={closing.exit} onChange={(e) => setClosing({ key: p.key, exit: e.target.value })} /></span></label><div className="hv-share-do"><button type="submit" className="hv-btn solid" disabled={!readNumber(closing.exit)}>{id ? "Catat hasilnya" : "Write it down"}</button><button type="button" className="hv-btn" onClick={() => setClosing(null)}>{id ? "Batal" : "Cancel"}</button></div></form>
+              : <button type="button" className="hv-link hv-close-open" onClick={() => setClosing({ key: p.key, exit: typed(s?.ended ? p[s.ended] : s?.price ?? p.entry, p.asset) })}>{s?.ended ? (id ? `Catat dan selesaikan, kena ${s.ended}` : `Write it down, ${s.ended} hit`) : id ? "Tutup posisi" : "Close position"}</button>}
           </li>;
         })}</ul>
         {list.length > 0 && <p className="hv-fine">{id ? <>{person ? "Tersimpan di akunmu." : <>Tersimpan di browser ini saja. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Masuk</button> supaya muncul di semua perangkat.</>} <button type="button" className="hv-link" onClick={() => openAlerts(true)}>Nyalakan notifikasi</button> supaya tetap dapat kabar saat halaman ditutup.</> : <>{person ? "Kept in your account." : <>Kept in this browser only. <button type="button" className="hv-link" onClick={() => openAccount("login")}>Sign in</button> to see them on every device.</>} <button type="button" className="hv-link" onClick={() => openAlerts(true)}>Switch alerts on</button> to hear about them while the page is closed.</>}</p>}
       </section>
+      <BookPanel held={held} list={list} planned={planned} capital={wealth} days={days} failed={noDays} cash={show} id={id} />
+    </div>
+    <Week results={results} cash={show} onShare={onShare} now={Date.now()} id={id} />
     </div>
   );
 }

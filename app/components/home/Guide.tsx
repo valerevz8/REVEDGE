@@ -48,6 +48,11 @@ const ID: Section[] = [
     "Tekan Pantau posisi ini untuk menyimpannya. Selama halaman terbuka, HALVER mengecek ulang dan memberi tanda kalau stop atau target tersentuh, peluang kena stop naik 10 poin atau lebih, likuidasi mendekat, atau ada rilis besar dalam 24 jam.",
     "Tanpa akun, posisi dan tebakan hanya tersimpan di browser yang kamu pakai. Dengan akun, daftarnya sama di semua perangkat, dan akun bisa dihapus kapan saja.",
   ] },
+  { key: "disiplin", title: "Rem harian, risiko gabungan, dan kebiasaan", blocks: [
+    "Ketiganya ada di tab Posisi.",
+    { table: [["Rem harian", "Tentukan rugi paling banyak dalam persen modal dan jumlah trade sehari. Setelah tercapai, HALVER memberi peringatan dan bertanya lagi sebelum posisi baru dipantau. Yang dihitung hanya posisi yang kamu simpan dan tutup di HALVER, menurut hari di perangkatmu."], ["Risiko gabungan", "Posisi yang bergerak bareng sebenarnya satu taruhan besar. HALVER menjalankan posisimu di 250 hari bursa terakhir dan menghitung rugi rata-rata di sepersepuluh hari terburuk. Angka posisi sebenarnya dihitung dari seberapa jauh semuanya saling meredam."], ["Tutup posisi", "Tulis harga keluarnya, dan hasilnya tercatat. Tanda × di daftar menghapus posisi tanpa mencatat."], ["Kebiasaanmu", "Hasilmu dipecah dua kelompok, misalnya dibuka sebelum rilis besar atau tidak. Baru muncul setelah ada 5 hasil di tiap kelompok. Rata-ratanya diukur terhadap rugi yang direncanakan: −1x berarti kena stop."]] },
+    "Hasil dicatat olehmu sendiri dan tidak termasuk fee. Dengan sedikit data, perbedaannya bisa kebetulan.",
+  ] },
   { key: "bingung", title: "Lagi bingung?", blocks: [
     "HALVER menjumlahkan tanda bahaya dari rencanamu:",
     { table: [["3 poin", "FOMC atau CPI rilis di dalam waktu tahan, atau peluang likuidasi 8% ke atas."], ["2 poin", "Volatilitas di atas 1,5x normal."], ["1 poin", "Volatilitas di atas 1,15x, rilis NFP atau PPI, peluang likuidasi 3% ke atas, jam ramai, tembusan yang rawan jebakan, atau arah yang melawan rencanamu."]] },
@@ -90,7 +95,7 @@ const ID: Section[] = [
   ] },
   { key: "notifikasi", title: "Notifikasi", blocks: [
     "Tombol lonceng di atas chart menyalakan notifikasi di browser yang sedang dipakai. Tidak perlu akun, dan setiap perangkat diatur sendiri.",
-    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."], ["Hasil tebakan", "Saat tebakanmu di Kamu vs HALVER selesai."], ["Brief pagi", "Sekali sehari jam 07.00 WIB: harga dan rentang hari ini untuk aset pertama yang kamu pilih, rilis besar dalam 24 jam, dan jumlah posisi yang dipantau."]] },
+    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."], ["Hasil tebakan", "Saat tebakanmu di Kamu vs HALVER selesai."], ["Brief pagi", "Sekali sehari jam 07.00 WIB: harga dan rentang hari ini untuk aset pertama yang kamu pilih, rilis besar dalam 24 jam, dan jumlah posisi yang dipantau."], ["Rapor mingguan", "Minggu jam 19.00 WIB: rilis minggu depan dan ajakan melihat hasilmu."]] },
     "Harga dicek tiap 5 menit. Untuk BTC, ETH, SOL, dan BNB, sentuhan singkat di antara dua pengecekan ikut terbaca. Untuk aset lain bisa terlewat. Tetap pasang stop di exchange atau broker kamu.",
     "Di iPhone dan iPad, pasang dulu HALVER di Layar Utama lewat tombol Bagikan di Safari, lalu nyalakan dari sana. Perlu versi 16.4 ke atas.",
   ] },
@@ -107,7 +112,7 @@ const ID: Section[] = [
   ] },
   { key: "kalender", title: "Kalender Event", blocks: [
     "Kalender memuat jadwal resmi rilis data AS dan keputusan suku bunga The Fed, ECB, BoE, BoJ, dan BI. Merah berarti dampak tinggi, kuning berarti waspada.",
-    { table: [["Pita 35 hari", "Geser untuk melihat event tiap tanggal dalam lima minggu ke depan."], ["Putar reaksinya", "Gerak BTC 24 jam setelah lima rilis terakhir, untuk CPI, PPI, NFP, dan FOMC. Geser grafiknya untuk melihat jam tertentu. Skalanya mengikuti rilis yang dipilih."], ["Posisi kamu sekarang", "Pilih Tanpa posisi, Long, atau Short, dan sarannya ikut berganti."], ["Simpan ke kalender HP", "Menambahkan event itu ke kalender di perangkatmu."]] },
+    { table: [["Pita 35 hari", "Geser untuk melihat event tiap tanggal dalam lima minggu ke depan."], ["Putar reaksinya", "Gerak BTC 24 jam setelah lima rilis terakhir, untuk CPI, PPI, NFP, dan FOMC. Geser grafiknya untuk melihat jam tertentu. Skalanya mengikuti rilis yang dipilih."], ["Posisi kamu sekarang", "Pilih Tanpa posisi, Long, atau Short, dan sarannya ikut berganti. Untuk CPI, PPI, NFP, dan FOMC, Long dan Short juga menjalankan posisimu di semua rilis sebelumnya: berapa kali stop kena, berapa kali target, dan jarak stop yang bertahan di 8 dari 10 rilis."], ["Simpan ke kalender HP", "Menambahkan event itu ke kalender di perangkatmu."]] },
     "Tanggalnya mengikuti hari di tempat rilisnya. Keputusan FOMC jam 14.00 di New York berarti dini hari berikutnya di Indonesia, dan jam WIB-nya selalu ditulis.",
   ] },
   { key: "event", title: "CPI, FOMC, NFP, dan PPI", blocks: [
@@ -179,6 +184,11 @@ const EN: Section[] = [
     "Press Watch this position to save it. While the page is open HALVER rechecks it and flags a touched stop or target, a stop chance that rose by 10 points or more, liquidation coming close, or a big release within 24 hours.",
     "Without an account, positions and guesses are kept only in the browser you use. With an account the list is the same on every device, and you can delete the account at any time.",
   ] },
+  { key: "disiplin", title: "Daily brake, combined risk and habits", blocks: [
+    "All three are in the Positions tab.",
+    { table: [["Daily brake", "Set the most you allow to lose, as a percentage of your capital, and the most trades in a day. Once reached, HALVER warns you and asks again before it watches a new position. It counts only positions you save and close in HALVER, by the day on your device."], ["Combined risk", "Positions that move together are really one large bet. HALVER runs your positions through the last 250 trading days and gives the average loss over the worst tenth. The number of separate bets follows from how much they cushion each other."], ["Close position", "Enter the exit price and the result is written down. The × in the list removes a position without recording it."], ["Your habits", "Your results are split in two groups, such as opened before a big release or not. They appear once each group has 5 results. Averages are measured in planned losses: −1x means the stop was hit."]] },
+    "You record the results yourself, and fees are not included. With little data, a difference can be luck.",
+  ] },
   { key: "bingung", title: "Not sure?", blocks: [
     "HALVER adds up the warning signs in your plan:",
     { table: [["3 points", "FOMC or CPI comes out while you hold, or the chance of liquidation is 8% or more."], ["2 points", "Volatility above 1.5x normal."], ["1 point", "Volatility above 1.15x, an NFP or PPI release, a 3% or higher chance of liquidation, lively hours, a breakout that looks like a trap, or odds against your plan."]] },
@@ -221,7 +231,7 @@ const EN: Section[] = [
   ] },
   { key: "notifikasi", title: "Alerts", blocks: [
     "The bell above the chart switches alerts on in the browser you are using. No account needed, and each device has its own settings.",
-    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."], ["Guess results", "When a guess in You vs HALVER is over."], ["Morning brief", "Once a day at 07:00 Jakarta time: price and today's range for the first asset you picked, big releases within 24 hours, and how many positions are watched."]] },
+    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."], ["Guess results", "When a guess in You vs HALVER is over."], ["Morning brief", "Once a day at 07:00 Jakarta time: price and today's range for the first asset you picked, big releases within 24 hours, and how many positions are watched."], ["Weekly review", "Sundays at 19:00 Jakarta time: next week's releases and a nudge to look at your results."]] },
     "Prices are checked every 5 minutes. For BTC, ETH, SOL and BNB, a short touch between two checks is seen as well. For other assets it can be missed. Always keep a stop at your exchange or broker.",
     "On iPhone and iPad, first add HALVER to the Home Screen from Safari's Share button and switch alerts on there. Needs version 16.4 or later.",
   ] },
@@ -238,7 +248,7 @@ const EN: Section[] = [
   ] },
   { key: "kalender", title: "Event Calendar", blocks: [
     "The calendar holds the official schedule of US data and of the rate decisions by the Fed, ECB, BoE, BoJ and Bank Indonesia. Red means high impact, yellow means caution.",
-    { table: [["35-day ribbon", "Drag along it to see the events of the next five weeks."], ["Play the reaction", "How BTC moved in the 24 hours after the last five releases, for CPI, PPI, NFP and FOMC. Drag the chart to see a given hour. The scale follows the release you pick."], ["Your position now", "Choose No position, Long or Short, and the advice changes with it."], ["Add to phone calendar", "Adds the event to the calendar on your device."]] },
+    { table: [["35-day ribbon", "Drag along it to see the events of the next five weeks."], ["Play the reaction", "How BTC moved in the 24 hours after the last five releases, for CPI, PPI, NFP and FOMC. Drag the chart to see a given hour. The scale follows the release you pick."], ["Your position now", "Choose No position, Long or Short, and the advice changes with it. For CPI, PPI, NFP and FOMC, Long and Short also run your position through every past release: how often the stop was hit, how often the target, and the stop distance that survived 8 of 10."], ["Add to phone calendar", "Adds the event to the calendar on your device."]] },
     "Dates follow the place of the release. An FOMC decision at 14:00 in New York is early the next morning in Indonesia, and the WIB time is always shown.",
   ] },
   { key: "event", title: "CPI, FOMC, NFP and PPI", blocks: [

@@ -88,6 +88,12 @@ export function aboutMorning(m: Morning, device: Pick<Device, "positions">, now:
     : [`Next ${ASSETS[m.asset].kind === "session" ? "session" : "24 hours"}: ${money(m.low)} – ${money(m.high)}.`, today.length ? `Releases: ${today.join(", ")}.` : "No big release within 24 hours.", ...(held ? [`Watching ${held} position${held > 1 ? "s" : ""}.`] : [])];
   return { key: `m:${date}`, ttl: 3 * 3600, note: { url: `/?asset=${m.asset}#predict`, tag: "morning", title: `${name} ${money(m.price)}, ${id ? "brief pagi" : "morning brief"}`, body: lines.join(" ") } };
 }
+/** Sunday between seven and nine in the evening, Jakarta time. */
+export const isWeekly = (now: number) => { const d = jakarta(now); return d.getUTCDay() === 0 && [19, 20].includes(d.getUTCHours()); };
+export function aboutWeek(now: number, id: boolean): Due {
+  const next = EVENTS.flatMap((e) => { const type = releaseType(e.title), at = etToUtcMs(e.date, e.timeET); return type && at && at > now && at < now + 7 * 24 * HOUR ? [{ type, at }] : []; }).sort((a, b) => a.at - b.at).map((e) => `${e.type} ${day(e.at, id)}`);
+  return { key: `w:${jakarta(now).toISOString().slice(0, 10)}`, ttl: 6 * 3600, note: { url: "/#position", tag: "week", title: id ? "Rapor mingguanmu siap" : "Your weekly review is ready", body: `${next.length ? (id ? `Minggu depan: ${next.join(", ")}.` : `Next week: ${next.join(", ")}.`) : id ? "Minggu depan tidak ada CPI, FOMC, NFP, atau PPI." : "No CPI, FOMC, NFP or PPI next week."} ${id ? "Lihat hasil dan kebiasaanmu." : "See your results and habits."}` } };
+}
 /** From seven to nine; later the morning is over and it is skipped. */
 export const isMorning = (now: number) => [7, 8].includes(jakarta(now).getUTCHours());
 const morningAsset = (device: Device): Asset => device.choices.patterns[0] ?? "BTC";
@@ -132,6 +138,7 @@ export async function checkAlerts(): Promise<Checked> {
       ...(choices.events ? soon.map((e) => aboutRelease(e, device, now, id)) : []),
       ...device.guesses.flatMap((g) => (results.has(g.key) ? [aboutGuess(g, results.get(g.key)!, id)] : [])),
       ...(choices.brief && mornings.has(morningAsset(device)) ? [aboutMorning(mornings.get(morningAsset(device))!, device, now, id)] : []),
+      ...(choices.weekly && isWeekly(now) ? [aboutWeek(now, id)] : []),
       ...breaks.filter((b) => choices.patterns.includes(b.asset)).map((b) => aboutBreak(b, id)),
     ].filter((d): d is Due => d !== null && (!sent[d.key] || (d.again !== undefined && now - sent[d.key] > d.again))).slice(0, 5);
     if (!due.length) return;
