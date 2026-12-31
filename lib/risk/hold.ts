@@ -12,7 +12,7 @@ export type HoldStats = { /** Starting days counted. */ n: number; /** Share tha
 export type HoldSpan = { months: number; /** Periods of this length that do not overlap. */ apart: number; once: HoldStats; monthly: HoldStats; /** Starts about as far below the peak as today. */ alike: { n: number; up: number; q50: number } | null };
 export type Hold = { asset: Asset; price: number; since: number; /** Distance from the highest close so far, 0 or below. */ fall: number; history: Array<[close: number, t: number]>; spans: HoldSpan[] };
 
-async function daily(asset: Asset): Promise<Array<{ t: number; c: number; l: number }>> {
+export async function daily(asset: Asset): Promise<Array<{ t: number; c: number; l: number }>> {
   if (isCoin(asset)) {
     const today = Math.floor(Date.now() / DAY) * DAY, seen = new Map<number, { t: number; c: number; l: number }>();
     const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => { const endTime = today - 1 - i * 1000 * DAY; return binanceKlines({ symbol: `${asset}USDT`, interval: "1d", limit: 1000, startTime: endTime - 1000 * DAY + 1, endTime }).catch((error) => { if (i === 0) throw error; return []; }); }));
