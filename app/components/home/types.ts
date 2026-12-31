@@ -29,13 +29,11 @@ export type Story = {
 export type News = { events: Story[] };
 export type Suite = {
   ok: boolean;
-  vex: { score: number; state: string; direction: string; components: Array<{ name: string; score: number; weight: number }> };
-  scenarios: Array<{ id: string; label: string; probability: number; note: string }>;
-  liquidity: { buyStops: number; sellStops: number; buySideLevel: number; sellSideLevel: number; highClusters: number; lowClusters: number; sweepRisk: "LOW" | "MEDIUM" | "HIGH" };
+  components: Array<{ name: string; score: number }>;
+  /** Highest and lowest BTC price of the past 24 hours. */ liquidity: { buySideLevel: number; sellSideLevel: number };
   market: Record<"btc" | "eth" | "sol" | "total3" | "dxy" | "yields10y" | "nasdaq" | "gold", number | null>;
   checklist: Array<{ label: string; ok: boolean }>;
-  decision: { decision: string; tradeability: number; reversalRisk: "LOW" | "MEDIUM" | "HIGH"; trigger: string; transmissionRead: string };
-  reaction: { initial: string; note: string };
+  transmissionRead: string;
 };
 export type Sectors = { sectors: Array<{ name: string; change: number; breadth: number; leaders: Array<{ symbol: string; change: number }> }> };
 export type Position = "flat" | "long" | "short";

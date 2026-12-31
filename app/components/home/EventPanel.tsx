@@ -160,7 +160,7 @@ export default function EventPanel({ events, live, liveFailed, risk, forecast, i
             <Choice<Position> label={id ? "Posisi" : "Position"} value={position} onChange={setPosition} options={[{ value: "flat", label: id ? "Kosong" : "None" }, { value: "long", label: "Long" }, { value: "short", label: "Short" }]} /></div>
           <p className="hv-advice" aria-live="polite">{advice ? say(advice, id) : ADVICE[id ? "id" : "en"][position]}</p>
           {r ? <dl className="hv-facts">
-            <div><dt>{id ? "Aksi sekarang" : "Action now"}</dt><dd className={r.decision === "LONG" ? "up" : r.decision === "SHORT" ? "down" : "flat"}>{say(r.decision, id)}</dd></div>
+            <div><dt>{id ? "Reaksi condong" : "Reaction leans"}</dt><dd className={r.decision === "LONG" ? "up" : r.decision === "SHORT" ? "down" : "flat"}>{r.decision === "LONG" ? (id ? "Naik" : "Up") : r.decision === "SHORT" ? (id ? "Turun" : "Down") : id ? "Belum jelas" : "Not clear yet"}</dd></div>
             <div><dt><Term k="thesis">{id ? "Tesis" : "Thesis"}</Term></dt><dd>{say(r.thesisStatus, id)}</dd></div>
             <div><dt>{id ? "Risiko reversal" : "Reversal risk"}</dt><dd className={r.reversalRisk === "HIGH" ? "down" : r.reversalRisk === "LOW" ? "up" : "flat"}>{say(r.reversalRisk, id)}</dd></div>
             {started && <div><dt>{id ? "Kualitas reaksi" : "Reaction quality"}</dt><dd>{r.reactionQuality === null ? "—" : `${Math.round(r.reactionQuality)}%`}</dd></div>}
@@ -168,6 +168,7 @@ export default function EventPanel({ events, live, liveFailed, risk, forecast, i
             {started && move?.initialMovePct !== undefined && <div><dt>{id ? "Reaksi pertama" : "First move"}</dt><dd className={toneOf(move.initialMovePct)}>{signed(move.initialMovePct, id, 2)}</dd></div>}
             {started && before && <div><dt>{id ? "Peluang bullish" : "Bullish odds"}</dt><dd>{before.bullishProbability}% {id ? "jadi" : "to"} {r.bullishProbability}%</dd></div>}
           </dl> : <Waiting failed={liveFailed} id={id} lines={2} />}
+          <p className="hv-fine">{id ? "Bacaan reaksi live, belum di-backtest. Pakai sebagai konteks, bukan sinyal." : "A live read of the reaction, not backtested. Use it as context, not as a signal."}</p>
         </section>
         <section className="hv-block">
           <h3><Term k="reclaim">{id ? "Yang ditunggu HALVER" : "What HALVER waits for"}</Term></h3>

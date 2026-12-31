@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { chanceBelow, touchChance } from "../../../lib/risk/math";
+import type { AssetRisk } from "../../../lib/risk/risk";
+import { judge, type Today } from "../../../lib/today";
 import { money, num, say, signed } from "../../lib/copy";
+import { verdictName, verdictTone, verdictWhy } from "../../lib/today";
 import type { CalendarEvent, Live, Market, Sectors, Suite } from "./types";
 import { Term, Waiting, toneOf } from "./ui";
 import { useLive } from "./use-live";
@@ -28,29 +32,40 @@ function mainRisk(market: Market | null, next: CalendarEvent | null, id: boolean
   return [id ? "Rendah" : "Low", "up"];
 }
 
-export default function MarketPanel({ suite, failed, live, market, next, events, id }: { suite: Suite | null; failed: boolean; live: Live | null; market: Market | null; next: CalendarEvent | null; events: CalendarEvent[]; id: boolean }) {
+/** `risk` and `today` are those of BTC, which this section is about. */
+export default function MarketPanel({ suite, failed, live, market, risk, up, today, now, next, events, id }: { suite: Suite | null; failed: boolean; live: Live | null; market: Market | null; risk: AssetRisk | null; /** Chance that BTC ends the next 24 hours higher. */ up: number; today: Today | null; now: number; next: CalendarEvent | null; events: CalendarEvent[]; id: boolean }) {
   const { briefs, failed: noBriefs } = useBriefs();
   const sectors = useLive<Sectors>("/api/sectors", 30_000);
   const [scene, setScene] = useState(1);
-  const move = MOVE[live?.result.marketState ?? ""], follow = followers(market, id), risk = mainRisk(market, next, id);
+  const move = MOVE[live?.result.marketState ?? ""], follow = followers(market, id), danger = mainRisk(market, next, id);
+  const verdict = today && now ? judge(today, now) : null;
   const summary = (
     <><Weather briefs={briefs} failed={noBriefs} events={events} id={id} />
     <dl className="hv-facts lead">
       <div><dt>{id ? "Momentum saat ini" : "Moving now"}</dt><dd className={move?.[2]}>{move ? move[id ? 1 : 0] : "—"}</dd></div>
       <div><dt><Term k="breadth">{id ? "Altcoin" : "Altcoins"}</Term></dt><dd className={follow[1]}>{follow[0]}</dd></div>
-      <div><dt>{id ? "Risiko utama" : "Main risk"}</dt><dd className={risk[1]}>{risk[0]}</dd></div>
-      <div><dt><Term k="tradeability">{id ? "Kualitas setup" : "Setup quality"}</Term></dt><dd>{suite ? `${suite.decision.tradeability}%` : "—"}</dd></div>
+      <div><dt>{id ? "Risiko utama" : "Main risk"}</dt><dd className={danger[1]}>{danger[0]}</dd></div>
+      <div><dt>{id ? "Volatilitas BTC hari ini" : "BTC volatility today"}</dt><dd className={today ? (today.rough >= 1.35 ? "down" : today.rough >= 1 ? "flat" : "up") : ""}>{today ? `${num(today.rough, id)}x normal` : "—"}</dd></div>
     </dl></>
   );
   if (!suite) return <>{summary}<Waiting failed={failed} id={id} lines={6} /></>;
 
-  const { vex, liquidity: l } = suite;
+  const { liquidity: l } = suite;
   const price = market?.coins.find((c) => c.symbol === "BTC")?.price;
   const done = suite.checklist.filter((c) => c.ok).length;
   const spot = price ? Math.max(17, Math.min(83, ((l.buySideLevel - price) / Math.max(1, l.buySideLevel - l.sellSideLevel)) * 100)) : 50;
+  // The same tested distribution as the chart: where the next 24 hours end, seen from yesterday's high and low.
+  const h = risk?.horizons.h24, high = l.buySideLevel, low = l.sellSideLevel, pct = (v: number) => Math.round(v * 100);
+  const above = h && price ? pct(1 - chanceBelow(h, up, Math.log(high / price))) : null, under = h && price ? pct(chanceBelow(h, up, Math.log(low / price))) : null;
+  const reach = h && price ? [price >= high ? 1 : touchChance(h, high / price - 1, false), price <= low ? 1 : touchChance(h, 1 - low / price, true)].map(pct) : null;
+  const ends = above === null || under === null ? null : [
+    { name: id ? "Breakout ke atas" : "Breaks out upward", chance: above, note: id ? `BTC berakhir di atas high 24 jam (${money(high, id)}).` : `BTC ends above the 24-hour high (${money(high, id)}).` },
+    { name: id ? "Tetap di dalam range" : "Stays in the range", chance: 100 - above - under, note: id ? "BTC berakhir di antara high dan low 24 jam. Termasuk fakeout: sempat tembus, lalu balik masuk." : "BTC ends between the 24-hour high and low. This includes fakeouts, which break a level and come back." },
+    { name: id ? "Breakdown ke bawah" : "Breaks down", chance: under, note: id ? `BTC berakhir di bawah low 24 jam (${money(low, id)}).` : `BTC ends below the 24-hour low (${money(low, id)}).` },
+  ];
+  const wild = verdict && today?.test && (verdict.level === "go" || verdict.level === "care" || verdict.level === "wait") ? today.test.levels[verdict.level] : null;
   const assets: Array<[string, number | null]> = [["BTC", suite.market.btc], ["ETH", suite.market.eth], ["SOL", suite.market.sol], ["TOTAL3", suite.market.total3], [id ? "Nasdaq" : "Nasdaq", suite.market.nasdaq], ["XAU/USD", suite.market.gold], ["DXY", suite.market.dxy], ["US 10Y", suite.market.yields10y]];
   const widest = Math.max(1, ...assets.map(([, v]) => Math.abs(v ?? 0)));
-  const chosen = suite.scenarios[scene];
   const sceneTone = ["up", "flat", "down"];
 
   return (
@@ -58,26 +73,30 @@ export default function MarketPanel({ suite, failed, live, market, next, events,
       {summary}
       <div className="hv-cols three">
         <section className="hv-block">
-          <h3><Term k="conviction">{id ? "Conviction score" : "Conviction score"}</Term></h3>
-          <p className="hv-big"><b>{vex.score}</b>/100<span className={vex.score >= 75 ? "up" : "flat"}>{say(vex.state, id)}</span></p>
-          <ul className="hv-bars">{vex.components.map((c) => <li key={c.name}><span>{say(c.name, id)}</span><i><i style={{ width: `${c.score}%` }} /></i><b>{Math.round(c.score)}</b></li>)}</ul>
+          <h3>{id ? "Trade BTC hari ini?" : "Trade BTC today?"}</h3>
+          {verdict && today ? <><p className="hv-big word"><b className={verdictTone(verdict)}>{verdictName(verdict, id)}</b></p><p className="hv-scene">{verdictWhy(verdict, today, now, id)}</p></> : <Waiting failed={false} id={id} lines={2} />}
+          {wild && wild.n > 0 && <p className="hv-fine">{id ? `Backtest: di ${wild.n} hari dengan volatilitas setinggi ini, ${pct(wild.wild / wild.n)}% bergerak besar.` : `Backtest: of ${wild.n} days this volatile, ${pct(wild.wild / wild.n)}% moved a lot.`}</p>}
+          <h4 className="hv-sub"><Term k="conviction">{id ? "Kondisi sekarang" : "Conditions now"}</Term></h4>
+          <ul className="hv-bars">{suite.components.map((c) => <li key={c.name}><span>{say(c.name, id)}</span><i><i style={{ width: `${c.score}%` }} /></i><b>{Math.round(c.score)}</b></li>)}</ul>
         </section>
 
         <section className="hv-block">
-          <h3>{id ? "Tiga kemungkinan reaksi" : "Three possible reactions"}</h3>
-          <div className="hv-stack" role="group" aria-label={id ? "Pilih skenario" : "Pick an outcome"}>{suite.scenarios.map((s, i) => <button key={s.id} type="button" className={sceneTone[i]} aria-pressed={i === scene} style={{ flexGrow: Math.max(12, s.probability) }} onClick={() => setScene(i)}>{s.probability}%</button>)}</div>
-          <p className="hv-scene"><b className={sceneTone[scene]}>{chosen.id === "WHIPSAW" ? <Term k="whipsaw">{say(chosen.label, id)}</Term> : say(chosen.label, id)}</b>{say(chosen.note, id)}</p>
-          <p className="hv-fine">{id ? "Belum di-backtest" : "Not tested on past data"}</p>
+          <h3>{id ? "BTC 24 jam ke depan" : "BTC over the next 24 hours"}</h3>
+          {ends ? <>
+            <div className="hv-stack" role="group" aria-label={id ? "Pilih skenario" : "Pick an outcome"}>{ends.map((s, i) => <button key={s.name} type="button" className={sceneTone[i]} aria-pressed={i === scene} style={{ flexGrow: Math.max(12, s.chance) }} onClick={() => setScene(i)}>{s.chance}%</button>)}</div>
+            <p className="hv-scene"><b className={sceneTone[scene]}>{ends[scene].name}</b>{ends[scene].note}</p>
+            <p className="hv-fine">{id ? "Dari model range yang sudah di-backtest." : "From the backtested range model."}</p>
+          </> : <Waiting failed={false} id={id} lines={2} />}
         </section>
 
         <section className="hv-block">
           <h3><Term k="liquidity">{id ? "Likuiditas BTC" : "BTC liquidity"}</Term></h3>
           <div className="hv-ladder">
-            <div style={{ top: 0 }}><b>{money(l.buySideLevel, id)}</b><span>{id ? "Stop di atas" : "Stops above"}, {l.buyStops}%</span></div>
+            <div style={{ top: 0 }}><b>{money(high, id)}</b><span>High 24 {id ? "jam" : "hours"}{reach ? `, ${id ? "peluang tersentuh" : "chance to touch"} ${reach[0]}%` : ""}</span></div>
             {price ? <div className="here" style={{ top: `${spot}%` }}><b>{money(price, id)}</b><span>{id ? "Harga sekarang" : "Price now"}</span></div> : null}
-            <div style={{ top: "100%" }}><b>{money(l.sellSideLevel, id)}</b><span>{id ? "Stop di bawah" : "Stops below"}, {l.sellStops}%</span></div>
+            <div style={{ top: "100%" }}><b>{money(low, id)}</b><span>Low 24 {id ? "jam" : "hours"}{reach ? `, ${id ? "peluang tersentuh" : "chance to touch"} ${reach[1]}%` : ""}</span></div>
           </div>
-          <p className="hv-scene"><b className={l.sweepRisk === "HIGH" ? "down" : l.sweepRisk === "LOW" ? "up" : "flat"}><Term k="sweep">{id ? "Risiko liquidity sweep" : "Sweep risk"}</Term>: {say(l.sweepRisk, id).toLowerCase()}</b>{say(suite.decision.trigger, id)}</p>
+          <p className="hv-fine">{id ? "Banyak stop loss biasanya ditaruh di sekitar dua level ini." : "Many stop orders usually sit around these two levels."}</p>
         </section>
       </div>
 
@@ -85,7 +104,7 @@ export default function MarketPanel({ suite, failed, live, market, next, events,
         <section className="hv-block">
           <h3>{id ? "Gerak 24 jam" : "24-hour moves"}</h3>
           <ul className="hv-diverge">{assets.map(([name, v]) => <li key={name}><span>{name === "TOTAL3" ? <Term k="total3">{name}</Term> : name}</span><i><i className={toneOf(v)} style={{ width: `${(Math.abs(v ?? 0) / widest) * 50}%` }} /></i><b className={toneOf(v)}>{v === null ? "—" : signed(v, id)}</b></li>)}</ul>
-          <p className="hv-fine">{say(suite.decision.transmissionRead, id).replace(/ · /g, ", ")}</p>
+          <p className="hv-fine">{say(suite.transmissionRead, id).replace(/ · /g, ", ")}</p>
         </section>
 
         <section className="hv-block">
@@ -96,7 +115,7 @@ export default function MarketPanel({ suite, failed, live, market, next, events,
         <section className="hv-block">
           <h3>{id ? "Syarat sebelum entry" : "Checks before an entry"}<em>{done}/{suite.checklist.length}</em></h3>
           <ul className="hv-checks">{suite.checklist.map((c) => <li key={c.label} className={c.ok ? "ok" : ""}><i aria-hidden="true" /><span className="hv-sr">{c.ok ? (id ? "Terpenuhi" : "Met") : id ? "Belum" : "Not yet"}: </span>{say(c.label, id)}</li>)}</ul>
-          <p className="hv-fine">{done >= 7 ? (id ? "Syaratnya cukup. Tetap jaga risiko." : "Enough checks are met. Keep risk controlled.") : id ? `Butuh 7 dari ${suite.checklist.length} sebelum HALVER menyebut setup ini terkonfirmasi.` : `HALVER needs 7 of ${suite.checklist.length} before it calls a setup confirmed.`}</p>
+          <p className="hv-fine">{id ? "Checklist untuk disiplin, bukan sinyal. Di backtest BTC 122 hari, lolos hampir semua syarat tidak membuat arah lebih akurat." : "A checklist for discipline, not a signal. In a 122-day BTC backtest, meeting nearly all of them did not make direction more accurate."}</p>
         </section>
       </div>
     </div>

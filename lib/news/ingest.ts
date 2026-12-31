@@ -1,4 +1,3 @@
-import { usdtTickers } from "../halver/binance";
 import { memo, readBlob, writeBlob } from "../store";
 import { buildIntelligence, type EventState, type IntelligenceSnapshot, type RawStory } from "../../app/lib/intelligence";
 
@@ -51,7 +50,7 @@ function hasCrypto(x: string) {
 }
 
 function hasHardCatalyst(x: string) {
-  return /\betfs?\b|\bsec\b|cftc|approval|approved|regulation|lawsuit|liquidation|liquidations|hack|exploit|outflow|inflow|institutional|tariff|sanction|\bwars?\b|emergency|collapse|crash|depeg|bankruptcy|exchange failure/.test(x);
+  return /\betfs?\b|\bsec\b|cftc|approval|approved|regulation|lawsuit|liquidation|liquidations|hack|exploit|outflow|inflow|institutional|tariff|sanction|\bwars?\b|emergency|collapse|crash|depeg|(?:record|mass|massive|high) liquidations|bankruptcy|exchange failure/.test(x);
 }
 
 function hasMajorMacro(x: string) {
@@ -97,10 +96,16 @@ function score(text: string, source: string) {
   return Math.max(1, Math.min(10, Math.round(v * 10) / 10));
 }
 
-function direction(text: string): "Risk-on" | "Risk-off" | "Neutral" {
-  const x = text.toLowerCase();
-  if (/hack|exploit|\bban(?:s|ned)?\b|lawsuit|liquidation|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|depeg|hotter inflation|oil above|oil surge|geopolitical escalation|\bwars?\b|plunge|slump/.test(x)) return "Risk-off";
-  if (/approval|approved|inflow|surge|rally|adoption|launch|partnership|record|buying|bullish|dovish|lower yields|oil falls|ceasefire/.test(x)) return "Risk-on";
+const BAD = /hack(?:ed|er|ers|s)?\b|drain|exploit|\bban(?:s|ned)?\b|lawsuit|sue[ds]?\b|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|depeg|hotter|oil above|oil surge|escalation|\bwars?\b|plunge|slump|tumble|slides?\b|sinks?\b|drops?\b|falls?\b|longs? (?:get |are |were )?(?:liquidated|wiped)|long liquidations|bankruptcy|halts?\b|bearish/g;
+const GOOD = /approval|approved|inflow|surge|soar|rally|rallies|jumps?\b|climbs?\b|gains?\b|tops? \$|above \$|roars?\b|rebound|adoption|launch|partnership|all-time high|record high(?! liquid)|buying|bullish|dovish|lower yields|oil falls|ceasefire|cooler|shorts? (?:get |are |were )?(?:liquidated|wiped)|short (?:squeeze|liquidations)|btc shorts/g;
+/** The headline says which way a story points; the summary under it only decides when the headline does not. */
+function direction(title: string, text: string): "Risk-on" | "Risk-off" | "Neutral" {
+  for (const part of [title, text]) {
+    // "Oil falls" and "yields drop" are good news, so they are read before the general words for falling.
+    const x = part.toLowerCase().replace(/(?:oil|yields?|inflation|dollar) (?:falls?|drops?|slides?|sinks?)/g, "lower yields");
+    const good = (x.match(GOOD) ?? []).length, bad = (x.match(BAD) ?? []).length;
+    if (good !== bad) return good > bad ? "Risk-on" : "Risk-off";
+  }
   return "Neutral";
 }
 
@@ -197,10 +202,12 @@ function extractItems(xml: string, source: string) {
     if (!isTradingRelevant(fullText)) return null;
 
     const tag = tagFor(fullText);
-    const impact = score(fullText, source);
+    // Trouble at one small coin is news for that coin; it does not move the market the way the same words about Bitcoin do.
+    const wide = /bitcoin|\bbtc\b|ethereum|\beth\b|solana|\bsol\b|\bbnb\b|binance|coinbase|tether|usdt|usdc|stablecoin|\betfs?\b|\bsec\b|\bfed\b|fomc|\bcpi\b|crypto market/i.test(title);
+    const impact = Math.min(wide || tag === "MACRO" || tag === "REGULATION" ? 10 : 7.4, score(fullText, source));
     if (impact < MIN_IMPACT) return null;
 
-    const dir = direction(fullText);
+    const dir = direction(title, fullText);
     const guidance = guidanceFor(dir);
     const ageHours = Math.max(0, (Date.now() - parsed.getTime()) / 3600000);
     if (ageHours >= MAX_AGE_HOURS) return null;
@@ -214,7 +221,7 @@ function extractItems(xml: string, source: string) {
     why[0] = summary;
 
     return {
-      title, link, source, publishedAt, impact, priority, tag, direction: dir, urgency, curationVersion: 3,
+      title, link, source, publishedAt, impact, priority, tag, direction: dir, urgency, curationVersion: 4,
       window: windowFor(impact),
       confidence: Math.min(97, 68 + Math.round(impact * 2) + (source === "CoinDesk" ? 7 : source === "Cointelegraph" ? 4 : 2)),
       affected: affected(tag), why, whatToDo: guidance.whatToDo, avoid: guidance.avoid,
@@ -229,47 +236,8 @@ function extractItems(xml: string, source: string) {
   }).filter(Boolean) as Array<any>;
 }
 
-async function buildMarketStory() {
-  try {
-    const tickers = await usdtTickers();
-    const btc = tickers.get("BTC"), eth = tickers.get("ETH"), sol = tickers.get("SOL");
-    if (!btc || !eth || !sol) return null;
-    const btcCh = btc.change, ethCh = eth.change, solCh = sol.change;
-    const spread = Math.max(Math.abs(btcCh - ethCh), Math.abs(btcCh - solCh));
-    if (!(Math.abs(btcCh) >= 1.1 || spread >= 2.0)) return null;
-
-    const riskOff = btcCh < -1.1 || (btcCh < 0 && (ethCh < btcCh - 1 || solCh < btcCh - 1));
-    const riskOn = btcCh > 1.1 && ethCh > 0 && solCh > 0;
-    const dir: "Risk-on" | "Risk-off" | "Neutral" = riskOff ? "Risk-off" : riskOn ? "Risk-on" : "Neutral";
-    const impact = Math.min(9.6, Math.max(7.0, 7.0 + Math.abs(btcCh) * 0.75 + spread * 0.35));
-    const publishedAt = new Date().toISOString();
-    const price = btc.price;
-    const title = riskOff
-      ? `BTC ${price.toLocaleString("en-US", { maximumFractionDigits: 0 })} under pressure as ETH/SOL lag ${btcCh.toFixed(1)}% 24h`
-      : riskOn
-        ? `BTC ${price.toLocaleString("en-US", { maximumFractionDigits: 0 })} leads a broad crypto rebound at ${btcCh.toFixed(1)}% 24h`
-        : `BTC ${price.toLocaleString("en-US", { maximumFractionDigits: 0 })} diverges from ETH/SOL as crypto breadth thins`;
-    const summary = `Live market structure: BTC ${btcCh >= 0 ? "+" : ""}${btcCh.toFixed(1)}%, ETH ${ethCh >= 0 ? "+" : ""}${ethCh.toFixed(1)}%, SOL ${solCh >= 0 ? "+" : ""}${solCh.toFixed(1)}% over 24h. This is a chart-derived alert; no external headline is required.`;
-    const guidance = guidanceFor(dir);
-
-    return {
-      title, link: "", source: "Live Market Structure", publishedAt, impact, priority: impact + 2.5,
-      tag: "BTC", direction: dir, urgency: "NOW" as const, curationVersion: 3, window: windowFor(impact), confidence: 82,
-      affected: ["BTC", "ETH", "SOL", "ALT"], why: [summary, ...whyFor("BTC", dir).slice(1)],
-      whatToDo: guidance.whatToDo, avoid: guidance.avoid, whatToWatch: guidance.watch,
-      invalidation: guidance.invalidations[0], regime: regimeFor(dir), bias: biasFor(dir, "BTC"),
-      sharpHeadline: title, narrative: guidance.narrative, tradableSetup: guidance.setup,
-      finalAction: guidance.final,
-      triggerRows: guidance.triggers.map((trigger, i) => ({ watch: guidance.watch[i], trigger, invalidation: guidance.invalidations[i] })),
-      bullCase: guidance.bull, bearCase: guidance.bear, ageHours: 0,
-    };
-  } catch {
-    return null;
-  }
-}
-
 const curate = (stories: any[]) => stories
-  .filter((story) => story?.curationVersion === 3 && Number(story.impact) >= MIN_IMPACT && hoursSince(story.publishedAt) < MAX_AGE_HOURS)
+  .filter((story) => story?.curationVersion === 4 && Number(story.impact) >= MIN_IMPACT && hoursSince(story.publishedAt) < MAX_AGE_HOURS)
   .map((story) => ({ ...story, ageHours: Math.round(hoursSince(story.publishedAt) * 10) / 10, urgency: urgencyFor(Number(story.impact), story.publishedAt) }));
 
 async function collect(): Promise<any[]> {
@@ -280,8 +248,6 @@ async function collect(): Promise<any[]> {
   }));
   if (responses.every((r) => r.status === "rejected")) throw new Error("no news feed answered");
   const stories = responses.flatMap((r) => r.status === "fulfilled" ? r.value : []);
-  const marketStory = await buildMarketStory();
-  if (marketStory) stories.push(marketStory);
 
   const unique = new Map<string, any>();
   for (const story of stories) {

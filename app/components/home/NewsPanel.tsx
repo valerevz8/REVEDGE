@@ -54,7 +54,7 @@ export default function NewsPanel({ news, failed, id }: { news: News | null; fai
   if (!stories.length) return <p className="hv-empty">{id ? "Belum ada berita berdampak besar dalam 36 jam terakhir. HALVER hanya menampilkan yang skornya 7 ke atas." : "No high-impact news in the last 36 hours. HALVER only shows stories scoring 7 or more."}</p>;
   const open = stories.find((s) => s.eventId === picked) ?? stories[0];
   return (
-    <div className="hv-news">
+    <><div className="hv-news">
       {stories.map((story, i) => {
         const on = story === open;
         return [
@@ -66,5 +66,6 @@ export default function NewsPanel({ news, failed, id }: { news: News | null; fai
         ];
       })}
     </div>
+    <p className="hv-fine">{id ? "Skor dampak dan arah berita dibaca dari kata kunci dan sumbernya, belum di-backtest." : "Impact and direction are read from key words and the source. They are not backtested."}</p></>
   );
 }
