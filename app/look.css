@@ -169,3 +169,4 @@
 }
 @media(max-width:760px) and (prefers-reduced-transparency:reduce){.hv-glass{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.hv-glass::after{background:none}}
 .hv-why>.hv-fine{margin-top:14px}
+.hv-block .hv-sub{margin:26px 0 12px;font-size:14px;font-weight:600}.hv-big.word b{font-size:30px;letter-spacing:-.03em}.hv .hv-big.word b.up{color:var(--green)}.hv .hv-big.word b.down{color:var(--red)}

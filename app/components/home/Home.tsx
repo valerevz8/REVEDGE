@@ -7,7 +7,7 @@ import { ASSETS, isAsset, isCoin, type Asset } from "../../../lib/assets";
 import type { AssetRisk } from "../../../lib/risk/risk";
 import type { Predictions } from "../../../lib/predict/predict";
 import { quoteOf, type Span } from "../../lib/chart";
-import { nameOf, num, say } from "../../lib/copy";
+import { nameOf, num, say, signed } from "../../lib/copy";
 import { colorStyle, useColors } from "../../lib/colors";
 import { usePreferences } from "../Preferences";
 import { useGuesses } from "../../lib/guesses";
@@ -76,6 +76,7 @@ export default function Home() {
   const value = useLive<Value>(view === "invest" && ASSETS[asset].kind !== "basket" ? `/api/halver/value?asset=${asset}` : null, 30 * 60_000);
   const map = useLive<DayMap>("/api/halver/map", 5 * 60_000), pieces = holdings.use().list.length, plan = saving.use();
   const breakouts = useLive<Breakouts>("/api/halver/breakout", 3 * 60_000);
+  const elsewhere = useLive<Today>(tab === "market" && asset !== "BTC" ? "/api/halver/today?asset=BTC" : null, 5 * 60_000), todayBtc = asset === "BTC" ? today : elsewhere;
   const [side, setSide] = useState<Side>("none");
   const [context, setContext] = useState("");
   const [lost, setLost] = useState(false);
@@ -128,6 +129,7 @@ export default function Home() {
   const report = (key: string, next: Status) => setStatus((old) => (JSON.stringify(old[key]) === JSON.stringify(next) ? old : { ...old, [key]: next }));
   const rupiah = market.data?.quotes?.USDIDR.value ?? null, size = (next: Draft) => { setDraft(next); go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); };
   const sides = map.data?.rows.map((r) => sideOfBull(r.bull[view])) ?? [], bulls = sides.filter((s) => s === "bull").length, bears = sides.filter((s) => s === "bear").length, score = value.data?.asset === asset ? value.data.score : null, lean = bias.data?.asset === asset ? bias.data.bull.trade : null;
+  const alts = market.data?.total3Change ?? null;
   const tile: Record<Tab, { name: string; brief: [name: string, state: string]; state: string; tone?: string }> = {
     plan: { name: id ? "Trading plan" : "Trading plan", brief: [id ? "Plan" : "Plan", lean === null ? "–" : biasName(lean, id).split(" ")[0].toLowerCase()], state: lean === null ? "" : biasName(lean, id) },
     map: { name: id ? "Overview" : "Overview", brief: [id ? "Overview" : "Overview", sides.length ? `${bulls}▲ ${bears}▼` : "–"], state: sides.length ? `${bulls} ▲  ${bears} ▼` : "" },
@@ -139,7 +141,7 @@ export default function Home() {
     trap: { name: id ? "Breakout atau fakeout?" : "Breakout or fakeout?", brief: [id ? "Breakout" : "Breakout", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : "–") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Breakout, peluang bertahan" : "Breakout, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada breakout" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
     event: { name: id ? "Event berikutnya" : "Next event", brief: ["Event", event ? (event.utcMs > now ? left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ") : id ? "baru rilis" : "just out") : "–"], state: event ? `${type === "MACRO" ? say(event.title, id) : type} ${event.utcMs > now ? `${id ? "dalam" : "in"} ${left(event.utcMs - now, id)}` : id ? "baru rilis" : "just out"}` : calendar.data ? (id ? "Belum ada" : "None soon") : "", tone: event && event.utcMs - now < 24 * 3600_000 ? "gold" : undefined },
     news: { name: id ? "Berita penting" : "Key news", brief: [id ? "Berita" : "News", stories[0] ? `${num(stories[0].impact, id)}/10` : "–"], state: stories[0] ? `${num(stories[0].impact, id)}/10, ${ago(stories[0].publishedAt, id)}` : news.data ? (id ? "Sedang sepi" : "Quiet") : news.failed ? (id ? "Tidak termuat" : "Not loaded") : "" },
-    market: { name: id ? "Kondisi market" : "Market conditions", brief: ["Market", suite.data ? `${suite.data.vex.score}/100` : "–"], state: suite.data ? `${suite.data.vex.score}/100, ${say(suite.data.vex.state, id).toLowerCase()}` : "" },
+    market: { name: id ? "Kondisi market" : "Market conditions", brief: ["Market", alts === null ? "–" : `Alt ${signed(alts, id)}`], state: alts === null ? "" : `TOTAL3 ${signed(alts, id)}` },
     record: { name: id ? "Track record" : "Track record", brief: [id ? "Bukti" : "Proof", mine ? `±${num(mine.horizons.h24.report.error * 100, id)}` : "–"], state: mine ? `${id ? "Rata-rata error" : "Average error"} ${num(mine.horizons.h24.report.error * 100, id)} ${id ? "poin" : "points"}` : "" },
   };
 
@@ -190,7 +192,7 @@ export default function Home() {
             : tab === "trap" ? <TrapPanel data={breakouts.data} failed={breakouts.failed} asset={asset} price={price?.price} change={price?.change ?? undefined} id={id} />
             : tab === "event" ? (calendar.data ? <EventPanel events={events} live={live.data} liveFailed={live.failed} risk={riskBtc.data} forecast={dataBtc} id={id} /> : <Waiting failed={calendar.failed} id={id} lines={6} />)
             : tab === "news" ? <NewsPanel news={news.data} failed={news.failed} id={id} />
-            : tab === "market" ? <MarketPanel suite={suite.data} failed={suite.failed} live={live.data} market={market.data} next={event} events={events} id={id} />
+            : tab === "market" ? <MarketPanel suite={suite.data} failed={suite.failed} live={live.data} market={market.data} risk={riskBtc.data} up={dataBtc?.up ?? 0.5} today={todayBtc.data?.asset === "BTC" ? todayBtc.data : null} now={now} next={event} events={events} id={id} />
             : <RecordPanel asset={asset} risk={mine} id={id} />}
         </div>
       </section>
