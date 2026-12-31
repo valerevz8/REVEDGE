@@ -19,6 +19,7 @@ import Compass from "./Compass";
 import DcaPanel from "./Dca";
 import EventPanel, { currentEvent, eventType, left } from "./EventPanel";
 import FolioPanel from "./Folio";
+import GlassBar from "./Glass";
 import MapPanel from "./MapPanel";
 import MarketPanel from "./MarketPanel";
 import NewsPanel, { ago, fresh } from "./NewsPanel";
@@ -62,7 +63,7 @@ export default function Home() {
   const [asset, setAsset] = useState<Asset>("BTC");
   const [tab, setTab] = useState<Tab>("plan");
   const [sharing, setSharing] = useState<{ horizon: HorizonKey; span: Span; calls?: boolean; week?: Record<string, number> } | null>(null);
-  const work = useRef<HTMLElement>(null);
+  const work = useRef<HTMLElement>(null), sheet = useRef<HTMLDivElement>(null);
 
   const forecast = useLive<Forecast>("/api/halver/forecast", 60_000);
   const risk = useLive<AssetRisk>(`/api/halver/risk?asset=${asset}`, 3 * 60_000);
@@ -166,6 +167,7 @@ export default function Home() {
 
 
       <section className="shell hv-work" ref={work}>
+        <GlassBar panel={sheet}>
         <div className="hv-tabs" role="tablist" aria-label={id ? "Bagian" : "Sections"}>
           {TABS[view].map((key, i) => (
             <button key={key} type="button" role="tab" id={`tab-${key}`} aria-controls="hv-panel" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => go(key)}
@@ -174,7 +176,8 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
+        </GlassBar>
+        <div className="hv-panel" ref={sheet} role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
           {/* The guess stands on top of whatever opens first, in both views. The prediction tab brings its own. */}
           {(tab === "plan" || tab === "value") && now > 0 && <Duel key={asset} asset={asset} up={called?.up ?? null} live={price?.price} now={now} id={id} />}
           {tab === "plan" ? <PlanPanel asset={asset} live={price?.price} risk={mine} today={today.data?.asset === asset ? today.data : null} bias={bias.data?.asset === asset ? bias.data : null} list={saved.list} rate={rupiah} now={now} onSize={size} id={id} />
