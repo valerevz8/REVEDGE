@@ -21,9 +21,9 @@ function Window({ asset, watched, id }: { asset: Asset; watched: number; id: boo
   const t = (a: string, b: string) => (id ? a : b), { where, busy, problem, choices, scheduled } = useAlerts(), dialog = useRef<HTMLDialogElement>(null);
   const [group, setGroup] = useState(() => groupOf(asset)), [test, setTest] = useState<"sending" | "sent" | "failed" | null>(null);
   useEffect(() => { const node = dialog.current; node?.showModal(); node?.focus(); return () => node?.close(); }, []);
-  const works = where === "off" || where === "on", nothing = !choices.positions && !choices.events && !choices.patterns.length && !choices.guesses && !choices.brief && !choices.weekly;
+  const works = where === "off" || where === "on", nothing = !choices.positions && !choices.events && !choices.patterns.length && !choices.guesses && !choices.brief && !choices.weekly && !(choices.turns && choices.patterns.length);
   const pick = (a: Asset) => choose({ patterns: choices.patterns.includes(a) ? choices.patterns.filter((x) => x !== a) : ASSET_KEYS.filter((x) => x === a || choices.patterns.includes(x)) });
-  const row = (key: "positions" | "events" | "guesses" | "brief" | "weekly", name: string, text: string) => <label className="hv-switch"><span><b>{name}</b><small>{text}</small></span><input type="checkbox" role="switch" checked={choices[key]} onChange={(e) => choose({ [key]: e.target.checked })} /></label>;
+  const row = (key: "positions" | "events" | "guesses" | "brief" | "weekly" | "turns", name: string, text: string) => <label className="hv-switch"><span><b>{name}</b><small>{text}</small></span><input type="checkbox" role="switch" checked={choices[key]} onChange={(e) => choose({ [key]: e.target.checked })} /></label>;
   return (
     <dialog className="hv-share hv-account hv-alerts" ref={dialog} tabIndex={-1} aria-label={t("Notifikasi", "Alerts")} onClose={() => openAlerts(false)} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}>
       <div className="hv-share-in">
@@ -44,7 +44,8 @@ function Window({ asset, watched, id }: { asset: Asset; watched: number; id: boo
           {row("guesses", t("Hasil tebakan", "Guess results"), t("Saat tebakanmu di Kamu vs HALVER selesai.", "When a guess in You vs HALVER is over."))}
           {row("brief", t("Brief pagi", "Morning brief"), t("Jam 07.00 WIB: bullish atau bearish, boleh trade atau jangan dulu, rentang hari ini, rilis besar, dan posisimu.", "At 07:00 Jakarta time: bullish or bearish, whether today is a day to trade, the range, big releases and your positions."))}
           {row("weekly", t("Rapor mingguan", "Weekly review"), t("Minggu jam 19.00 WIB: rilis minggu depan, dan ajakan cek hasilmu.", "Sundays at 19:00 Jakarta time: next week's releases, and a nudge to look at your results."))}
-          <fieldset className="hv-asks"><legend><b>{t("Pola chart tembus", "Chart pattern breaks")}</b><small>{t("Saat candle ditutup di luar polanya.", "When a candle closes outside the pattern.")}</small></legend>
+          {row("turns", t("Arah berubah", "Direction turns"), t("Saat aset yang kamu ikuti pindah antara Bullish, Netral, dan Bearish.", "When an asset you follow moves between Bullish, Neutral and Bearish."))}
+          <fieldset className="hv-asks"><legend><b>{t("Aset yang kamu ikuti", "Assets you follow")}</b><small>{t("Kabar saat candle ditutup di luar pola chart-nya, dan saat arahnya berubah kalau dinyalakan.", "News when a candle closes outside its chart pattern, and when its direction turns if switched on.")}</small></legend>
             <div className="hv-choice" role="group">{(Object.keys(GROUPS) as Group[]).map((g) => { const n = choices.patterns.filter((a) => groupOf(a) === g).length; return <button key={g} type="button" aria-pressed={g === group} onClick={() => setGroup(g)}>{{ crypto: "Crypto", forex: "Forex", index: t("Indeks", "Indices") }[g]}{n > 0 && <i>{n}</i>}</button>; })}</div>
             <div className="hv-chips">{ASSET_KEYS.filter((a) => groupOf(a) === group).map((a) => <button key={a} type="button" aria-pressed={choices.patterns.includes(a)} onClick={() => pick(a)}>{nameOf(a, id)}</button>)}</div>
           </fieldset>

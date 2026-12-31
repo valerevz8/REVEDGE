@@ -19,7 +19,7 @@ import type { SavedPosition } from "../position";
 import { track, type Shape } from "../predict/pattern";
 import { basketWeights, candles } from "../risk/series";
 import { appendBlob, within } from "../store";
-import type { Bias } from "../bias";
+import { settled, type Bias, type Side } from "../bias";
 import { judge, type Today } from "../today";
 import { allDevices, dropDevice, saveSent, send, type Note } from "./store";
 import type { Device } from "./types";
@@ -28,6 +28,8 @@ const MINUTE = 60_000, HOUR = 60 * MINUTE;
 /** Price now, and how far it reached since the last check. */
 type Reach = { price: number; high: number; low: number };
 type Break = { asset: Asset; shape: Shape; side: 1 | -1; level: number; at: number; daily: boolean };
+/** The last settled side of an asset, and when it changed. */
+type Turned = Partial<Record<Asset, { side: Side; from: Side; at: number; bull: number }>>;
 type Due = { key: string; note: Note; /** Seconds a phone that is off may still get it. */ ttl: number; /** Later than this the same key may be sent again. */ again?: number };
 
 /** One-minute candles catch a touch that is already over when the check runs. */
@@ -74,6 +76,28 @@ export function aboutRelease(e: Release, device: Device, now: number, id: boolea
 export function aboutBreak(b: Break, id: boolean): Due {
   const name = nameOf(b.asset, id), up = b.side > 0, level = priceText(b.level, b.asset, id), candle = b.daily ? "1D" : "4H";
   return { key: `b:${b.asset}:${b.shape}:${b.at}`, ttl: 4 * 3600, note: { url: `/?asset=${b.asset}#predict`, tag: `break-${b.asset}`, title: id ? `${name} tembus ke ${up ? "atas" : "bawah"}` : `${name} broke ${up ? "up" : "down"}`, body: id ? `Keluar dari ${shapeName(b.shape, id)}. Candle ${candle} ditutup ${up ? "di atas" : "di bawah"} ${level}, ${day(b.at, id)}.` : `It left the ${shapeName(b.shape, id)}. The ${candle} candle closed ${up ? "above" : "below"} ${level}, ${day(b.at, id)}.` } };
+}
+
+/** Remembers the side of every followed asset and answers with those that changed within the last hours. */
+async function turnsOf(assets: Asset[], now: number): Promise<Turned> {
+  const read = (await Promise.allSettled(assets.map(async (asset) => [asset, (await within(15_000, `${asset} bias`, getBias(asset))).bull.trade] as const))).flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  if (!read.length) return {};
+  const saved = await appendBlob<Turned>("bias-sides-v1", (old) => {
+    const next: Turned = { ...old };
+    let changed = false;
+    for (const [asset, bull] of read) {
+      const before = old?.[asset], side = settled(bull, before?.side ?? null);
+      // At most one turn in twenty hours, so an asset on the edge does not keep ringing.
+      if (!before) next[asset] = { side, from: side, at: 0, bull }; else if (side !== before.side && now - before.at > 20 * HOUR) next[asset] = { side, from: before.side, at: now, bull }; else continue;
+      changed = true;
+    }
+    return changed ? next : null;
+  });
+  return Object.fromEntries(Object.entries(saved ?? {}).filter(([, v]) => v!.at > now - 6 * HOUR));
+}
+export function aboutTurn(asset: Asset, v: NonNullable<Turned[Asset]>, id: boolean): Due {
+  const name = nameOf(asset, id), word = (side: Side) => ({ bull: "Bullish", bear: "Bearish", even: id ? "Netral" : "Neutral" })[side];
+  return { key: `t:${asset}:${v.at}`, ttl: 6 * 3600, note: { url: `/?asset=${asset}#plan`, tag: `turn-${asset}`, title: id ? `${name} pindah ke ${word(v.side)}` : `${name} turned ${word(v.side)}`, body: id ? `Dari ${word(v.from)} ke ${biasName(v.bull, id)}. Ini keadaan sekarang, bukan tebakan besok. Lihat tanda yang berubah.` : `From ${word(v.from)} to ${biasName(v.bull, id)}. This is the state now, not a guess for tomorrow. See which signs changed.` } };
 }
 
 export function aboutGuess(g: Guess, change: number, id: boolean): Due {
@@ -132,9 +156,11 @@ export async function checkAlerts(): Promise<Checked> {
     Promise.allSettled([...ended.values()].map(async (g) => [g.key, await within(10_000, `${g.asset} result`, settle(g.asset, g.at, g.until))] as const)).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
     Promise.allSettled(early.map(async (asset): Promise<[Asset, Morning]> => { const [p, today, bias] = await Promise.all([within(15_000, `${asset} morning`, getPredictions(asset)), within(15_000, `${asset} day`, getToday(asset)).catch(() => null), within(15_000, `${asset} bias`, getBias(asset)).catch(() => null)]), { low, high, up } = p.spans.h24; return [asset, { asset, price: p.price, low, high, up, today, bias }]; })).then((all) => new Map(all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])))),
   ]);
-  const [reach, breaks] = await Promise.all([
+  const followed = [...new Set(devices.flatMap((d) => (d.device.choices.turns ? d.device.choices.patterns : [])))];
+  const [reach, breaks, turned] = await Promise.all([
     Promise.all(held.map(async (asset) => { const price = quoteOf(market, asset)?.price; return [asset, price ? await reachOf(asset, price, turn.since, positions) : null] as const; })).then((list) => new Map(list)),
     turn.patterns ? Promise.allSettled(watched.map((asset) => within(12_000, `${asset} pattern`, breakOf(asset)))).then((all) => all.flatMap((r) => (r.status === "fulfilled" && r.value && now - r.value.at < 6 * HOUR ? [r.value] : []))) : [],
+    turn.patterns && followed.length ? turnsOf(followed, now).catch(() => ({}) as Turned) : ({} as Turned),
   ]);
   const soon = releasesSoon(now);
   let count = 0;
@@ -146,6 +172,7 @@ export async function checkAlerts(): Promise<Checked> {
       ...device.guesses.flatMap((g) => (results.has(g.key) ? [aboutGuess(g, results.get(g.key)!, id)] : [])),
       ...(choices.brief && mornings.has(morningAsset(device)) ? [aboutMorning(mornings.get(morningAsset(device))!, device, now, id)] : []),
       ...(choices.weekly && isWeekly(now) ? [aboutWeek(now, id)] : []),
+      ...(choices.turns ? choices.patterns.flatMap((a) => (turned[a] ? [aboutTurn(a, turned[a], id)] : [])) : []),
       ...breaks.filter((b) => choices.patterns.includes(b.asset)).map((b) => aboutBreak(b, id)),
     ].filter((d): d is Due => d !== null && (!sent[d.key] || (d.again !== undefined && now - sent[d.key] > d.again))).slice(0, 5);
     if (!due.length) return;

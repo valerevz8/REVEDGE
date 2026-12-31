@@ -45,6 +45,27 @@ const ID: Section[] = [
     "HALVER menilai seberapa berisiko harinya, bukan ke mana harganya. Itu bagian yang memang bisa diperkirakan: hari yang ditandai lebih liar memang lebih sering bergerak liar. Angka ujinya per aset ada di dalam barisnya, dihitung dari data yang sudah ada sebelum hari itu dimulai. Perkiraannya menggabungkan beberapa hari terakhir, 30 hari, dan setahun, jadi bisa berbeda dari Volatilitas di bawah chart yang hanya melihat beberapa hari terakhir.",
     "Boleh bukan berarti pasti untung, dan Jangan dulu bukan berarti pasti rugi. Tidak trade juga sebuah keputusan.",
   ] },
+  { key: "rencana", title: "Rencana hari ini", blocks: [
+    "Tab Rencana menulis apa yang ditunggu hari ini sebelum kejadian. Ada level penting di atas dan di bawah harga, lalu apa artinya kalau salah satunya tembus.",
+    { table: [["Pita emas", "Tempat 8 dari 10 hari berakhir."], ["Kesentuh", "Peluang harga menyentuh level itu dalam 24 jam."], ["Sasaran", "Level berikutnya yang jaraknya sepadan dengan risikonya, atau batas gerakan tiga hari."], ["Batal", "Harga yang membuktikan idenya salah. Jaraknya bertahan 8 dari 10 kali dalam sehari."], ["Hasil dibanding risiko", "Jarak ke sasaran dibagi jarak ke batal. Di bawah 1x belum sepadan."], ["Masih di luar sehari kemudian", "Dari semua tembusan level terdekat di masa lalu, berapa yang masih bertahan sehari setelahnya."]] },
+    "Levelnya dari titik balik harga di 120 candle terakhir: candle 4H untuk crypto, candle 1D untuk yang lain. Rencana ini tidak menebak atas atau bawah yang tembus duluan. Tiga jam sebelum sampai satu jam sesudah rilis besar, tulisannya jadi Hari ini nunggu dulu.",
+  ] },
+  { key: "peta", title: "Peta semua aset", blocks: [
+    "Tab Peta menaruh semua aset di satu layar: condong ke mana, berubah atau tidak dari kemarin, dan boleh trade atau tidak. Di mode Investor kolom terakhirnya menunjukkan murah atau mahal. Ketuk satu baris untuk membuka asetnya.",
+  ] },
+  { key: "murah", title: "Murah atau mahal", blocks: [
+    "Di mode Investor, tiap aset dinilai 0 sampai 100 terhadap sejarahnya sendiri. Nilainya rata-rata dari tiga peringkat: harga terhadap rata-rata 200 hari, terhadap rata-rata dua tahun, dan jarak dari puncak tertingginya.",
+    { table: [["0 – 19", "Murah banget"], ["20 – 39", "Murah"], ["40 – 59", "Wajar"], ["60 – 79", "Mahal"], ["80 – 100", "Mahal banget"]] },
+    "Murah bukan berarti pasti naik. Tabel di dalamnya menunjukkan apa yang terjadi setahun setelah hari-hari seperti itu, dan untuk beberapa aset beli waktu murah memang tidak lebih untung. Kolom Tahun terpisah menunjukkan berapa kali kondisinya benar-benar terjadi. Makin kecil angkanya, makin lemah buktinya.",
+  ] },
+  { key: "cicil", title: "Rencana cicil", blocks: [
+    "Isi budget per bulan, lama cicilan, dan tanggalnya. HALVER menghitung jumlah untuk tanggal beli berikutnya dan menunjukkan hasil rencana yang sama di masa lalu. Tombol kalender memasang pengingat bulanan di HP kamu.",
+    "Kalau Tambah waktu murah dinyalakan, jumlahnya 1,5x budget saat murah banget, 1,25x saat murah, 1x saat wajar, 0,75x saat mahal, dan 0,5x saat mahal banget. HALVER juga menunjukkan apakah cara itu benar-benar membantu waktu diuji. Rencananya hanya disimpan di browser kamu.",
+  ] },
+  { key: "porto", title: "Cek portofolio", blocks: [
+    "Isi nilai tiap aset yang kamu pegang. HALVER menjalankan isinya di sekitar 250 hari bursa terakhir untuk melihat seberapa keras nilainya bisa turun dalam sehari dan sebulan, apakah asetnya benar-benar beda, dan mana yang paling menyumbang rugi. Kalau dihitung dalam rupiah, naik turunnya dolar ikut dihitung.",
+    "Semua hitungannya terjadi di browser kamu dan isinya tidak dikirim ke mana pun. Simulasi pindah 10% ke kas hanya menunjukkan akibatnya, bukan saran untuk menjual.",
+  ] },
   { key: "warna", title: "Warna chart", blocks: [
     "Tombol pengaturan di sebelah 4H, 1D, 3D, dan 1W membuka pilihan warna. Pilih satu pasangan, atau atur warna naik dan turun sendiri. Berlaku di semua chart dan angka naik turun, dan tersimpan di browser yang kamu pakai.",
     "Gambar yang dibagikan tetap memakai warna HALVER.",
@@ -107,7 +128,7 @@ const ID: Section[] = [
   ] },
   { key: "notifikasi", title: "Notifikasi", blocks: [
     "Tombol lonceng di atas chart menyalakan notifikasi di browser yang sedang dipakai. Tidak perlu akun, dan setiap perangkat diatur sendiri.",
-    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."], ["Hasil tebakan", "Saat tebakanmu di Kamu vs HALVER selesai."], ["Brief pagi", "Sekali sehari jam 07.00 WIB: harga dan rentang hari ini untuk aset pertama yang kamu pilih, rilis besar dalam 24 jam, dan jumlah posisi yang dipantau."], ["Rapor mingguan", "Minggu jam 19.00 WIB: rilis minggu depan dan ajakan melihat hasilmu."]] },
+    { table: [["Posisi yang dipantau", "Saat harga sudah menempuh 75% jarak dari entry ke stop, menyentuh stop, atau menyentuh target."], ["Rilis besar", "Satu jam sebelum CPI, FOMC, NFP, dan PPI. ECB dan BoE juga, kalau kamu memantau posisi yang terkait."], ["Arah berubah", "Saat aset yang kamu ikuti pindah antara Bullish, Netral, dan Bearish. Harus lewat batasnya dengan jelas, dan paling banyak sekali dalam 20 jam per aset."], ["Pola chart tembus", "Saat candle ditutup di luar polanya, untuk aset yang kamu pilih."], ["Hasil tebakan", "Saat tebakanmu di Kamu vs HALVER selesai."], ["Brief pagi", "Sekali sehari jam 07.00 WIB: harga dan rentang hari ini untuk aset pertama yang kamu pilih, rilis besar dalam 24 jam, dan jumlah posisi yang dipantau."], ["Rapor mingguan", "Minggu jam 19.00 WIB: rilis minggu depan dan ajakan melihat hasilmu."]] },
     "Harga dicek tiap 5 menit. Untuk BTC, ETH, SOL, dan BNB, sentuhan singkat di antara dua pengecekan ikut terbaca. Untuk aset lain bisa terlewat. Tetap pasang stop di exchange atau broker kamu.",
     "Di iPhone dan iPad, pasang dulu HALVER di Layar Utama lewat tombol Bagikan di Safari, lalu nyalakan dari sana. Perlu versi 16.4 ke atas.",
   ] },
@@ -212,6 +233,27 @@ const EN: Section[] = [
     "HALVER rates how risky the day is, not where price goes. That part can be estimated: days marked as rougher do turn wild more often. The test for each asset is inside the line, using only data known before each day began. It blends the last few days, 30 days and one year, so it can differ from Volatility under the chart, which looks at the last few days only.",
     "Yes does not mean a sure profit and Not now does not mean a sure loss. Not trading is a decision too.",
   ] },
+  { key: "rencana", title: "Plan for today", blocks: [
+    "The Plan tab writes down what to wait for today before it happens: the levels above and below the price, and what it means if one of them breaks.",
+    { table: [["Gold band", "Where 8 in 10 days end."], ["Touched", "The chance that price touches the level within 24 hours."], ["Aim", "The next level far enough away to be worth the risk, or the edge of a three-day move."], ["Wrong if", "The price that proves the idea wrong. That distance survives one day 8 times out of 10."], ["Reward against risk", "Distance to the aim divided by the distance to being wrong. Below 1x is not worth it."], ["Still beyond it a day later", "Of all past breaks of the nearest level, how many still held a day later."]] },
+    "Levels are the turning points of the last 120 candles: 4H candles for crypto, 1D candles for the rest. The plan does not guess which side breaks first. From three hours before to one hour after a big release it says to wait.",
+  ] },
+  { key: "peta", title: "Map of all assets", blocks: [
+    "The Map tab puts every asset on one screen: which way it leans, whether that changed since yesterday, and whether today suits trading it. In the Investor view the last column shows cheap or expensive. Tap a row to open that asset.",
+  ] },
+  { key: "murah", title: "Cheap or expensive", blocks: [
+    "In the Investor view each asset is scored 0 to 100 against its own past. The score is the average of three ranks: price against its 200-day average, against its two-year average, and its distance from the highest peak.",
+    { table: [["0 – 19", "Very cheap"], ["20 – 39", "Cheap"], ["40 – 59", "Fair"], ["60 – 79", "Expensive"], ["80 – 100", "Very expensive"]] },
+    "Cheap does not mean it must rise. The table shows what the year after such days brought, and for some assets buying cheap did not pay better. Separate years counts how often the condition really occurred. The smaller that number, the weaker the evidence.",
+  ] },
+  { key: "cicil", title: "Monthly plan", blocks: [
+    "Fill in a monthly budget, how long, and the day. HALVER works out the amount for the next buying day and shows what the same plan did in the past. The calendar button adds a monthly reminder to your phone.",
+    "With More when cheap switched on, the amount is 1.5x the budget when very cheap, 1.25x when cheap, 1x when fair, 0.75x when expensive and 0.5x when very expensive. HALVER also shows whether that really helped in testing. The plan is kept in your browser only.",
+  ] },
+  { key: "porto", title: "Portfolio check", blocks: [
+    "Enter what each thing you hold is worth. HALVER runs it through about 250 past trading days to see how hard it can fall in a day and in a month, whether the assets are truly different, and which one causes most of the loss. Counted in rupiah, moves of the dollar are included.",
+    "All of this is worked out in your browser and sent nowhere. The simulation of moving 10% to cash only shows the effect; it is not advice to sell.",
+  ] },
   { key: "warna", title: "Chart colours", blocks: [
     "The settings button next to 4H, 1D, 3D and 1W opens the colours. Pick a pair, or set your own for up and down. They apply to every chart and every up or down number, and are kept in the browser you use.",
     "Shared images keep HALVER's colours.",
@@ -274,7 +316,7 @@ const EN: Section[] = [
   ] },
   { key: "notifikasi", title: "Alerts", blocks: [
     "The bell above the chart switches alerts on in the browser you are using. No account needed, and each device has its own settings.",
-    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."], ["Guess results", "When a guess in You vs HALVER is over."], ["Morning brief", "Once a day at 07:00 Jakarta time: price and today's range for the first asset you picked, big releases within 24 hours, and how many positions are watched."], ["Weekly review", "Sundays at 19:00 Jakarta time: next week's releases and a nudge to look at your results."]] },
+    { table: [["Watched positions", "When price has covered 75% of the way from the entry to the stop, touches the stop, or touches the target."], ["Big releases", "One hour before CPI, FOMC, NFP and PPI. Also the ECB and BoE, when you watch a position they affect."], ["Direction turns", "When an asset you follow moves between Bullish, Neutral and Bearish. It has to pass the line clearly, and at most once in 20 hours per asset."], ["Chart pattern breaks", "When a candle closes outside the pattern, for the assets you pick."], ["Guess results", "When a guess in You vs HALVER is over."], ["Morning brief", "Once a day at 07:00 Jakarta time: price and today's range for the first asset you picked, big releases within 24 hours, and how many positions are watched."], ["Weekly review", "Sundays at 19:00 Jakarta time: next week's releases and a nudge to look at your results."]] },
     "Prices are checked every 5 minutes. For BTC, ETH, SOL and BNB, a short touch between two checks is seen as well. For other assets it can be missed. Always keep a stop at your exchange or broker.",
     "On iPhone and iPad, first add HALVER to the Home Screen from Safari's Share button and switch alerts on there. Needs version 16.4 or later.",
   ] },
