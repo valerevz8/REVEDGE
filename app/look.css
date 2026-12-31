@@ -87,3 +87,59 @@
 .hv-call.even b{font-size:34px}.hv .hv-proof{margin:-4px 0 16px!important;color:var(--muted);font-size:14px;line-height:1.5}
 @media(max-width:760px){.hv .hv-today-bar{display:grid;grid-template-columns:1fr auto;padding:14px 18px;gap:5px 14px}.hv-today-ask{grid-column:1/-1;font-size:13px}.hv-today-why{grid-column:1/-1;font-size:14px}.hv-today-bar b{font-size:22px}.hv-today-bar svg{grid-row:2;grid-column:2}.hv-today-more{padding:10px 18px 20px}.hv-day>*+*::before{left:18px;right:18px}.hv-bias-share{grid-column:1/-1;width:100%;height:5px;margin-top:5px}.hv-today-more>.hv-cols+.hv-cols{padding-top:26px;border-top:1px solid var(--line)}.hv-call.even b{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.hv-today-bar,.hv-today-bar svg{transition:none}}
+
+/* Nine sections: each as wide as its name needs, the state below never widens it. */
+@media(min-width:1001px){.hv .hv-tabs{display:flex}.hv .hv-tabs button{flex:1 1 auto;min-width:88px}.hv-tabs b{white-space:nowrap}.hv-tabs span{width:0;min-width:100%}}
+@media(min-width:1001px) and (max-width:1320px){.hv .hv-tabs button{padding-right:12px}.hv-tabs b{font-size:14px}.hv-tabs span{font-size:12.5px}}
+@media(min-width:761px) and (max-width:1000px){.hv .hv-tabs{grid-auto-columns:minmax(112px,1fr)}}
+
+/* the day's plan */
+.hv .hv-plan-lead{font-size:30px;line-height:1.15}.hv-plan>.hv-say{max-width:68ch;margin-top:10px;font-size:16px;line-height:1.55}
+.hv-plan-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:56px;margin-top:34px;align-items:start}
+.hv-levels{position:relative;font-variant-numeric:tabular-nums}
+.hv-levels .band{position:absolute;left:46%;width:26px;margin-left:-13px;border-radius:13px;background:linear-gradient(color-mix(in srgb,var(--gold-soft) 30%,transparent),color-mix(in srgb,var(--gold-soft) 52%,transparent) 50%,color-mix(in srgb,var(--gold-soft) 30%,transparent))}
+.hv-levels>div>i{position:absolute;left:calc(46% - 26px);width:52px;height:2px;margin-top:-1px;border-radius:1px;background:currentColor}
+.hv-levels>div.now>i{left:46%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--text);box-shadow:0 0 0 5px color-mix(in srgb,var(--text) 18%,transparent)}
+.hv .hv-levels p{position:absolute;left:0;width:calc(46% - 40px);margin:0;transform:translateY(-50%);line-height:1.25}.hv .hv-levels p.chance{left:calc(46% + 40px);width:auto}
+.hv-levels p b{display:block;font:600 17px/1.25 Manrope,sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--text)}.hv-levels p span{display:block;color:var(--muted);font-size:12.5px}.hv-levels .now p b{font-size:21px}
+.hv-plan-cases{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.hv-if-then h3{font-size:18px;line-height:1.3}.hv-if-then>p{margin:8px 0 10px;color:var(--muted);font-size:14px;line-height:1.5}.hv-if-then .hv-btn{margin-top:16px}
+.hv .hv-plan-foot{display:flex;flex-wrap:wrap;gap:18px 52px;margin-top:38px;padding-top:26px;border-top:1px solid var(--line)}.hv-plan-foot+.hv-fine{margin-top:22px}
+
+/* the map */
+.hv-map-top{display:grid;grid-template-columns:auto minmax(160px,1fr) auto;align-items:center;gap:12px 32px;margin-bottom:26px}.hv .hv-map-top h2{font-size:24px}
+.hv-map-split{display:flex;gap:3px;height:8px}.hv-map-split i{border-radius:4px;flex:0 0 0}.hv-map-split .up{background:var(--green)}.hv-map-split .flat{background:var(--yellow)}.hv-map-split .down{background:var(--red)}
+.hv .hv-map-top p{display:flex;gap:18px;margin:0;font-size:14px}.hv-map-top p b{font-weight:600}
+.hv-map-table{table-layout:fixed}.hv-map-table tbody tr:not(.group){cursor:pointer;transition:background .2s var(--ease)}.hv-map-table tbody tr:not(.group):hover{background:var(--soft)}
+.hv .hv-map-table th button{padding:0;font:600 15px/1.3 Inter,sans-serif;color:inherit;text-align:left}.hv-map-table small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:400}.hv-map-table b{font-weight:600;font-size:14.5px}
+.hv .hv-map-table .group th{padding:22px 0 6px;border-bottom:0;color:var(--muted);font-size:13px;font-weight:500}.hv-map-table tbody:first-of-type .group th{padding-top:10px}
+.hv-map-table tr[aria-current] th button::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:var(--gold-soft);vertical-align:middle}
+.hv-map-days{display:inline-flex;gap:3px;width:140px;height:34px;vertical-align:middle}.hv-map-days i{position:relative;flex:1}.hv-map-days i::before{content:"";position:absolute;left:0;right:0;bottom:50%;height:var(--size);border-radius:2px;background:var(--yellow)}.hv-map-days i[data-up="false"]::before{bottom:auto;top:50%}.hv-map-days .up::before{background:var(--green)}.hv-map-days .down::before{background:var(--red)}
+
+/* cheap or expensive */
+.hv-scale{margin:6px 0 20px}.hv-scale>div{position:relative;display:flex;gap:3px}.hv-scale i{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--gold-soft) 24%,transparent)}.hv-scale i.on{background:var(--gold-soft)}.hv-scale b{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--text);box-shadow:0 0 0 3px var(--bg)}.hv .hv-scale p{display:flex;justify-content:space-between;margin:9px 0 0;color:var(--muted);font-size:13px}
+.hv-value .hv-rows dt small,.hv-value-years th small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:400}
+.hv-value-past{margin-top:-4px}.hv-value-past svg{display:block;overflow:visible}.hv-value-past .price{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round}.hv-value-past .score{fill:none;stroke:var(--gold-soft);stroke-width:1.8}.hv-value-past .grid{stroke:var(--line)}.hv-value-past .dot{fill:var(--text)}.hv-value-past .spot{fill:var(--gold-soft)}.hv-value-past text{fill:var(--muted);font:500 12px Inter,sans-serif}
+.hv-key i.line{display:inline-block;width:16px;height:2px;margin-right:7px;border-radius:1px;background:var(--text);vertical-align:middle}.hv-key i.line+*,.hv-key i.gold{vertical-align:middle}.hv-value .hv-key i.gold{display:inline-block;width:16px;height:8px;margin-right:7px;border-radius:3px;background:color-mix(in srgb,var(--gold-soft) 55%,transparent)}
+.hv-value-years{margin-top:52px;padding-top:44px;border-top:1px solid var(--line)}.hv-value-years tr[aria-current]{background:color-mix(in srgb,var(--gold-soft) 11%,transparent)}.hv-value-years tr[aria-current] th{padding-left:12px!important}.hv-value-years tr[aria-current] td:last-child{padding-right:12px}.hv-value-years .total>*{color:var(--muted)}
+
+/* monthly plan and portfolio */
+.hv-dca-form{display:grid;grid-template-columns:1.6fr 1fr;gap:18px 16px}.hv-dca-form .wide{grid-column:1/-1}.hv-dca-money{display:flex;gap:8px}.hv-dca-money .hv-choice{flex:none}.hv-dca-money .hv-choice button{min-width:44px;text-align:center}
+.hv-field select{width:100%;height:44px;padding:0 36px 0 13px;border:0;border-radius:11px;background:var(--mid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398958e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 10px center/20px no-repeat;color:var(--text);font:600 16px Inter,sans-serif;appearance:none;outline:none}.hv-field select:focus{box-shadow:0 0 0 2px var(--gold-soft)}.hv-field select option{background:var(--panel);color:var(--text)}
+.hv-dca .hv-rows>div[aria-current]{background:color-mix(in srgb,var(--gold-soft) 11%,transparent);margin:0 -12px;padding-inline:12px;border-radius:10px;border-bottom-color:transparent}
+.hv .hv-dca-dates{margin:16px 0;color:var(--muted);font-size:14px;line-height:1.5}.hv-dca>.hv-fine,.hv-folio>.hv-fine,.hv-map>.hv-fine{margin-top:32px}
+.hv-folio .hv-block-head{margin-bottom:16px}.hv-folio-add{display:grid;grid-template-columns:1fr 1.1fr auto;gap:12px;align-items:end}
+.hv .hv-folio-list{margin:22px 0 0;padding:0;list-style:none}.hv-folio-list li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(40px,1fr) 44px minmax(96px,auto) 32px;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--line);font-size:14px}.hv-folio-list li>span:nth-child(2){height:6px}.hv-folio-list i{display:block;height:6px;border-radius:3px;background:var(--gold-soft)}.hv-folio-list b{font-weight:600;text-align:right}.hv-folio-list em{font-style:normal;text-align:right;color:var(--muted)}.hv .hv-folio-list button{width:32px;height:32px;border-radius:50%;color:var(--muted);font-size:20px;text-align:center}.hv .hv-folio-list button:hover{background:var(--soft);color:var(--text)}
+.hv .hv-folio-total{display:flex;justify-content:space-between;margin:14px 44px 0 0;font-size:15px}.hv-folio-total b{font-weight:600}
+@media(max-width:1000px){.hv-plan-body{gap:36px}.hv-plan-cases{grid-template-columns:1fr;gap:32px}}
+@media(max-width:760px){
+  .hv .hv-plan-lead{font-size:25px}.hv-plan-body{grid-template-columns:minmax(0,1fr);gap:30px}.hv-levels .band,.hv-levels>div.now>i{left:50%}.hv-levels>div>i{left:calc(50% - 26px)}.hv .hv-levels p{width:calc(50% - 36px)}.hv .hv-levels p.chance{left:calc(50% + 40px)}
+  .hv-if-then+.hv-if-then{padding-top:28px;border-top:1px solid var(--line)}.hv-if-then .hv-btn{width:100%}.hv .hv-plan-foot{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+  .hv-map-top{grid-template-columns:1fr}.hv .hv-map-table small{font-size:12px}.hv-map-table b{font-size:14px}.hv-map-table th:first-child{width:31%}
+  .hv-value-years{margin-top:34px;padding-top:34px}.hv-dca .hv-btn{width:100%}.hv-dca-form{grid-template-columns:1fr 92px}
+  .hv-folio-add{grid-template-columns:1fr 1fr}.hv-folio-add .hv-btn{grid-column:1/-1}.hv-folio-list li{grid-template-columns:minmax(0,1fr) 40px auto 32px}.hv-folio-list li>span:nth-child(2){display:none}
+}
+.hv-value .hv-final,.hv-folio .hv-final{margin-top:24px}.hv-dca .hv-rows+.hv-say{margin-top:16px}.hv-folio .hv-bets{margin-top:4px}
+.hv .hv-stats.hv-plan-foot{margin-top:38px;padding-inline:0}
+@media(min-width:761px) and (max-width:1000px){.hv .hv-tabs{display:flex}.hv .hv-tabs button{flex:1 0 auto;min-width:92px}.hv-tabs b{white-space:nowrap}.hv-tabs span{width:0;min-width:100%}.hv-folio-add{grid-template-columns:1.25fr 1fr auto;gap:10px}}
+@media(max-width:760px){.hv-map-table{table-layout:auto}.hv .hv-stats.hv-plan-foot>div{padding:0;border:0}.hv-map-table td b{white-space:nowrap}}

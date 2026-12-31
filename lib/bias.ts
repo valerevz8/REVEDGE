@@ -21,6 +21,12 @@ export type Side = "bull" | "bear" | "even";
  */
 export const bullOf = (signs: Sign[]) => (signs.reduce((s, x) => s + (x.vote + 1) / 2, 0) + 1) / (signs.length + 2);
 export const sideOfBull = (bull: number): Side => (bull >= 0.575 ? "bull" : bull <= 0.425 ? "bear" : "even");
+/** The side after a new reading: it has to pass the line clearly, or the old side stays. */
+export function settled(bull: number, before: Side | null): Side {
+  const side = sideOfBull(bull);
+  if (!before || side === before) return side;
+  return side === "bull" ? (bull >= 0.6 ? side : before) : side === "bear" ? (bull <= 0.4 ? side : before) : bull > 0.44 && bull < 0.56 ? side : before;
+}
 export const inLens = (signs: Sign[], lens: Lens) => signs.filter((s) => LENS[lens].includes(PART[s.key]));
 
 /** What came after days in the same state: how many, and the share that was higher after a short and a longer wait. */
