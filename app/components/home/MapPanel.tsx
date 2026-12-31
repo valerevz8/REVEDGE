@@ -43,7 +43,7 @@ export default function MapPanel({ data, failed, market, lens, now, asset, onAss
         <p><b className="up">{bulls} bullish</b><b className="flat">{evens} {t("netral", "neutral")}</b><b className="down">{bears} bearish</b></p>
       </div>
       <table className="hv-table hv-map-table">
-        <thead><tr><th scope="col">{t("Aset", "Asset")}</th><th scope="col" className="wide">{t("24 jam", "24 hours")}</th><th scope="col">{lens === "trade" ? t("Bias hari ini", "Bias today") : t("Bias jangka panjang", "Long-term bias")}</th><th scope="col" className="wide">{t("14 hari", "14 days")}</th><th scope="col">{lens === "trade" ? t("Boleh trade?", "Trade it?") : t("Valuasi", "Valuation")}</th></tr></thead>
+        <thead><tr><th scope="col">{t("Aset", "Asset")}</th><th scope="col" className="wide">{t("24 jam", "24 hours")}</th><th scope="col">{lens === "trade" ? t("Bias sekarang", "Bias now") : t("Bias jangka panjang", "Long-term bias")}</th><th scope="col" className="wide">{t("14 hari", "14 days")}</th><th scope="col">{lens === "trade" ? t("Boleh trade?", "Trade it?") : t("Valuasi", "Valuation")}</th></tr></thead>
         {(Object.keys(GROUPS) as Group[]).map((g) => <tbody key={g}><tr className="group"><th colSpan={5} scope="rowgroup">{{ crypto: "Crypto", forex: "Forex", index: t("Indeks", "Indices") }[g]}</th></tr>{rows.filter((r) => (GROUPS[g] as readonly Asset[]).includes(r.asset)).map(line)}</tbody>)}
       </table>
       <dl className="hv-stats hv-plan-foot">

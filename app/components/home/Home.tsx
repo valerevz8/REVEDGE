@@ -27,6 +27,7 @@ import Header from "./Header";
 import Invest from "./Invest";
 import PlanPanel from "./Plan";
 import Duel from "./Duel";
+import RadarStrip from "./Radar";
 import PredictPanel, { callOf, oddsOf } from "./PredictPanel";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
@@ -43,6 +44,7 @@ import { holdings, saving } from "../../lib/dca";
 import { scoreName } from "../../lib/value";
 import type { CalendarEvent, Live, Market, News, Suite } from "./types";
 import { named } from "../../../lib/predict/side";
+import type { Radar } from "../../../lib/radar";
 import type { Today } from "../../../lib/today";
 import type { HorizonKey } from "../../../lib/risk/math";
 import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
@@ -67,6 +69,7 @@ export default function Home() {
   const predictions = useLive<Predictions>(`/api/halver/predict?asset=${asset}`, 5 * 60_000);
   const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
   const today = useLive<Today>(`/api/halver/today?asset=${asset}`, 5 * 60_000);
+  const radar = useLive<Radar>(`/api/halver/radar?asset=${asset}`, 5 * 60_000);
   const bias = useLive<Bias>(`/api/halver/bias?asset=${asset}`, 5 * 60_000);
   const [view, setView] = useState<"trade" | "invest">("trade");
   const value = useLive<Value>(view === "invest" && ASSETS[asset].kind !== "basket" ? `/api/halver/value?asset=${asset}` : null, 30 * 60_000);
@@ -150,7 +153,8 @@ export default function Home() {
         <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button></div>
       </div>
       <section className="shell hv-today"><div className="hv-day">
-        <BiasStrip asset={asset} data={bias.data?.asset === asset ? bias.data : null} failed={bias.failed} lens={view} id={id} />
+        <BiasStrip asset={asset} data={bias.data?.asset === asset ? bias.data : null} failed={bias.failed} lens={view} ahead={called ? callOf(called, id) : null} id={id} />
+        {view === "trade" && <RadarStrip key={asset} asset={asset} data={radar.data?.asset === asset ? radar.data : null} failed={radar.failed} live={price?.price} onPlan={() => { go("plan"); work.current?.scrollIntoView({ behavior: "smooth" }); }} id={id} />}
         {view === "trade" && now > 0 && <TodayStrip asset={asset} data={today.data?.asset === asset ? today.data : null} failed={today.failed} now={now} list={saved.list} rate={rupiah} live={price?.price} id={id} onBrake={() => { go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} />}
         {view === "invest" && <ValueStrip asset={asset} data={value.data?.asset === asset ? value.data : null} failed={value.failed} onOpen={() => { go("value"); work.current?.scrollIntoView({ behavior: "smooth" }); }} id={id} />}
       </div></section>

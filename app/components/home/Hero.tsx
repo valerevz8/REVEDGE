@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { AssetForecast, Forecast } from "../../../lib/forecast/forecast";
 import type { AssetBreakout } from "../../../lib/risk/breakout";
 import { HORIZON_HOURS, chanceBelow, cutsFor, distanceFor, liquidationDistance, touchChance, usualMoves, zonesFor, type HorizonKey } from "../../../lib/risk/math";
+import { leans } from "../../../lib/predict/side";
 import type { AssetRisk, Point } from "../../../lib/risk/risk";
 import { ASSETS, isPair, pipsIn, price as priceText, type Asset } from "../../../lib/assets";
 import { clock, day, nameOf, num, reasonText, signed, spanOf } from "../../lib/copy";
@@ -223,6 +224,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
           {list([[id ? "Peluang kena target" : "Chance of target", chance ? pct(chance.target) : "—", "up"], ...(lever1 ? [] : [[id ? "Peluang likuidasi" : "Chance of liquidation", !chance || leverage === 1 ? "—" : pct(chance.liq), chance && chance.liq >= 0.03 ? "down" : ""] as Fact]), ...why, ...(near ? [[id ? `Backtest: prediksi ${pct(near.said)}` : `Backtest: predicted ${pct(near.said)}`, id ? `aktual ${pct(near.was)}` : `actual ${pct(near.was)}`] as Fact] : [])], "hv-rows")}
           {!basket && <button type="button" className="hv-btn" onClick={() => onSize({ asset, side: long ? "long" : "short", entry: price, stop: levelOf(stop, true), target: levelOf(target, false), leverage: pair ? 100 : leverage })}>{id ? "Hitung position size & pantau" : "Calculate size and watch"}</button>}
         </> : waiting ? <Waiting failed={false} id={id} lines={8} /> : <>
+          {!leans(up) && <p className="hv-verdict flat">{id ? `Netral untuk ${within} ke depan. Peluang naik dan turun hampir sama.` : `Neutral for the next ${within.replace(/^1 /, "")}. Up and down are about equally likely.`}</p>}
           <div className="hv-split">
             <div><p>{id ? "Naik" : "Up"}</p><b className="up">{Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="up">+{far(usual.up)}</em><br />{money(price * (1 + usual.up))}</span>}</div>
             <div><p>{id ? "Turun" : "Down"}</p><b className="down">{100 - Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="down">−{far(Math.abs(usual.down))}</em><br />{money(price * (1 + usual.down))}</span>}</div>
@@ -232,6 +234,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
             <tbody>{cuts.map((c) => <tr key={c}><th scope="row">{step1(c).slice(1)}</th><td><b>{pct(touchChance(h, c, false))}</b>{money(price * (1 + c))}</td><td><b>{pct(touchChance(h, c, true))}</b>{money(price * (1 - c))}</td></tr>)}</tbody></table>}
           {reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Faktor pendorong" : "Drivers"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
             <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>}
+          {reasons.some((r) => r.key.startsWith("momentum") && (r.value ?? 0) > 0 !== r.points > 0) && <p className="hv-fine">{id ? "Harga yang baru naik tajam bisa dihitung menekan, karena di data historis sering diikuti koreksi. Berlaku juga sebaliknya." : "A sharp rise can count against price, because it was often followed by a pullback. The same goes the other way round."}</p>}
           {turn && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Alasannya" : "Why"}</h3></div>
             <ul className="hv-notes">
               {turn.tested && <li>{id ? `4 jam terakhir ${turn.last >= 0 ? "naik" : "turun"} ${num(Math.abs(turn.last), id, 2)}%. Dari ${num(turn.n, id, 0)} gerakan seukuran ini, ${pct(turn.back)} berbalik ${turn.last >= 0 ? "turun" : "naik"} setelahnya.` : `${turn.last >= 0 ? "Up" : "Down"} ${num(Math.abs(turn.last), id, 2)}% in the last 4 hours. Of ${num(turn.n, id, 0)} moves this size, ${pct(turn.back)} turned ${turn.last >= 0 ? "down" : "up"} afterwards.`}</li>}

@@ -143,3 +143,7 @@
 .hv .hv-stats.hv-plan-foot{margin-top:38px;padding-inline:0}
 @media(min-width:761px) and (max-width:1000px){.hv .hv-tabs{display:flex}.hv .hv-tabs button{flex:1 0 auto;min-width:92px}.hv-tabs b{white-space:nowrap}.hv-tabs span{width:0;min-width:100%}.hv-folio-add{grid-template-columns:1.25fr 1fr auto;gap:10px}}
 @media(max-width:760px){.hv-map-table{table-layout:auto}.hv .hv-stats.hv-plan-foot>div{padding:0;border:0}.hv-map-table td b{white-space:nowrap}}
+.hv-radar-note{margin-top:22px;padding:14px 18px;border-radius:16px;background:var(--mid);font-size:14.5px;line-height:1.55}
+.hv-today-more .hv-share-do{margin-top:18px}.hv-today-more .hv-share-do>*{flex:0 1 auto}
+.hv-today-why strong{font-weight:600}
+@media(max-width:760px){.hv-today-more .hv-share-do>*{flex:1}}
