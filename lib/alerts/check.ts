@@ -1,7 +1,7 @@
 import { quoteOf } from "../../app/lib/chart";
 import { clock, day, nameOf, num, shapeName } from "../../app/lib/copy";
 import { biasName } from "../../app/lib/bias";
-import { share, sizeOf } from "../../app/lib/radar";
+import { setupOn, setupPast, share, sizeOf } from "../../app/lib/radar";
 import { verdictName, verdictWhy } from "../../app/lib/today";
 import { ASSETS, isCoin, price as priceText, type Asset } from "../assets";
 import { halverSide, readyAt, right, type Guess } from "../guess";
@@ -126,9 +126,11 @@ async function radarsOf(assets: Asset[], now: number): Promise<Watched[]> {
 }
 export function aboutRadar({ asset, radar: r, rose }: Watched, now: number, id: boolean): Due[] {
   const name = nameOf(asset, id), size = sizeOf(r.size, id), url = `/?asset=${asset}#plan`, s = r.started, span = r.session ? (id ? "1 hari bursa ke depan" : "the next trading day") : id ? "24 jam ke depan" : "the next 24 hours";
+  const on = setupOn(r.setups), up = on && on.side > 0;
   return [
-    ...(s && now - s.at < 2 * HOUR ? [{ key: `s:${asset}:${s.at}`, ttl: 3600, note: { url, tag: `start-${asset}`, title: id ? `${name} ${s.side > 0 ? "naik" : "turun"} ${sizeOf(Math.abs(s.move), id)} dalam 1 jam` : `${name} ${s.side > 0 ? "up" : "down"} ${sizeOf(Math.abs(s.move), id)} within one hour`, body: id ? `Gerakan besar sudah mulai. Peluang gerak ${size} atau lebih lagi ${share(r.chance, id)}. Bisa lanjut, bisa berbalik, jadi cek stop loss kamu.` : `A big move has begun. The chance of another ${size} or more is ${share(r.chance, id)}. It can go on or turn back, so check your stop loss.` } }] : []),
-    ...(rose && !s ? [{ key: `r:${asset}:${rose}`, ttl: 4 * 3600, note: { url, tag: `radar-${asset}`, title: id ? `${name} siaga gerakan besar` : `${name}: big move on high alert`, body: id ? `${share(r.chance, id)} peluang gerak ${size} atau lebih dalam ${span}, biasanya ${share(r.base, id)}. Arahnya belum kebaca, siapkan dua skenario.` : `${share(r.chance, id)} chance of a ${size} move or more within ${span}, usually ${share(r.base, id)}. The direction does not show yet, so prepare both scenarios.` } }] : []),
+    ...(on && now - on.at < 5 * HOUR ? [{ key: `c:${asset}:${on.side}:${on.at}`, ttl: 2 * 3600, note: { url, tag: `setup-${asset}`, title: id ? `${name}: setup ${up ? "naik" : "turun"} lengkap` : `${name}: setup for a ${up ? "rise" : "drop"} complete`, body: `${id ? `Candle 4H ${up ? "breakout" : "breakdown"}, CVD ${up ? "naik" : "turun"}, volume ${num(r.setups!.volume, id, 1)}x.` : `4H ${up ? "breakout" : "breakdown"}, CVD ${up ? "up" : "down"}, volume ${num(r.setups!.volume, id, 1)}x.`} ${setupPast(r, on.side, id) ?? ""}`.trim() } }] : []),
+    ...(!on && s && now - s.at < 2 * HOUR ? [{ key: `s:${asset}:${s.at}`, ttl: 3600, note: { url, tag: `start-${asset}`, title: id ? `${name} ${s.side > 0 ? "naik" : "turun"} ${sizeOf(Math.abs(s.move), id)} dalam 1 jam` : `${name} ${s.side > 0 ? "up" : "down"} ${sizeOf(Math.abs(s.move), id)} within one hour`, body: id ? `Gerakan besar sudah mulai. Peluang gerak ${size} atau lebih lagi ${share(r.chance, id)}. Bisa lanjut, bisa berbalik, jadi cek stop loss kamu.` : `A big move has begun. The chance of another ${size} or more is ${share(r.chance, id)}. It can go on or turn back, so check your stop loss.` } }] : []),
+    ...(rose && !s && !on ? [{ key: `r:${asset}:${rose}`, ttl: 4 * 3600, note: { url, tag: `radar-${asset}`, title: id ? `${name} siaga gerakan besar` : `${name}: big move on high alert`, body: id ? `${share(r.chance, id)} peluang gerak ${size} atau lebih dalam ${span}, biasanya ${share(r.base, id)}. Arahnya belum kebaca, siapkan dua skenario.` : `${share(r.chance, id)} chance of a ${size} move or more within ${span}, usually ${share(r.base, id)}. The direction does not show yet, so prepare both scenarios.` } }] : []),
   ];
 }
 

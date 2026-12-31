@@ -1,10 +1,11 @@
-import { ASSETS, type Asset } from "../assets";
+import { ASSETS, isCoin, type Asset } from "../assets";
 import { EVENTS, etToUtcMs } from "../calendar/events";
 import { releaseType, type ImpactType } from "../calendar/impact";
 import { RELEASES } from "../calendar/releases";
 import { fit, predict, type Fitted } from "../forecast/model";
 import { BIG, LARGE_HOUR, radarOf, type Radar, type RadarLevel, type RadarTest, type RadarWhy, type Started } from "../radar";
 import { memo, readBlob, writeBlob } from "../store";
+import { getSetups } from "./setup";
 import { basketWeights, candles, recentHours, type Candle } from "./series";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, MAX_AGE = 7 * DAY;
@@ -93,7 +94,7 @@ export function startedIn(hours: Candle[], usual: number, now: number): Started 
 
 export const getRadar = (asset: Asset) => memo(`radar-${asset}`, 5 * 60_000, async (): Promise<Radar> => {
   const setup = setupOf(asset), coin = ASSETS[asset].kind === "coin", weights = asset === "TOTAL2" || asset === "TOTAL3" ? await basketWeights(asset) : undefined;
-  const [stored, bars, hours] = await Promise.all([getModel(asset), candles(asset, false, weights), coin ? recentHours(asset, 72).catch(() => []) : []]);
+  const [stored, bars, hours, setups] = await Promise.all([getModel(asset), candles(asset, false, weights), coin ? recentHours(asset, 72).catch(() => []) : [], isCoin(asset) ? getSetups(asset).catch((error) => { console.error("HALVER setups missing", asset, error instanceof Error ? error.message : error); return null; }) : null]);
   const now = Date.now(), read = readings(bars, setup).at(-1);
   if (!read) throw new Error(`not enough ${asset} candles for the radar`);
   // Read at this moment, a release that has just come out is no longer ahead.
@@ -106,6 +107,6 @@ export const getRadar = (asset: Asset) => memo(`radar-${asset}`, 5 * 60_000, asy
   const round = (v: number) => Number(v.toFixed(4));
   return {
     asset, at: new Date(now).toISOString(), session: !setup.round, size: round(Math.exp(BIG * read.usual) - 1), chance: round(chance), base: round(stored.base), level: radarOf(chance, stored.base),
-    up: round(chance * stored.above), down: round(chance * stored.below), why: why.map((w) => ({ ...w, value: w.key === "news" ? w.value : round(w.value), points: Number(w.points.toFixed(2)) })), test: stored.test, started: startedIn(hours, read.usual, now),
+    up: round(chance * stored.above), down: round(chance * stored.below), why: why.map((w) => ({ ...w, value: w.key === "news" ? w.value : round(w.value), points: Number(w.points.toFixed(2)) })), test: stored.test, started: startedIn(hours, read.usual, now), setups,
   };
 });
