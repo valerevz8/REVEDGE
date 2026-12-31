@@ -96,8 +96,8 @@ function score(text: string, source: string) {
   return Math.max(1, Math.min(10, Math.round(v * 10) / 10));
 }
 
-const BAD = /hack(?:ed|er|ers|s)?\b|drain|exploit|\bban(?:s|ned)?\b|lawsuit|sue[ds]?\b|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|depeg|hotter|oil above|oil surge|escalation|\bwars?\b|plunge|slump|tumble|slides?\b|sinks?\b|drops?\b|falls?\b|longs? (?:get |are |were )?(?:liquidated|wiped)|long liquidations|bankruptcy|halts?\b|bearish/g;
-const GOOD = /approval|approved|inflow|surge|soar|rally|rallies|jumps?\b|climbs?\b|gains?\b|tops? \$|above \$|roars?\b|rebound|adoption|launch|partnership|all-time high|record high(?! liquid)|buying|bullish|dovish|lower yields|oil falls|ceasefire|cooler|shorts? (?:get |are |were )?(?:liquidated|wiped)|short (?:squeeze|liquidations)|btc shorts/g;
+const BAD = /hack(?:ed|er|ers|s)?\b|drain|exploit|\bban(?:s|ned)?\b|lawsuit|sue[ds]?\b|crash|collapse|sanction|outflow|sell-off|selloff|selling|hawkish|(?:rate|larger|more|bigger) hikes?\b|depeg|hotter|oil above|oil surge|escalation|\bwars?\b|plunge|slump|tumble|slides?\b|sinks?\b|drops?\b|falls?\b|longs? (?:get |are |were )?(?:liquidated|wiped)|long liquidations|bankruptcy|halts?\b|bearish/g;
+const GOOD = /approval|approved|inflow|surge|soar|rally|rallies|jumps?\b|climbs?\b|gains?\b|tops? \$|above \$|roars?\b|rebound|adoption|launch|partnership|all-time high|record high(?! liquid)|buying|bullish|dovish|rate cuts?\b|lower yields|oil falls|ceasefire|cooler|shorts? (?:get |are |were )?(?:liquidated|wiped)|short (?:squeeze|liquidations)|btc shorts/g;
 /** The headline says which way a story points; the summary under it only decides when the headline does not. */
 function direction(title: string, text: string): "Risk-on" | "Risk-off" | "Neutral" {
   for (const part of [title, text]) {
