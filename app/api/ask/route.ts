@@ -1,16 +1,19 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { getUser } from "@netlify/identity";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ASSETS, ASSET_KEYS, isAsset, type Asset } from "../../../lib/assets";
 import { assetsIn, checkPosition, describeFacts, gatherFacts, ownOrigin, riskOf, type PositionInput } from "../../../lib/ask/facts";
+import { hasPro } from "../../../lib/pro";
 import { appendBlob } from "../../../lib/store";
+import { ownPage } from "../account/shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Every question costs Netlify AI credits, so both the site and each visitor have a daily limit.
+// Every question costs Netlify AI credits, so both the site and each person have a daily limit.
 const PER_SITE = Math.max(1, Number(process.env.ASK_DAILY_LIMIT) || 40);
-const PER_VISITOR = 6;
+const PER_PERSON = 20;
 const MODEL = "claude-haiku-5-5";
 const MAX_QUESTION = 400;
 const BUDGET = 9_000; // a request here was cut off after about ten seconds
@@ -18,14 +21,14 @@ const BUDGET = 9_000; // a request here was cut off after about ten seconds
 const reply = (status: number, body: object) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 type Count = { total: number; by: Record<string, number> };
-async function allowed(request: NextRequest): Promise<"ok" | "visitor" | "site" | "unknown"> {
+async function allowed(person: string): Promise<"ok" | "visitor" | "site" | "unknown"> {
   const day = new Date().toISOString().slice(0, 10);
-  // Only a one-day fingerprint is kept, never the address.
-  const who = createHash("sha256").update(`${day}:${request.headers.get("x-nf-client-connection-ip") ?? "unknown"}`).digest("hex").slice(0, 16);
+  // Only a one-day fingerprint is kept, never who it was.
+  const who = createHash("sha256").update(`${day}:${person}`).digest("hex").slice(0, 16);
   let verdict: "ok" | "visitor" | "site" = "ok";
   const step = (saved: Count | null): Count | null => {
     const count = saved ?? { total: 0, by: {} };
-    verdict = count.total >= PER_SITE ? "site" : (count.by[who] ?? 0) >= PER_VISITOR ? "visitor" : "ok";
+    verdict = count.total >= PER_SITE ? "site" : (count.by[who] ?? 0) >= PER_PERSON ? "visitor" : "ok";
     return verdict === "ok" ? { total: count.total + 1, by: { ...count.by, [who]: (count.by[who] ?? 0) + 1 } } : null;
   };
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -73,11 +76,12 @@ function liveOf({ market }: Awaited<ReturnType<typeof gatherFacts>>, asset: Asse
   return market.coins.find((c) => c.symbol === asset)?.price ?? null;
 }
 
-/** HALVER AI is part of Pro. Until Pro accounts exist, only a caller holding ASK_PRO_KEY gets an answer, so it costs nothing. */
-const isPro = (request: NextRequest) => Boolean(process.env.ASK_PRO_KEY) && request.headers.get("x-halver-pro") === process.env.ASK_PRO_KEY;
 
 export async function POST(request: NextRequest) {
-  if (!isPro(request)) return reply(403, { ok: false, reason: "pro" });
+  if (!ownPage(request)) return reply(403, { ok: false, reason: "origin" });
+  // HALVER AI is part of Pro. The sign-in is checked with the login service, not read from what the page says.
+  const user = await getUser().catch(() => null);
+  if (!user?.id || !hasPro(user)) return reply(403, { ok: false, reason: "pro" });
   let body: { messages?: unknown; context?: unknown };
   try { body = await request.json(); } catch { return reply(400, { ok: false, reason: "invalid" }); }
   const history = (Array.isArray(body.messages) ? body.messages : []).slice(-6)
@@ -88,7 +92,7 @@ export async function POST(request: NextRequest) {
 
   const began = Date.now(), origin = ownOrigin(request.headers.get("host"));
   const context = typeof body.context === "string" ? body.context.slice(0, 200) : "";
-  const [gate, facts] = await Promise.all([allowed(request), gatherFacts(assetsIn(history.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" "), context), origin)]);
+  const [gate, facts] = await Promise.all([allowed(user.id), gatherFacts(assetsIn(history.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" "), context), origin)]);
   console.log("HALVER ask facts", Date.now() - began, "ms", facts.risks.map((r) => r.asset).join(), Boolean(facts.forecast), Boolean(facts.market));
   if (gate !== "ok") return reply(gate === "unknown" ? 503 : 429, { ok: false, reason: gate });
   try {

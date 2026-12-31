@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ASSETS, isCoin, type Asset } from "../../../lib/assets";
 import { nameOf } from "../../lib/copy";
+import { useAccount } from "../../lib/account";
 import { quickAnswer, type QuickKey } from "../../lib/answers";
 
 type Message = { role: "user" | "assistant"; content: string; quick?: boolean };
@@ -20,10 +21,7 @@ const WHY = {
   other: { en: "HALVER could not answer just now. Try again in a moment, or use a suggested question.", id: "HALVER belum bisa menjawab sekarang. Coba lagi sebentar, atau pakai pertanyaan cepat." },
 } as const;
 
-/** HALVER AI belongs to Pro. This turns true per person once Pro accounts exist; the server checks on its own. */
-const PRO = false;
-
-/** What everyone sees until then: what the assistant does, and that it comes with Pro. */
+/** What everyone without Pro sees: what the assistant does, and that it comes with Pro. */
 function Locked({ id }: { id: boolean }) {
   return (
     <div className="hv-locked">
@@ -46,7 +44,7 @@ export default function Ask({ asset, data, context, id }: { asset: Asset; data: 
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null), opener = useRef<HTMLButtonElement>(null);
-  const L = id ? "id" : "en";
+  const L = id ? "id" : "en", { pro } = useAccount(); // Only draws the panel; the server checks on its own.
   useEffect(() => {
     if (!open) return;
     // Focusing on a phone would throw the keyboard over the suggestions.
@@ -87,11 +85,11 @@ export default function Ask({ asset, data, context, id }: { asset: Asset; data: 
       <button type="button" ref={opener} className={`hv-ask-open${open ? " on" : ""}`} aria-expanded={open} aria-controls="hv-ask" aria-label={NAME} title={NAME} onClick={() => (open ? close() : setOpen(true))}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="" width="56" height="56" />
-        {!PRO && <span className="hv-ask-badge"><Lock /></span>}
+        {!pro && <span className="hv-ask-badge"><Lock /></span>}
       </button>
       {open && <section className="hv-ask" id="hv-ask" role="dialog" aria-label={NAME}>
-        <div className="hv-ask-head"><b>{NAME}</b><span>{PRO ? nameOf(asset, id) : ""}</span><button type="button" onClick={close} aria-label={id ? "Tutup" : "Close"}>×</button></div>
-        {!PRO ? <Locked id={id} /> : <><div className="hv-talk" ref={list} role="log" aria-live="polite">
+        <div className="hv-ask-head"><b>{NAME}</b><span>{pro ? nameOf(asset, id) : ""}</span><button type="button" onClick={close} aria-label={id ? "Tutup" : "Close"}>×</button></div>
+        {!pro ? <Locked id={id} /> : <><div className="hv-talk" ref={list} role="log" aria-live="polite">
           {messages.map((m, i) => <div key={i} className={m.role}>{m.content.split("\n").filter(Boolean).map((line, n) => /^[-•*]\s/.test(line) ? <p key={n} className="li">{line.slice(2)}</p> : <p key={n}>{line.replace(/\*\*/g, "")}</p>)}</div>)}
           {busy && <div className="assistant thinking"><p>{id ? "Membaca data" : "Reading the data"}<i /><i /><i /></p></div>}
         </div>

@@ -26,6 +26,7 @@ import Hero, { type Side } from "./Hero";
 import Header from "./Header";
 import Invest from "./Invest";
 import PlanPanel from "./Plan";
+import Duel from "./Duel";
 import PredictPanel, { callOf, oddsOf } from "./PredictPanel";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
@@ -170,6 +171,8 @@ export default function Home() {
           ))}
         </div>
         <div className="hv-panel" role="tabpanel" id="hv-panel" aria-labelledby={`tab-${tab}`}>
+          {/* The guess stands on top of whatever opens first, in both views. The prediction tab brings its own. */}
+          {(tab === "plan" || tab === "value") && now > 0 && <Duel key={asset} asset={asset} up={called?.up ?? null} live={price?.price} now={now} id={id} />}
           {tab === "plan" ? <PlanPanel asset={asset} live={price?.price} risk={mine} today={today.data?.asset === asset ? today.data : null} bias={bias.data?.asset === asset ? bias.data : null} list={saved.list} rate={rupiah} now={now} onSize={size} id={id} />
             : tab === "map" ? <MapPanel data={map.data} failed={map.failed} market={market.data} lens={view} now={now} asset={asset} onAsset={pick} id={id} />
             : tab === "value" ? <ValuePanel asset={asset} data={value.data?.asset === asset ? value.data : null} failed={value.failed} live={price?.price} id={id} />
