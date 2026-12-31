@@ -38,7 +38,7 @@ function Detail({ story, id }: { story: Story; id: boolean }) {
         <p className="hv-advice" aria-live="polite">{say(ADVICE[story.direction]?.[position] ?? ADVICE.Neutral[position], id)}</p>
       </section>
       <section><h4><Term k="reclaim">{id ? "Yang perlu dipantau" : "What to watch"}</Term></h4>
-        <table className="hv-table text"><thead><tr><th scope="col">{id ? "Aset" : "Asset"}</th><th scope="col">{id ? "Lanjut kalau" : "Goes ahead if"}</th><th scope="col">{id ? "Batal kalau" : "Cancelled if"}</th></tr></thead>
+        <table className="hv-table text"><thead><tr><th scope="col">{id ? "Aset" : "Asset"}</th><th scope="col">{id ? "Lanjut kalau" : "Goes ahead if"}</th><th scope="col">{id ? "Invalidasi" : "Cancelled if"}</th></tr></thead>
           <tbody>{story.triggerRows.map((row) => <tr key={row.watch}><th scope="row">{say(row.watch, id)}</th><td>{say(row.trigger, id)}</td><td>{say(row.invalidation, id)}</td></tr>)}</tbody></table></section>
       <section className="hv-pair"><div><h4 className="up">{id ? "Skenario naik" : "Bullish case"}</h4><p>{say(story.bullCase, id)}</p></div><div><h4 className="down">{id ? "Skenario turun" : "Bearish case"}</h4><p>{say(story.bearCase, id)}</p></div></section>
       <p className="hv-final"><b>{say(story.finalAction, id)}</b>{say(story.tradableSetup, id) !== say(story.finalAction, id) ? <span>{say(story.tradableSetup, id)}</span> : null}</p>

@@ -29,12 +29,12 @@ const SHAPE_NAMES: Record<Shape, string> = { ascending: "ascending triangle", de
 export const shapeName = (shape: Shape, id: boolean) => (shape === "range" && id ? "range mendatar" : SHAPE_NAMES[shape]);
 
 const SHAPE_TEXT: Record<Shape, [en: string, id: string]> = {
-  ascending: ["Flat top, rising lows: buyers step in earlier each time.", "Atapnya datar, dasarnya makin naik: pembeli masuk makin cepat."], descending: ["Flat floor, falling highs: sellers step in earlier each time.", "Dasarnya datar, puncaknya makin turun: penjual masuk makin cepat."],
-  symmetric: ["Highs fall and lows rise: price is being squeezed.", "Puncak turun dan dasar naik: harga makin terjepit."], risingWedge: ["Both lines rise and close in: the climb is losing room.", "Dua garisnya naik dan menyempit: ruang naiknya makin tipis."],
-  fallingWedge: ["Both lines fall and close in: the drop is losing room.", "Dua garisnya turun dan menyempit: ruang turunnya makin tipis."], range: ["Price moves sideways between two levels.", "Harga bolak-balik di antara dua level."],
+  ascending: ["Flat top, rising lows: buyers step in earlier each time.", "Resistance datar, low makin naik: buyer makin agresif."], descending: ["Flat floor, falling highs: sellers step in earlier each time.", "Support datar, high makin turun: seller makin agresif."],
+  symmetric: ["Highs fall and lows rise: price is being squeezed.", "Lower high dan higher low: harga konsolidasi menyempit."], risingWedge: ["Both lines rise and close in: the climb is losing room.", "Trendline naik dan menyempit: momentum naik melemah."],
+  fallingWedge: ["Both lines fall and close in: the drop is losing room.", "Trendline turun dan menyempit: momentum turun melemah."], range: ["Price moves sideways between two levels.", "Harga sideways di antara support dan resistance."],
   channelUp: ["Price climbs between two parallel lines.", "Harga naik di antara dua garis sejajar."], channelDown: ["Price falls between two parallel lines.", "Harga turun di antara dua garis sejajar."],
-  doubleTop: ["Turned away twice at the same high.", "Dua kali ditolak di puncak yang sama."], doubleBottom: ["Held twice at the same low.", "Dua kali tertahan di dasar yang sama."],
-  headShoulders: ["Three peaks, the middle one highest.", "Tiga puncak, yang tengah paling tinggi."], inverseHead: ["Three lows, the middle one deepest.", "Tiga dasar, yang tengah paling dalam."],
+  doubleTop: ["Turned away twice at the same high.", "Dua kali rejection di resistance yang sama."], doubleBottom: ["Held twice at the same low.", "Dua kali bounce di support yang sama."],
+  headShoulders: ["Three peaks, the middle one highest.", "Tiga high, yang tengah paling tinggi."], inverseHead: ["Three lows, the middle one deepest.", "Tiga low, yang tengah paling rendah."],
   bullFlag: ["A short pause after a sharp rise.", "Jeda pendek setelah naik tajam."], bearFlag: ["A short pause after a sharp drop.", "Jeda pendek setelah turun tajam."],
 };
 export const shapeText = (shape: Shape, id: boolean) => SHAPE_TEXT[shape][id ? 1 : 0];
@@ -43,22 +43,22 @@ export function reasonText({ key, value }: { key: Reason["key"] | "vix"; value: 
   // Markets that close count in sessions, and are called by the name people know.
   const closes = asset in ASSETS && ASSETS[asset as Asset].kind === "session", v = value ?? 0, size = num(Math.abs(v), id), up = v >= 0, other = asset === "BTC" ? "ETH" : "BTC";
   switch (key) {
-    case "trend": return id ? `Harga ${size}% di ${up ? "atas" : "bawah"} rata-rata 20 hari` : `Price is ${size}% ${up ? "above" : "below"} its 20-day average`;
+    case "trend": return id ? `Harga ${size}% di ${up ? "atas" : "bawah"} EMA 20` : `Price is ${size}% ${up ? "above" : "below"} its 20-day EMA`;
     case "momentum1d": return id ? `${up ? "Naik" : "Turun"} ${size}% ${closes ? "di sesi terakhir" : "dalam 24 jam terakhir"}` : `${up ? "Up" : "Down"} ${size}% ${closes ? "in the last session" : "over the last 24 hours"}`;
     case "momentum7d": return id ? `${up ? "Naik" : "Turun"} ${size}% ${closes ? "dalam 5 sesi" : "dalam 7 hari terakhir"}` : `${up ? "Up" : "Down"} ${size}% over ${closes ? "5 sessions" : "the last 7 days"}`;
-    case "range": return id ? `Harga di ${num(v, id, 0)}% dari rentang 30 hari` : `Price sits at ${num(v, id, 0)}% of its 30-day range`;
-    case "flow": return id ? `Pembeli agresif ${num(v, id)}% dari volume 24 jam` : `Aggressive buyers are ${num(v, id)}% of 24-hour volume`;
+    case "range": return id ? `Harga di ${num(v, id, 0)}% dari range 30 hari` : `Price sits at ${num(v, id, 0)}% of its 30-day range`;
+    case "flow": return id ? `Taker buy ${num(v, id)}% dari volume 24 jam` : `Taker buys are ${num(v, id)}% of 24-hour volume`;
     case "relative": return id ? `${other} ${up ? "lebih kuat" : "lebih lemah"} ${size}% dari ${asset} dalam 7 hari` : `${other} is ${size}% ${up ? "stronger" : "weaker"} than ${asset} over 7 days`;
-    case "dollar": return id ? `Dolar AS (DXY) ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US dollar (DXY) ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "dollar": return id ? `DXY ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `DXY ${up ? "up" : "down"} ${size}% over 5 sessions`;
     case "nasdaq": return id ? `Nasdaq ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `Nasdaq ${up ? "up" : "down"} ${size}% over 5 sessions`;
-    case "yields": return id ? `Yield obligasi AS 10 tahun ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US 10-year yield ${up ? "up" : "down"} ${size}% over 5 sessions`;
-    case "structure": { const { shape, broke } = decode(v), name = shapeName(shape, id); return broke ? (id ? `Baru tembus ke ${broke > 0 ? "atas" : "bawah"} dari ${name}` : `Just broke ${broke > 0 ? "up" : "down"} out of ${name}`) : id ? `Pola di chart: ${name}` : `Chart pattern: ${name}`; }
-    case "vix": return id ? `VIX, ukuran rasa takut market, ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `VIX, the market's fear gauge, ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "yields": return id ? `US 10Y yield ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `US 10Y yield ${up ? "up" : "down"} ${size}% over 5 sessions`;
+    case "structure": { const { shape, broke } = decode(v), name = shapeName(shape, id); return broke ? (id ? `Baru ${broke > 0 ? "breakout" : "breakdown"} dari ${name}` : `Just broke ${broke > 0 ? "up" : "down"} out of ${name}`) : id ? `Pola di chart: ${name}` : `Chart pattern: ${name}`; }
+    case "vix": return id ? `VIX ${up ? "naik" : "turun"} ${size}% dalam 5 sesi` : `VIX ${up ? "up" : "down"} ${size}% over 5 sessions`;
   }
 }
 
 export const leanText = (lean: "BULLISH" | "BEARISH" | "NEUTRAL", id: boolean) =>
-  lean === "BULLISH" ? (id ? "Condong bullish" : "Leaning bullish") : lean === "BEARISH" ? (id ? "Condong bearish" : "Leaning bearish") : id ? "Netral" : "Neutral";
+  lean === "BULLISH" ? (id ? "Bias bullish" : "Bullish bias") : lean === "BEARISH" ? (id ? "Bias bearish" : "Bearish bias") : id ? "Netral" : "Neutral";
 export const leanTone = (lean: string) => lean === "BULLISH" ? "up" : lean === "BEARISH" ? "down" : "flat";
 
 const KEEP = /^(BTC|ETH|SOL|ALT|TOTAL[23]|DXY|US|AS|USD|SL|CPI|PPI|PCE|NFP|FOMC|ETF|HALVER)$/;

@@ -97,7 +97,7 @@ export function Watch({ position: p, market, id, onStatus }: { position: Positio
       : won !== null ? ["up", id ? `Target tersentuh, sekitar ${when(won)}.` : `Target reached, around ${when(won)}.`]
       : nearLiq >= 0.08 ? ["down", id ? `Peluang likuidasi ${pct(nearLiq)} dalam 24 jam. Likuidasi di sekitar ${money(liq)}.` : `${pct(nearLiq)} chance of liquidation within 24 hours, near ${money(liq)}.`]
       : chance - p.chance >= 0.1 ? ["down", id ? `Peluang kena stop naik dari ${pct(p.chance)} ke ${pct(chance)}.` : `Chance of the stop rose from ${pct(p.chance)} to ${pct(chance)}.`]
-      : soon ? ["flat", id ? `${soon.type} rilis ${when(soon.utcMs)}. Harga bisa bergerak lebih keras.` : `${soon.type} is out ${when(soon.utcMs)}. Moves can be harder.`]
+      : soon ? ["flat", id ? `${soon.type} rilis ${when(soon.utcMs)}. Volatilitas bisa naik.` : `${soon.type} is out ${when(soon.utcMs)}. Volatility can rise.`]
       : p.chance - chance >= 0.1 ? ["up", id ? `Lebih aman. Peluang kena stop turun dari ${pct(p.chance)} ke ${pct(chance)}.` : `Safer. Chance of the stop fell from ${pct(p.chance)} to ${pct(chance)}.`]
       : ["up", id ? "Belum ada yang berubah." : "Nothing has changed."];
     onStatus(p.key, { tone, text, price, chance, ...(stopped !== null && (won === null || stopped <= won) ? { ended: "stop" as const } : won !== null ? { ended: "target" as const } : {}) });
@@ -146,10 +146,10 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const notes: Array<[string, string]> = [];
   if (wrong) notes.push(["down", id ? `Stop ${long ? "Long harus di bawah" : "Short harus di atas"} entry.` : `A ${long ? "Long stop goes below" : "Short stop goes above"} the entry.`]);
   if (wrongTarget) notes.push(["down", id ? `Target ${long ? "Long harus di atas" : "Short harus di bawah"} entry.` : `A ${long ? "Long target goes above" : "Short target goes below"} the entry.`]);
-  if (lots && lots < 0.01) notes.push(["flat", id ? "Ukurannya di bawah 0,01 lot, minimum di kebanyakan broker. Tambah modal, naikkan batas rugi, atau dekatkan stop." : "This is below 0.01 lot, the minimum at most brokers. It takes more capital, a larger max loss or a closer stop."]);
+  if (lots && lots < 0.01) notes.push(["flat", id ? "Ukurannya di bawah 0,01 lot, minimum di kebanyakan broker. Tambah modal, naikkan max loss, atau ketatkan stop loss." : "This is below 0.01 lot, the minimum at most brokers. It takes more capital, a larger max loss or a closer stop."]);
   if (!pair && away && leverage > 1 && liq <= away) notes.push(["down", id ? "Likuidasi datang lebih dulu dari stop. Turunkan leverage." : "Liquidation comes before the stop. Lower the leverage."]);
-  if (need && margin && capital && margin > capital) notes.push(["down", id ? `Modalnya hanya cukup dengan leverage ${num(Math.ceil(need), id, 0)}x. Lebih aman: jauhkan stop atau kecilkan batas rugi.` : `The capital only covers this at ${num(Math.ceil(need), id, 0)}x leverage. Safer: a wider stop or a smaller max loss.`]);
-  if (rr && rr < 1) notes.push(["flat", id ? "Targetnya lebih dekat dari stop, jadi untungnya lebih kecil dari ruginya." : "The target is closer than the stop, so a win pays less than a loss costs."]);
+  if (need && margin && capital && margin > capital) notes.push(["down", id ? `Modalnya hanya cukup dengan leverage ${num(Math.ceil(need), id, 0)}x. Lebih aman: lebarkan stop loss atau kecilkan max loss.` : `The capital only covers this at ${num(Math.ceil(need), id, 0)}x leverage. Safer: a wider stop or a smaller max loss.`]);
+  if (rr && rr < 1) notes.push(["flat", id ? "Risk/reward di bawah 1: target lebih dekat dari stop loss." : "Risk/reward is below 1: the target is closer than the stop loss."]);
   if (chance && chance > 0.5) notes.push(["flat", id ? "Stop ini lebih sering kena daripada tidak dalam 24 jam." : "Within 24 hours this stop is hit more often than not."]);
   if (risked && risked > 5) notes.push(["flat", id ? `Rugi ${num(risked, id, 0)}% sekali kena itu besar. Lima kali beruntun menghabiskan sekitar ${num((1 - (1 - Math.min(99, risked) / 100) ** 5) * 100, id, 0)}% modal.` : `Losing ${num(risked, id, 0)}% at once is a lot. Five in a row take about ${num((1 - (1 - Math.min(99, risked) / 100) ** 5) * 100, id, 0)}% of the capital.`]);
   // Everything about the whole book is counted in dollars and shown in the currency of the calculator.
@@ -158,7 +158,7 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const held = list.flatMap((p): Held[] => { const dollars = worth(p), at = status[p.key]?.price ?? p.entry, room = (at / p.stop - 1) * (p.side === "long" ? 1 : -1); return dollars && room > 0 && !status[p.key]?.ended ? [{ key: p.key, asset: p.asset, long: p.side === "long", dollars, room: Math.abs(p.stop / at - 1) }] : []; });
   const { data: days, failed: noDays } = useLive<Days>(list.length ? "/api/halver/days" : null, 30 * 60_000), planned = held.reduce((s, h) => { const p = list.find((x) => x.key === h.key)!; return s + h.dollars * Math.abs(p.stop / p.entry - 1); }, 0);
   const twin = days && entry && stop && !wrong ? list.map((p) => ({ p, together: togetherness({ asset, long }, { asset: p.asset, long: p.side === "long" }, days.moves) })).sort((a, b) => b.together - a.together)[0] : undefined;
-  if (twin && twin.together >= 0.7) notes.push(["flat", id ? `Posisi ini untung dan rugi bareng ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} kamu di ${num(twin.together * 100, id, 0)}% hari. Risikonya bertambah, bukan tersebar.` : `This wins and loses together with your ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} on ${num(twin.together * 100, id, 0)}% of days. It adds risk instead of spreading it.`]);
+  if (twin && twin.together >= 0.7) notes.push(["flat", id ? `Posisi ini berkorelasi tinggi dengan ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} kamu, searah di ${num(twin.together * 100, id, 0)}% hari. Exposure bertambah, bukan terdiversifikasi.` : `This wins and loses together with your ${nameOf(twin.p.asset, id)} ${twin.p.side === "long" ? "Long" : "Short"} on ${num(twin.together * 100, id, 0)}% of days. It adds risk instead of spreading it.`]);
   const results = useResults(), limits = useLimits();
   const brake = dayState(results, list, limits, wealth), [sure, setSure] = useState(false), held0 = limits.on && brake.over;
   const [closing, setClosing] = useState<{ key: string; exit: string } | null>(null);
@@ -167,9 +167,9 @@ export default function Positions({ asset, draft, risk, market, list, status, on
   const field = (key: string, label: string, value: string, set: (v: string) => void, unit?: string) => <label key={key} className="hv-field"><span>{label}</span><span>{unit && <i>{unit}</i>}<input id={`hv-${key}`} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => set(e.target.value)} /></span></label>;
   type Fact = [string, string, string?];
   const out: Fact[] = [
-    [id ? "Modal yang dipakai" : "Margin used", margin ? cash(margin) : "—"], ...(lots ? [[id ? "Ukuran lot" : "Lot size", `${num(lots, id, lots < 0.1 ? 3 : 2)} lot`] as Fact] : []), ...(units && !pair ? [[id ? "Jumlah" : "Amount", `${num(units, id, units < 1 ? 5 : 3)} ${asset === "GOLD" ? "oz" : groupOf(asset) === "index" ? "unit" : asset}`] as Fact] : []),
+    [id ? "Margin" : "Margin used", margin ? cash(margin) : "—"], ...(lots ? [[id ? "Ukuran lot" : "Lot size", `${num(lots, id, lots < 0.1 ? 3 : 2)} lot`] as Fact] : []), ...(units && !pair ? [[id ? "Jumlah" : "Amount", `${num(units, id, units < 1 ? 5 : 3)} ${asset === "GOLD" ? "oz" : groupOf(asset) === "index" ? "unit" : asset}`] as Fact] : []),
     [id ? "Kalau kena stop" : "If the stop is hit", loss && size ? `−${cash(loss)}${pips(stop)}` : "—", "down"], [id ? "Kalau kena target" : "If the target is hit", size && gain ? `+${cash(size * gain)}${pips(target)}` : "—", "up"],
-    [id ? "Untung banding rugi" : "Reward to risk", rr ? `${num(rr, id)} : 1` : "—", rr && rr >= 2 ? "up" : ""], [id ? "Peluang kena stop, 24 jam" : "Chance of the stop, 24 hours", chance === null ? "—" : pct(chance), chance && chance > 0.5 ? "down" : ""],
+    [id ? "Risk/reward" : "Risk/reward", rr ? `1 : ${num(rr, id)}` : "—", rr && rr >= 2 ? "up" : ""], [id ? "Peluang kena stop, 24 jam" : "Chance of the stop, 24 hours", chance === null ? "—" : pct(chance), chance && chance > 0.5 ? "down" : ""],
   ];
   const ready = entry && stop && target && !wrong && !wrongTarget && chance !== null;
 
@@ -178,16 +178,16 @@ export default function Positions({ asset, draft, risk, market, list, status, on
     <Brake limits={limits} state={brake} capital={wealth} cash={show} id={id} />
     <div className="hv-cols hv-pos">
       <section className="hv-block">
-        <div className="hv-block-head"><h3>{id ? "Ukuran posisi" : "Position size"}, {nameOf(asset, id)}</h3>{!basket && <Choice<"long" | "short"> label={id ? "Arah posisi" : "Side"} value={side} onChange={(v) => { setSide(v); if (entry) fill(v, entry); }} options={[{ value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />}</div>
+        <div className="hv-block-head"><h3>{id ? "Position size" : "Position size"}, {nameOf(asset, id)}</h3>{!basket && <Choice<"long" | "short"> label={id ? "Arah posisi" : "Side"} value={side} onChange={(v) => { setSide(v); if (entry) fill(v, entry); }} options={[{ value: "long", label: "Long", tone: "up" }, { value: "short", label: "Short", tone: "down" }]} />}</div>
         {basket ? <p className="hv-empty">{id ? `${asset} tidak bisa ditradingkan langsung. Pilih aset lain di baris harga.` : `${asset} cannot be traded directly. Pick another asset in the price row.`}</p> : <>
           <div className="hv-fields">
             {field("capital", id ? "Modal" : "Capital", purse.capital, (v) => fund({ ...purse, capital: v }))}
             <div className="hv-field"><span>{id ? "Mata uang" : "Currency"}</span><Choice<"$" | "Rp"> label={id ? "Mata uang" : "Currency"} value={purse.unit} onChange={(unit) => fund({ ...purse, unit })} options={[{ value: "$", label: "$" }, { value: "Rp", label: "Rp" }]} /></div>
-            {field("risk", id ? "Batas rugi (%)" : "Max loss (%)", purse.risk, (v) => fund({ ...purse, risk: v }))}
+            {field("risk", id ? "Max loss (%)" : "Max loss (%)", purse.risk, (v) => fund({ ...purse, risk: v }))}
             {field("leverage", "Leverage (x)", text.leverage, (v) => setText({ ...text, leverage: v }))}
             {field("entry", "Entry", text.entry, (v) => setText({ ...text, entry: v }))}{field("stop", "Stop", text.stop, (v) => setText({ ...text, stop: v }))}{field("target", "Target", text.target, (v) => setText({ ...text, target: v }))}
           </div>
-          <div className="hv-size" aria-live="polite"><span>{id ? "Besar posisi" : "Position size"}</span><b>{size ? cash(size) : "—"}</b></div>
+          <div className="hv-size" aria-live="polite"><span>{id ? "Position size" : "Position size"}</span><b>{size ? cash(size) : "—"}</b></div>
           {notes.length > 0 && <ul className="hv-warn">{notes.map(([tone, note]) => <li key={note} className={tone}>{note}</li>)}</ul>}
           <dl className="hv-rows">{out.map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd className={tone}>{value}</dd></div>)}</dl>
           <button type="button" className="hv-btn solid" disabled={!ready || list.length >= MOST} onClick={() => { if (!ready) return; if (held0 && !sure) return setSure(true); setSure(false); onAdd({ key: `${Date.now()}`, asset, side, entry, stop, target, leverage, savedAt: Date.now(), chance, ...(size ? { size: cash(size) } : {}), ...(inDollars ? { dollars: inDollars } : {}) }); }}>{list.length >= MOST ? (id ? "Sudah 10 posisi" : "10 positions saved") : held0 && sure ? (id ? "Batas hari ini tercapai. Tetap pantau?" : "Past today's limit. Watch it anyway?") : id ? "Pantau posisi ini" : "Watch this position"}</button>

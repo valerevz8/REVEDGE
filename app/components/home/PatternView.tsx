@@ -42,12 +42,12 @@ export default function PatternView({ s, live, asset, id }: { s: Structure; /** 
     // A level closer than one ordinary candle says nothing: price is already there.
     least = sizes[sizes.length >> 1] ?? 0, above = s.turns.highs.filter((v) => v > now * (1 + least)), below = s.turns.lows.filter((v) => v < now * (1 - least)), resistance = above.length ? Math.min(...above) : null, support = below.length ? Math.max(...below) : null;
   const f = s.found, money = (v: number) => priceText(v, asset, id), pct = (v: number) => `${num(v * 100, id, 0)}%`;
-  const trend = s.trend > 0 ? (id ? "Naik, puncak dan dasar makin tinggi" : "Up, higher highs and higher lows") : s.trend < 0 ? (id ? "Turun, puncak dan dasar makin rendah" : "Down, lower highs and lower lows") : id ? "Campur, belum satu arah" : "Mixed, no single direction";
+  const trend = s.trend > 0 ? (id ? "Uptrend, higher high dan higher low" : "Uptrend, higher highs and higher lows") : s.trend < 0 ? (id ? "Downtrend, lower high dan lower low" : "Downtrend, lower highs and lower lows") : id ? "Sideways" : "Sideways";
   const rows: Array<[string, string, string?]> = [];
   if (f) {
-    if (f.chance === null) rows.push([id ? `Tembus ke ${f.broke > 0 ? "atas" : "bawah"} di` : `Broke ${f.broke > 0 ? "up" : "down"} at`, money(f.broke > 0 ? f.up : f.down), f.broke > 0 ? "up" : "down"]);
-    rows.push([id ? "Pola ini sebelumnya" : "This pattern before", f.n >= 20 && f.rose !== null ? (id ? `${num(f.n, id, 0)} kali, ${pct(f.rose)} tembus atas` : `${num(f.n, id, 0)} times, ${pct(f.rose)} broke up`) : id ? `Baru ${f.n} contoh` : `Only ${f.n} examples`]);
-    if (f.chance !== null) rows.push([id ? "Uji peluang tembus" : "Break odds tested", id ? `tepat ${pct(s.tested.hit)} dari ${num(s.tested.n, id, 0)} pola` : `right ${pct(s.tested.hit)} of ${num(s.tested.n, id, 0)}`, "gold"]);
+    if (f.chance === null) rows.push([id ? `${f.broke > 0 ? "Breakout" : "Breakdown"} di` : `Broke ${f.broke > 0 ? "up" : "down"} at`, money(f.broke > 0 ? f.up : f.down), f.broke > 0 ? "up" : "down"]);
+    rows.push([id ? "Pola ini sebelumnya" : "This pattern before", f.n >= 20 && f.rose !== null ? (id ? `${num(f.n, id, 0)} kali, ${pct(f.rose)} breakout ke atas` : `${num(f.n, id, 0)} times, ${pct(f.rose)} broke up`) : id ? `Baru ${f.n} contoh` : `Only ${f.n} examples`]);
+    if (f.chance !== null) rows.push([id ? "Backtest breakout" : "Breakout backtest", id ? `win rate ${pct(s.tested.hit)} dari ${num(s.tested.n, id, 0)} pola` : `${pct(s.tested.hit)} win rate, ${num(s.tested.n, id, 0)} patterns`, "gold"]);
   }
   rows.push([id ? "Struktur" : "Structure", trend, s.trend > 0 ? "up" : s.trend < 0 ? "down" : undefined]);
   if (!f) { if (resistance !== null) rows.push(["Resistance", money(resistance)]); if (support !== null) rows.push(["Support", money(support)]); }
@@ -59,10 +59,10 @@ export default function PatternView({ s, live, asset, id }: { s: Structure; /** 
       </section>
       <section className="hv-block">
         <h4>{f ? big(shapeName(f.shape, id)) : id ? "Belum ada pola jelas" : "No clear pattern"}</h4>
-        <p className="hv-say">{f ? `${shapeText(f.shape, id)} ${f.chance === null ? (id ? "Polanya sudah selesai." : "The pattern is complete.") : ""}` : id ? "Garis atas dan bawahnya belum rapi. Pakai level terdekat dulu." : "The lines above and below do not hold yet. Work with the nearest levels."}</p>
+        <p className="hv-say">{f ? `${shapeText(f.shape, id)} ${f.chance === null ? (id ? "Polanya sudah selesai." : "The pattern is complete.") : ""}` : id ? "Trendline-nya belum valid. Pakai support dan resistance terdekat dulu." : "The trendlines are not valid yet. Use the nearest support and resistance."}</p>
         {f && f.chance !== null && <div className="hv-split">
-          <div><p>{id ? "Tembus atas dulu" : "Breaks up first"}</p><b className="up">{pct(f.chance)}</b><span>{id ? "di atas" : "above"} {money(f.up)}</span></div>
-          <div><p>{id ? "Tembus bawah dulu" : "Breaks down first"}</p><b className="down">{pct(1 - f.chance)}</b><span>{id ? "di bawah" : "below"} {money(f.down)}</span></div>
+          <div><p>{id ? "Peluang breakout ke atas" : "Breakout odds"}</p><b className="up">{pct(f.chance)}</b><span>{id ? "di atas" : "above"} {money(f.up)}</span></div>
+          <div><p>{id ? "Peluang breakdown" : "Breakdown odds"}</p><b className="down">{pct(1 - f.chance)}</b><span>{id ? "di bawah" : "below"} {money(f.down)}</span></div>
           <div className="hv-odds-bar" aria-hidden="true"><i style={{ width: `${f.chance * 100}%` }} /></div>
         </div>}
         <dl className="hv-rows">{rows.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>

@@ -16,24 +16,24 @@ export default function Pro({ id }: { id: boolean }) {
   }, []);
   const night = id ? [
     ["23:10", "Long BTC-mu masuk pengawasan", "Peluang kena stop malam ini 18%.", "flat"],
-    ["02:45", "Tembusan ini rawan jebakan", "BTC naik 1,9%, tapi volumenya di bawah biasa.", "flat"],
+    ["02:45", "Breakout ini rawan fakeout", "BTC naik 1,9%, tapi volumenya di bawah biasa.", "flat"],
     ["04:20", "Peluang kena stop naik ke 41%", "Volatilitas melonjak. Jarak yang wajar sekarang 3,4%.", "down"],
     ["06:30", "CPI rilis malam ini, 20:30", "Stop-mu perlu ruang lebih. Ini tiga jarak yang bisa kamu pilih.", "gold"],
   ] : [
     ["23:10", "Your BTC long is being watched", "18% chance of hitting the stop tonight.", "flat"],
-    ["02:45", "This breakout looks like a trap", "BTC is up 1.9%, but volume is below normal.", "flat"],
+    ["02:45", "This breakout looks like a fakeout", "BTC is up 1.9%, but volume is below normal.", "flat"],
     ["04:20", "Stop risk has climbed to 41%", "Volatility jumped. A fair distance is now 3.4%.", "down"],
     ["06:30", "CPI is out tonight at 20:30", "Your stop needs more room. Here are three distances.", "gold"],
   ];
   const parts = id ? [
     ["Penjaga posisi", "Simpan posisimu. HALVER menghitung ulang risikonya terus dan memberi tahu saat ada yang berubah, bukan setiap kali harga bergerak."],
-    ["Alarm jebakan", "Dapat kabar begitu ada tembusan, lengkap dengan peluang bertahannya dan alasannya."],
-    ["Watchlist pribadi", "Cek risiko dan jebakan untuk koin pilihanmu, di luar 14 aset yang sudah ada."],
+    ["Alert fakeout", "Dapat kabar begitu ada breakout, lengkap dengan peluang bertahannya dan alasannya."],
+    ["Watchlist pribadi", "Cek risiko dan fakeout untuk koin pilihanmu, di luar 14 aset yang sudah ada."],
     ["HALVER AI", "Tanya rencanamu pakai bahasa sehari-hari. Jawabannya selalu pakai angka yang sedang berjalan, lengkap dengan alasannya."],
   ] : [
     ["Position guard", "Save your position. HALVER keeps recalculating its risk and speaks up when something changes, not every time price moves."],
-    ["Trap alarm", "Hear about a breakout the moment it happens, with its chance of holding and the reasons."],
-    ["Personal watchlist", "Risk and trap checks for the coins you choose, beyond the 14 already here."],
+    ["Fakeout alert", "Hear about a breakout the moment it happens, with its chance of holding and the reasons."],
+    ["Personal watchlist", "Risk and fakeout checks for the coins you choose, beyond the 14 already here."],
     ["HALVER AI", "Ask about your plan in plain words. Every answer uses live numbers and gives its reasons."],
   ];
   return (

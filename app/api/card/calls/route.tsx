@@ -38,13 +38,13 @@ export async function GET(request: NextRequest) {
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "baseline", fontSize: wide ? 34 : 40, color: C.muted }}><div style={{ fontWeight: 800, color: C.ink, fontSize: wide ? 48 : 58, letterSpacing: "-0.03em", marginRight: 18 }}>{nameOf(asset, id)}</div>{id ? `prediksi ${hold}` : `${hold} predictions`}</div>
         <div style={{ display: "flex", alignItems: "baseline", marginTop: wide ? 18 : 22, color: C.gold }}><div style={{ fontSize: wide ? 104 : story ? 164 : 136, fontWeight: 800, letterSpacing: "-0.055em", lineHeight: 1 }}>{`${inside} ${id ? "dari" : "of"} ${done.length}`}</div></div>
-        <div style={{ fontSize: wide ? 30 : 38, marginTop: 10, lineHeight: 1.35 }}>{id ? "berakhir di dalam rentang HALVER" : "ended inside HALVER's range"}</div>
+        <div style={{ fontSize: wide ? 30 : 38, marginTop: 10, lineHeight: 1.35 }}>{id ? "berakhir di dalam range HALVER" : "ended inside HALVER's range"}</div>
       </div>
     );
     const next = (
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ fontSize: wide ? 26 : 32, color: C.muted }}>{id ? `Prediksi sekarang, sampai ${day(p.until, id)}` : `Prediction now, until ${day(p.until, id)}`}</div>
-        <div style={{ display: "flex", flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "baseline", fontSize: wide ? 38 : 48, fontWeight: 800, letterSpacing: "-0.03em" }}><div style={{ color: !clear ? C.ink : rises ? C.up : C.word, marginRight: 22 }}>{!clear ? (id ? "Belum ada arah" : "No clear side") : `${rises ? (id ? "Naik" : "Up") : id ? "Turun" : "Down"} ${num(odds, id, odds < 52 ? 1 : 0)}%`}</div><div>{`${money(p.low * scale)} – ${money(p.high * scale)}`}</div></div>
+        <div style={{ display: "flex", flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "baseline", fontSize: wide ? 38 : 48, fontWeight: 800, letterSpacing: "-0.03em" }}><div style={{ color: !clear ? C.ink : rises ? C.up : C.word, marginRight: 22 }}>{!clear ? (id ? "Netral" : "Neutral") : `${rises ? (id ? "Naik" : "Up") : id ? "Turun" : "Down"} ${num(odds, id, odds < 52 ? 1 : 0)}%`}</div><div>{`${money(p.low * scale)} – ${money(p.high * scale)}`}</div></div>
         {story && notes.map(([color, text]) => <div key={text} style={{ display: "flex", alignItems: "center", marginTop: 12, fontSize: 30, color: C.muted }}><div style={{ width: 8, height: 30, borderRadius: 4, marginRight: 18, background: color }} />{text}</div>)}
       </div>
     );
@@ -52,8 +52,8 @@ export async function GET(request: NextRequest) {
     const chart = <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} alt="" width={w} height={tall} />;
     const foot = (
       <div style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${C.line}`, paddingTop: 22, fontSize: 24, lineHeight: 1.5, color: C.muted }}>
-        <div>{id ? `Emas: masuk rentang. Merah: keluar. Segitiga: arah${leaned.length ? `, tepat ${hits} dari ${leaned.length}` : ""}, abu-abu seimbang.` : `Gold: inside the range. Red: outside. Triangle: direction${leaned.length ? `, right ${hits} of ${leaned.length}` : ""}, grey is balanced.`}</div>
-        <div>{id ? `Uji sejak ${since}: rentang ${pct(p.covered)}, arah ${pct(p.tested.hit)}. ${live ? `${live} dicatat langsung.` : "Dihitung ulang dari data lama."}` : `Tested since ${since}: range ${pct(p.covered)}, direction ${pct(p.tested.hit)}. ${live ? `${live} recorded live.` : "Worked out from past data."}`}</div>
+        <div>{id ? `Emas: di dalam range. Merah: di luar. Segitiga: arah${leaned.length ? `, benar ${hits} dari ${leaned.length}` : ""}, abu-abu netral.` : `Gold: inside the range. Red: outside. Triangle: direction${leaned.length ? `, right ${hits} of ${leaned.length}` : ""}, grey is balanced.`}</div>
+        <div>{id ? `Backtest sejak ${since}: range ${pct(p.covered)}, arah ${pct(p.tested.hit)}. ${live ? `${live} prediksi live.` : "Hasil di atas juga backtest."}` : `Backtest since ${since}: range ${pct(p.covered)}, direction ${pct(p.tested.hit)}. ${live ? `${live} recorded live.` : "Worked out from past data."}`}</div>
         <div style={{ display: "flex", justifyContent: "space-between" }}><div>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</div><div style={{ color: C.gold, fontWeight: 800 }}>halver.netlify.app</div></div>
       </div>
     );

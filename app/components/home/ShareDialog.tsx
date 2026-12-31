@@ -36,7 +36,7 @@ export default function ShareDialog({ asset, horizon, span, calls = false, week,
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
   }, [asset, size, id, horizon, span, calls, week]);
 
-  const title = week ? (id ? "Bagikan rapor mingguan" : "Share your week") : calls ? (id ? "Bagikan hasil prediksi" : "Share the results") : id ? "Bagikan peluang" : "Share these odds";
+  const title = week ? (id ? "Bagikan review mingguan" : "Share your week") : calls ? (id ? "Bagikan hasil prediksi" : "Share the results") : id ? "Bagikan peluang" : "Share these odds";
   // Closing the share sheet rejects the promise. That is the person's choice, not an error.
   const share = () => file && navigator.share({ files: [file.file] }).catch(() => undefined);
 

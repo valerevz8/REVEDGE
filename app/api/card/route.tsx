@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
     );
     const range = (
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ fontSize: wide ? 26 : 32, color: C.muted }}>{id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10"}</div>
+        <div style={{ fontSize: wide ? 26 : 32, color: C.muted }}>{id ? "Range 80%" : "80% range"}</div>
         <div style={{ fontSize: wide ? 46 : 62, fontWeight: 800, letterSpacing: "-0.03em", color: C.gold }}>{`${money(low)} – ${money(high)}`}</div>
         {!wide && <div style={{ display: "flex", flexDirection: "column", marginTop: 18, fontSize: 30, lineHeight: 1.5, color: C.muted }}>{notes.slice(0, story ? 3 : 1).map(([color, text]) => <div key={text} style={{ display: "flex", alignItems: "center" }}><div style={{ width: 8, height: 30, borderRadius: 4, marginRight: 18, background: color }} />{text}</div>)}</div>}
       </div>
@@ -89,8 +89,8 @@ export async function GET(request: NextRequest) {
     const gap = num(h.report.error * 100, id);
     const foot = (
       <div style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${C.line}`, paddingTop: 24, fontSize: 24, lineHeight: 1.5, color: C.muted }}>
-        <div>{id ? "Pudar: 8 dari 10 kejadian berakhir di sini. Pekat: condong arahnya, diperbesar." : "Pale: 8 in 10 outcomes end here. Solid: the lean, enlarged."}</div>
-        {size !== "post" && <div>{id ? `Waktu diuji, peluang kena stop meleset rata-rata ${gap} poin.` : `In testing, the chance of hitting a stop was off by ${gap} points on average.`}</div>}
+        <div>{id ? "Transparan: range 80%. Solid: bias arah, diperbesar." : "Pale: 80% range. Solid: the bias, enlarged."}</div>
+        {size !== "post" && <div>{id ? `Backtest: rata-rata error probabilitas stop loss ${gap} poin.` : `Backtest: the stop loss probability was off by ${gap} points on average.`}</div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}><div>{id ? "Informasi market, bukan saran keuangan." : "Market information, not financial advice."}</div><div style={{ color: C.gold, fontWeight: 800 }}>halver.netlify.app</div></div>
       </div>
     );

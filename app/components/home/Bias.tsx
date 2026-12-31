@@ -10,8 +10,8 @@ const MARK = { "1": "▲", "0": "–", "-1": "▼" } as const, TONE = { "1": "up
 
 /** Bullish or bearish right now, as one line that opens into every sign it counted. */
 export default function BiasStrip({ asset, data: b, failed, lens, id }: { asset: Asset; data: Bias | null; failed: boolean; lens: Lens; id: boolean }) {
-  const [open, setOpen] = useState(false), t = (a: string, c: string) => (id ? a : c), name = nameOf(asset, id), ask = lens === "trade" ? t(`${name} hari ini`, `${name} today`) : t(`${name} jangka panjang`, `${name} long term`);
-  if (!b) return failed ? null : <div className="hv-today-bar" aria-busy="true"><h2>{ask}</h2><p>{t("Membaca arahnya", "Reading the direction")}</p></div>;
+  const [open, setOpen] = useState(false), t = (a: string, c: string) => (id ? a : c), name = nameOf(asset, id), ask = lens === "trade" ? t(`Bias ${name} hari ini`, `${name} bias today`) : t(`Bias ${name} jangka panjang`, `${name} long-term bias`);
+  if (!b) return failed ? null : <div className="hv-today-bar" aria-busy="true"><h2>{ask}</h2><p>{t("Menghitung bias", "Working out the bias")}</p></div>;
   const bull = b.bull[lens], side = sideOfBull(bull), after = b.test?.after[lens], like = after?.[side], known = after && like && like.n >= 60, pct = (a: number, n: number) => `${num((a / n) * 100, id, 0)}%`, wait = WAIT[lens], past = b.past[lens].slice(-30);
   const rows = (list: Sign[]) => <dl className="hv-rows">{list.map((s) => { const [label, value] = signRow(s, b.session, id), v = String(s.vote) as keyof typeof MARK; return <div key={s.key}><dt>{label}</dt><dd className={TONE[v]}>{value} <span aria-hidden="true">{MARK[v]}</span><span className="hv-sr">{{ "1": "bullish", "0": t("netral", "neutral"), "-1": "bearish" }[v]}</span></dd></div>; })}</dl>;
   const later = (n: number) => (n === 1 ? t("Besoknya lebih tinggi", "Higher the next day") : t(`${n} hari kemudian lebih tinggi`, `Higher ${n} days later`));
@@ -33,7 +33,7 @@ export default function BiasStrip({ asset, data: b, failed, lens, id }: { asset:
           {known && <div className="hv-block"><h3>{t(`Setelah hari ${side === "even" ? "netral" : side === "bull" ? "bullish" : "bearish"}`, `After ${side === "even" ? "neutral" : side === "bull" ? "bullish" : "bearish"} days`)}</h3>
             <dl className="hv-rows">{(["soon", "later"] as const).map((k) => <div key={k}><dt>{later(wait[k])}</dt><dd>{pct(like[k], like.n)}, {t("biasanya", "usually")} {pct(after.all[k], after.all.n)}</dd></div>)}<div><dt>{t("Dihitung dari", "Counted over")}</dt><dd>{num(like.n, id, 0)} {t("hari", "days")}, {t("sejak", "since")} {new Date(b.test!.from).getFullYear()}</dd></div></dl></div>}
         </div>
-        <p className="hv-fine">{t("Persennya adalah ke mana tanda-tandanya condong sekarang, yang netral dihitung setengah. Ini bukan peluang harga naik besok. Peluangnya ada di chart dan tab Prediksi.", "The percentage is which way the signs lean right now, neutral ones counted as half. It is not the chance of a rise tomorrow. That chance is on the chart and the Prediction tab.")}</p>
+        <p className="hv-fine">{t("Persentase ini menunjukkan bias market dari gabungan indikator sekarang, bukan probabilitas harga naik besok. Probabilitasnya ada di chart dan tab Prediksi.", "This percentage is the market bias from all indicators right now, not the probability of a rise tomorrow. That probability is on the chart and the Prediction tab.")}</p>
       </div>}
     </section>
   );
