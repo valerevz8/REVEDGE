@@ -138,13 +138,13 @@ function solve(A: number[][], b: number[]) {
 }
 
 /** `horizon` bars overlap, so each one carries 1/horizon of an independent observation. */
-export function fit(xs: number[][], ys: number[], horizon: number, priorSd = PRIOR_SD): Fitted {
+export function fit(xs: number[][], ys: number[], horizon: number, priorSd = PRIOR_SD, interceptSd = INTERCEPT_SD): Fitted {
   const p = xs[0].length;
   const mu = Array.from({ length: p }, (_, j) => mean(xs.map((x) => x[j])));
   const sg = Array.from({ length: p }, (_, j) => sd(xs.map((x) => x[j])) || 1);
   const z = xs.map((x) => [1, ...x.map((v, j) => (v - mu[j]) / sg[j])]);
   const weight = 1 / horizon;
-  const penalty = [1 / INTERCEPT_SD ** 2, ...new Array(p).fill(1 / priorSd ** 2)];
+  const penalty = [1 / interceptSd ** 2, ...new Array(p).fill(1 / priorSd ** 2)];
   let w = new Array(p + 1).fill(0) as number[];
   for (let step = 0; step < 12; step += 1) {
     const g = w.map((v, j) => penalty[j] * v);

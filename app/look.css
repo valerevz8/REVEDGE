@@ -143,3 +143,22 @@
 .hv .hv-stats.hv-plan-foot{margin-top:38px;padding-inline:0}
 @media(min-width:761px) and (max-width:1000px){.hv .hv-tabs{display:flex}.hv .hv-tabs button{flex:1 0 auto;min-width:92px}.hv-tabs b{white-space:nowrap}.hv-tabs span{width:0;min-width:100%}.hv-folio-add{grid-template-columns:1.25fr 1fr auto;gap:10px}}
 @media(max-width:760px){.hv-map-table{table-layout:auto}.hv .hv-stats.hv-plan-foot>div{padding:0;border:0}.hv-map-table td b{white-space:nowrap}}
+.hv-radar-note{margin-top:22px;padding:14px 18px;border-radius:16px;background:var(--mid);font-size:14.5px;line-height:1.55}
+.hv-today-more .hv-share-do{margin-top:18px}.hv-today-more .hv-share-do>*{flex:0 1 auto}
+.hv-today-why strong{font-weight:600}
+@media(max-width:760px){.hv-today-more .hv-share-do>*{flex:1 1 auto;white-space:nowrap;padding-inline:14px}}
+
+.hv-setups{padding-bottom:26px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.hv-setups h3{display:flex;align-items:baseline;gap:10px}.hv-setups h3 em{font:600 13px/1 Inter,sans-serif;font-style:normal;letter-spacing:0;color:var(--muted)}
+.hv-setup{display:grid;gap:12px;margin-top:4px}.hv-setup li{display:flex;gap:12px;font-size:14.5px;line-height:1.4}.hv-setup small{display:block;font-size:13px;color:var(--muted)}
+.hv-met{flex:none;width:20px;height:20px;margin-top:1px;color:var(--faint,color-mix(in srgb,var(--text) 32%,transparent))}.hv-met.on{color:var(--gold-soft)}
+.hv-flow{display:block;width:100%;height:132px;overflow:visible}.hv-flow path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}.hv-flow .price{stroke:var(--text)}.hv-flow .cvd{stroke:var(--gold-soft)}
+.hv-flow-key i{width:14px;height:2px;border-radius:1px}.hv-flow-key i.price{background:var(--text)}.hv-flow-key i.cvd{background:var(--gold-soft)}
+/* The bar that stays on top of a phone: frosted glass, so the page keeps showing through it. */
+@media(max-width:760px){
+  .hv .hv-tabs{top:calc(8px + env(safe-area-inset-top));margin:0 -8px;padding:5px;border:0;border-radius:24px;scroll-padding:0 12px;background:linear-gradient(color-mix(in srgb,var(--text) 10%,transparent),color-mix(in srgb,var(--text) 5%,transparent)),color-mix(in srgb,var(--bg) 46%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 11%,transparent),inset 0 1px 0 color-mix(in srgb,var(--text) 14%,transparent),0 14px 34px rgba(0,0,0,.28)}
+  .hv .hv-tabs button{padding:9px 6px 10px;border-radius:19px;transition:background .3s var(--ease)}
+  .hv .hv-tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--text) 13%,transparent)}.hv-tabs button[aria-selected="true"]::before{display:none}
+}
+@media(max-width:760px) and (prefers-reduced-transparency:reduce){.hv .hv-tabs{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.hv-why>.hv-fine{margin-top:14px}

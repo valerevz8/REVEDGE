@@ -27,6 +27,7 @@ import Header from "./Header";
 import Invest from "./Invest";
 import PlanPanel from "./Plan";
 import Duel from "./Duel";
+import RadarStrip from "./Radar";
 import PredictPanel, { callOf, oddsOf } from "./PredictPanel";
 import Positions, { Watch, usePositions, type Draft, type Status } from "./Positions";
 import RecordPanel from "./RecordPanel";
@@ -43,6 +44,7 @@ import { holdings, saving } from "../../lib/dca";
 import { scoreName } from "../../lib/value";
 import type { CalendarEvent, Live, Market, News, Suite } from "./types";
 import { named } from "../../../lib/predict/side";
+import type { Radar } from "../../../lib/radar";
 import type { Today } from "../../../lib/today";
 import type { HorizonKey } from "../../../lib/risk/math";
 import { Choice, Waiting, moveTab, useIndonesian } from "./ui";
@@ -67,6 +69,7 @@ export default function Home() {
   const predictions = useLive<Predictions>(`/api/halver/predict?asset=${asset}`, 5 * 60_000);
   const riskBtc = useLive<AssetRisk>("/api/halver/risk?asset=BTC", 3 * 60_000); // releases are measured on BTC
   const today = useLive<Today>(`/api/halver/today?asset=${asset}`, 5 * 60_000);
+  const radar = useLive<Radar>(`/api/halver/radar?asset=${asset}`, 5 * 60_000);
   const bias = useLive<Bias>(`/api/halver/bias?asset=${asset}`, 5 * 60_000);
   const [view, setView] = useState<"trade" | "invest">("trade");
   const value = useLive<Value>(view === "invest" && ASSETS[asset].kind !== "basket" ? `/api/halver/value?asset=${asset}` : null, 30 * 60_000);
@@ -132,7 +135,7 @@ export default function Home() {
     folio: { name: id ? "Portofolio" : "Portfolio", brief: [id ? "Porto" : "Portfolio", pieces ? `${pieces} ${id ? "aset" : "held"}` : id ? "isi" : "fill in"], state: pieces ? `${pieces} ${id ? "aset" : "assets"}` : id ? "Cek risikonya" : "Check its risk" },
     predict: { name: id ? "Prediksi" : "Prediction", brief: [id ? "Prediksi" : "Predict", called === null ? "–" : !named(called.up, called.tested.picked) ? (id ? "netral" : "neutral") : `${called.up >= 0.5 ? "▲" : "▼"} ${oddsOf(called.up, id)}`], state: called === null ? "" : `${callOf(called, id)}, 1D` },
     position: { name: id ? "Posisi" : "Positions", brief: [id ? "Posisi" : "Position", alarms ? `${alarms} ${id ? "cek" : "check"}` : String(saved.list.length)], state: alarms ? (id ? `${alarms} perlu dicek` : `${alarms} to check`) : saved.list.length ? (id ? `${saved.list.length} dipantau, aman` : `${saved.list.length} watched, fine`) : id ? "Hitung dan pantau" : "Size and watch", tone: alarms ? "down" : undefined },
-    trap: { name: id ? "Breakout atau fakeout?" : "Breakout or fakeout?", brief: [id ? "Breakout" : "Breakout", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : id ? "belum ada" : "quiet") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Breakout, peluang bertahan" : "Breakout, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada breakout" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
+    trap: { name: id ? "Breakout atau fakeout?" : "Breakout or fakeout?", brief: [id ? "Breakout" : "Breakout", broke ? (broke.active ? `${num(broke.active.chance * 100, id, 0)}%` : "–") : "–"], state: !isCoin(asset) ? (id ? "Khusus koin" : "Coins only") : broke ? (broke.active ? `${id ? "Breakout, peluang bertahan" : "Breakout, chance to hold"} ${num(broke.active.chance * 100, id, 0)}%` : id ? "Belum ada breakout" : "No breakout") : "" , tone: broke?.active ? "gold" : undefined },
     event: { name: id ? "Event berikutnya" : "Next event", brief: ["Event", event ? (event.utcMs > now ? left(event.utcMs - now, id).split(" ").slice(0, id ? 2 : 1).join(" ") : id ? "baru rilis" : "just out") : "–"], state: event ? `${type === "MACRO" ? say(event.title, id) : type} ${event.utcMs > now ? `${id ? "dalam" : "in"} ${left(event.utcMs - now, id)}` : id ? "baru rilis" : "just out"}` : calendar.data ? (id ? "Belum ada" : "None soon") : "", tone: event && event.utcMs - now < 24 * 3600_000 ? "gold" : undefined },
     news: { name: id ? "Berita penting" : "Key news", brief: [id ? "Berita" : "News", stories[0] ? `${num(stories[0].impact, id)}/10` : "–"], state: stories[0] ? `${num(stories[0].impact, id)}/10, ${ago(stories[0].publishedAt, id)}` : news.data ? (id ? "Sedang sepi" : "Quiet") : news.failed ? (id ? "Tidak termuat" : "Not loaded") : "" },
     market: { name: id ? "Kondisi market" : "Market conditions", brief: ["Market", suite.data ? `${suite.data.vex.score}/100` : "–"], state: suite.data ? `${suite.data.vex.score}/100, ${say(suite.data.vex.state, id).toLowerCase()}` : "" },
@@ -150,7 +153,8 @@ export default function Home() {
         <button type="button" onClick={() => setLost(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" fill="currentColor" /></svg>{id ? "Lagi bingung?" : "Not sure?"}</button></div>
       </div>
       <section className="shell hv-today"><div className="hv-day">
-        <BiasStrip asset={asset} data={bias.data?.asset === asset ? bias.data : null} failed={bias.failed} lens={view} id={id} />
+        <BiasStrip asset={asset} data={bias.data?.asset === asset ? bias.data : null} failed={bias.failed} lens={view} ahead={called ? callOf(called, id) : null} id={id} />
+        {view === "trade" && <RadarStrip key={asset} asset={asset} data={radar.data?.asset === asset ? radar.data : null} failed={radar.failed} live={price?.price} onPlan={() => { go("plan"); work.current?.scrollIntoView({ behavior: "smooth" }); }} id={id} />}
         {view === "trade" && now > 0 && <TodayStrip asset={asset} data={today.data?.asset === asset ? today.data : null} failed={today.failed} now={now} list={saved.list} rate={rupiah} live={price?.price} id={id} onBrake={() => { go("position"); work.current?.scrollIntoView({ behavior: "smooth" }); }} />}
         {view === "invest" && <ValueStrip asset={asset} data={value.data?.asset === asset ? value.data : null} failed={value.failed} onOpen={() => { go("value"); work.current?.scrollIntoView({ behavior: "smooth" }); }} id={id} />}
       </div></section>
