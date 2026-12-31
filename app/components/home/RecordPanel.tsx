@@ -25,7 +25,7 @@ function RangeStrip({ bars, id }: { bars: Bar[]; id: boolean }) {
     <div className="hv-strip">
       <p className="hv-strip-read">{b ? <>{day(b.t, id, true)}: {id ? "perkiraan" : "expected"} {signed(b.low, id)} {id ? "sampai" : "to"} {signed(b.high, id)}, {b.move === null ? (id ? "masih berjalan" : "still running") : <>{id ? "hasilnya" : "result"} <b className={b.inside ? "gold" : "down"}>{signed(b.move, id)}</b></>}</> : "\u00a0"}</p>
       <div className="hv-strip-plot" onPointerLeave={() => setAt(null)} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(bars.length - 1, Math.floor(((e.clientX - r.left) / r.width) * bars.length)))); }} onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(bars.length - 1, Math.floor(((e.clientX - r.left) / r.width) * bars.length)))); }}
-        role="img" aria-label={id ? `${bars.filter((x) => x.inside).length} dari ${bars.filter((x) => x.inside !== null).length} hari berakhir di dalam rentang` : `${bars.filter((x) => x.inside).length} of ${bars.filter((x) => x.inside !== null).length} days ended inside the range`} style={{ height: H }}>
+        role="img" aria-label={id ? `${bars.filter((x) => x.inside).length} dari ${bars.filter((x) => x.inside !== null).length} hari berakhir di dalam range` : `${bars.filter((x) => x.inside).length} of ${bars.filter((x) => x.inside !== null).length} days ended inside the range`} style={{ height: H }}>
         <hr style={{ top: MID }} />
         {bars.map((x, i) => <div key={x.t} className={i === at ? "on" : ""} style={{ left: `${i * step}%`, width: `${step}%` }}>
           <i style={{ top: y(x.high), height: y(x.low) - y(x.high) }} />
@@ -33,7 +33,7 @@ function RangeStrip({ bars, id }: { bars: Bar[]; id: boolean }) {
         </div>)}
       </div>
       <p className="hv-strip-days"><span>{day(bars[0].t, id)}</span><span>{day(bars[bars.length - 1].t, id)}</span></p>
-      <p className="hv-key"><span><i className="range" />{id ? "Rentang perkiraan" : "Expected range"}</span><span><i className="in" />{id ? "Berakhir di dalam" : "Ended inside"}</span><span><i className="out" />{id ? "Meleset" : "Missed"}</span></p>
+      <p className="hv-key"><span><i className="range" />{id ? "Range prediksi" : "Predicted range"}</span><span><i className="in" />{id ? "Berakhir di dalam" : "Ended inside"}</span><span><i className="out" />{id ? "Di luar range" : "Outside"}</span></p>
     </div>
   );
 }
@@ -46,13 +46,13 @@ function Honesty({ risk, id }: { risk: AssetRisk; id: boolean }) {
   return (
     <div className="hv-cols">
       <section className="hv-block">
-        <h3>{id ? "Kata HALVER dan kenyataannya" : "What HALVER said and what happened"}</h3>
+        <h3>{id ? "Kalibrasi: prediksi vs aktual" : "Calibration: predicted vs actual"}</h3>
         <p className="hv-strip-read">{b ? (id ? <>Saat HALVER bilang sekitar {pct(b.said)}, kejadiannya <b className="gold">{pct(b.was)}</b>.</> : <>When HALVER said about {pct(b.said)}, it happened <b className="gold">{pct(b.was)}</b> of the time.</>) : "\u00a0"}</p>
-        <div className="hv-pairs" onPointerLeave={() => setPick(null)}>{list.map((x, i) => <button key={x.said} type="button" className={i === pick ? "on" : ""} onPointerEnter={() => setPick(i)} onFocus={() => setPick(i)} onClick={() => setPick(i)} aria-label={id ? `Dibilang ${pct(x.said)}, terjadi ${pct(x.was)}` : `Said ${pct(x.said)}, happened ${pct(x.was)}`}><i className="said" style={{ height: `${(x.said / top) * 100}%` }} /><i className="was" style={{ height: `${(x.was / top) * 100}%` }} /><span>{pct(x.said)}</span></button>)}</div>
-        <p className="hv-key"><span><i className="said" />{id ? "Kata HALVER" : "HALVER said"}</span><span><i className="was" />{id ? "Kenyataan" : "What happened"}</span></p>
+        <div className="hv-pairs" onPointerLeave={() => setPick(null)}>{list.map((x, i) => <button key={x.said} type="button" className={i === pick ? "on" : ""} onPointerEnter={() => setPick(i)} onFocus={() => setPick(i)} onClick={() => setPick(i)} aria-label={id ? `Prediksi ${pct(x.said)}, aktual ${pct(x.was)}` : `Predicted ${pct(x.said)}, actual ${pct(x.was)}`}><i className="said" style={{ height: `${(x.said / top) * 100}%` }} /><i className="was" style={{ height: `${(x.was / top) * 100}%` }} /><span>{pct(x.said)}</span></button>)}</div>
+        <p className="hv-key"><span><i className="said" />{id ? "Prediksi" : "Predicted"}</span><span><i className="was" />{id ? "Aktual" : "Actual"}</span></p>
       </section>
       <section className="hv-block">
-        {rows([[id ? "Selisih rata-rata" : "Average gap", `${num(report.error * 100, id)} ${id ? "poin" : "points"}`, "gold"], [id ? "Hari diuji" : "Days tested", num(report.days, id, 0)], [id ? "Periode" : "Period", `${day(report.from, id, true)} – ${day(report.to, id, true)}`], [id ? "Jarak yang diuji" : "Distances tested", span], [id ? "Jangka" : "Horizon", spanOf(risk.asset, "h24", id)]])}
+        {rows([[id ? "Rata-rata error" : "Average error", `${num(report.error * 100, id)} ${id ? "poin" : "points"}`, "gold"], [id ? "Hari backtest" : "Days backtested", num(report.days, id, 0)], [id ? "Periode" : "Period", `${day(report.from, id, true)} – ${day(report.to, id, true)}`], [id ? "Level yang diuji" : "Levels tested", span], [id ? "Timeframe" : "Timeframe", spanOf(risk.asset, "h24", id)]])}
       </section>
     </div>
   );
@@ -62,8 +62,8 @@ export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: A
   const { data, failed } = useLive<ForecastRecord>("/api/halver/record", 5 * 60_000);
   const [picked, setMode] = useState<"day" | "risk" | "test" | "live">("day");
   const mine = data?.assets.find((a) => a.asset === asset), mode = mine || picked === "day" ? picked : "risk";
-  const only = ASSETS[asset].kind !== "coin", options = [{ value: "day" as const, label: id ? "Harian" : "Daily" }, { value: "risk" as const, label: id ? "Risiko" : "Risk" }, ...(only ? [] : [{ value: "test" as const, label: id ? "Rentang & arah" : "Range & direction" }, { value: "live" as const, label: id ? "Tayang asli" : "Live" }])];
-  const head = <div className="hv-block-head"><h3>{mode === "day" ? (id ? "Rapor harian" : "Daily report") : nameOf(asset, id)}</h3><Choice<"day" | "risk" | "test" | "live"> label={id ? "Sumber rekam jejak" : "Record source"} value={mode} onChange={setMode} options={options} /></div>;
+  const only = ASSETS[asset].kind !== "coin", options = [{ value: "day" as const, label: id ? "Harian" : "Daily" }, { value: "risk" as const, label: id ? "Risiko" : "Risk" }, ...(only ? [] : [{ value: "test" as const, label: id ? "Range & arah" : "Range & direction" }, { value: "live" as const, label: id ? "Live" : "Live" }])];
+  const head = <div className="hv-block-head"><h3>{mode === "day" ? (id ? "Review harian" : "Daily review") : nameOf(asset, id)}</h3><Choice<"day" | "risk" | "test" | "live"> label={id ? "Sumber track record" : "Record source"} value={mode} onChange={setMode} options={options} /></div>;
   if (mode === "day") return <div className="hv-record">{head}<Daily id={id} /></div>;
   // Only coins have a direction forecast; everything has a risk record.
   if (!mine && risk && (data || failed)) return <div className="hv-record">{head}<Honesty risk={risk} id={id} /></div>;
@@ -85,14 +85,14 @@ export default function RecordPanel({ asset, risk, id }: { asset: Asset; risk: A
         </section>
         <section className="hv-block">
           {mode === "test" ? <>
-            {rows([[id ? "Rentang tepat" : "Range right", `${num(test.range.covered * 100, id)}%`, "gold"], [id ? "Target rentang" : "Range target", `${num(test.range.target * 100, id, 0)}%`], [id ? "Arah tepat" : "Direction right", `${num(test.hitRate * 100, id)}%`], ...(test.leaning.hitRate !== null ? [[id ? `Arah tepat saat condong (${num(test.leaning.independent, id, 0)} hari)` : `Right when leaning (${num(test.leaning.independent, id, 0)} days)`, `${num(test.leaning.hitRate * 100, id)}%`] as Row] : []), [id ? "Hari diuji" : "Days tested", num(test.independent, id, 0)], [id ? "Periode" : "Period", `${day(test.from, id, true)} – ${day(test.to, id, true)}`]])}
+            {rows([[id ? "Akurasi range" : "Range accuracy", `${num(test.range.covered * 100, id)}%`, "gold"], [id ? "Target range" : "Range target", `${num(test.range.target * 100, id, 0)}%`], [id ? "Win rate arah" : "Direction win rate", `${num(test.hitRate * 100, id)}%`], ...(test.leaning.hitRate !== null ? [[id ? `Win rate saat ada bias (${num(test.leaning.independent, id, 0)} hari)` : `Win rate with a bias (${num(test.leaning.independent, id, 0)} days)`, `${num(test.leaning.hitRate * 100, id)}%`] as Row] : []), [id ? "Hari backtest" : "Days backtested", num(test.independent, id, 0)], [id ? "Periode" : "Period", `${day(test.from, id, true)} – ${day(test.to, id, true)}`]])}
           </> : <>
-            {rows([[id ? "Dalam rentang" : "Inside the range", live.scored ? `${live.inside}/${live.scored}` : "—", "gold"], [id ? "Arah tepat" : "Direction right", live.calls ? `${live.hits}/${live.calls}` : "—"], [id ? "Dicatat sejak" : "Recorded since", data.since ? day(data.since, id, true) : "—"]])}
+            {rows([[id ? "Dalam range" : "Inside the range", live.scored ? `${live.inside}/${live.scored}` : "—", "gold"], [id ? "Win rate arah" : "Direction win rate", live.calls ? `${live.hits}/${live.calls}` : "—"], [id ? "Dicatat sejak" : "Recorded since", data.since ? day(data.since, id, true) : "—"]])}
           </>}
         </section>
       </div>}
-      {mode === "live" && entries.length > 0 && <table className="hv-table"><thead><tr><th scope="col">{id ? "Tanggal" : "Date"}</th><th scope="col">{id ? "Prediksi" : "Forecast"}</th><th scope="col">{id ? "Rentang" : "Range"}</th><th scope="col">{id ? "Hasil" : "Result"}</th></tr></thead>
-        <tbody>{entries.slice(0, 30).map((e) => <tr key={e.from}><th scope="row">{day(e.from, id)}</th><td className={leanTone(e.lean)}>{leanText(e.lean, id)}</td><td>{money(e.low, id)} – {money(e.high, id)}</td><td className={e.result ? toneOf(e.result.movePct) : "flat"}>{e.result ? <>{money(e.result.price, id)} ({signed(e.result.movePct, id)}), {e.result.inside ? (id ? "di dalam" : "inside") : id ? "meleset" : "missed"}</> : id ? "Menunggu" : "Pending"}</td></tr>)}</tbody></table>}
+      {mode === "live" && entries.length > 0 && <table className="hv-table"><thead><tr><th scope="col">{id ? "Tanggal" : "Date"}</th><th scope="col">{id ? "Prediksi" : "Forecast"}</th><th scope="col">{id ? "Range" : "Range"}</th><th scope="col">{id ? "Hasil" : "Result"}</th></tr></thead>
+        <tbody>{entries.slice(0, 30).map((e) => <tr key={e.from}><th scope="row">{day(e.from, id)}</th><td className={leanTone(e.lean)}>{leanText(e.lean, id)}</td><td>{money(e.low, id)} – {money(e.high, id)}</td><td className={e.result ? toneOf(e.result.movePct) : "flat"}>{e.result ? <>{money(e.result.price, id)} ({signed(e.result.movePct, id)}), {e.result.inside ? (id ? "di dalam" : "inside") : id ? "di luar" : "outside"}</> : id ? "Menunggu" : "Pending"}</td></tr>)}</tbody></table>}
     </div>
   );
 }

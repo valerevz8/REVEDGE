@@ -45,11 +45,11 @@ export default function Invest({ asset, live, id }: { asset: Asset; live?: { pri
   for (const v of [...TICKS].sort((a, b) => Math.abs(a) - Math.abs(b))) { const at = y(price * (1 + v)); if (at > top - 6 && at < height - bottom && [0, ...ticks].every((o) => Math.abs(y(price * (1 + o)) - at) > 24)) ticks.push(v); }
   type Fact = [string, string, string?];
   const rows: Fact[] = [
-    [id ? "Hasil tengah" : "Middle result", move(s.q50), s.q50 > 0 ? "up" : "down"],
-    [id ? "1 dari 10 terburuk" : "Worst 1 in 10", `${move(s.q10)} ${id ? "atau lebih buruk" : "or worse"}`, s.q10 > 0 ? "up" : "down"],
-    [id ? "1 dari 10 terbaik" : "Best 1 in 10", `${move(s.q90)} ${id ? "atau lebih" : "or better"}`, s.q90 > 0 ? "up" : "down"],
-    [id ? "Sempat minus di tengah jalan" : "Deepest dip on the way", move(s.dip), "down"],
-    [id ? "Hasil terburuk" : "Worst ever", move(s.worst), s.worst < 0 ? "down" : "up"],
+    [id ? "Median return" : "Median return", move(s.q50), s.q50 > 0 ? "up" : "down"],
+    [id ? "10% terburuk" : "Worst 10%", `${move(s.q10)} ${id ? "atau lebih buruk" : "or worse"}`, s.q10 > 0 ? "up" : "down"],
+    [id ? "10% terbaik" : "Best 10%", `${move(s.q90)} ${id ? "atau lebih" : "or better"}`, s.q90 > 0 ? "up" : "down"],
+    [id ? "Median max drawdown" : "Median max drawdown", move(s.dip), "down"],
+    [id ? "Return terburuk" : "Worst return", move(s.worst), s.worst < 0 ? "down" : "up"],
   ];
   const from = new Date(data.since).getUTCFullYear();
 
@@ -57,11 +57,11 @@ export default function Invest({ asset, live, id }: { asset: Asset; live?: { pri
     <section className="shell hv-desk" aria-label={`${name}, ${id ? "untuk investor" : "for investors"}`}>
       <div className="hv-chart">
         <div className="hv-chart-bar">
-          <div className="hv-price"><b>{money(price)}</b><span>{name} {data.fall < -0.005 && <em>{num(-data.fall * 100, id, 0)}% {id ? "di bawah puncaknya" : "below its peak"}</em>}</span></div>
-          <div className="hv-picks"><Choice label={id ? "Berapa lama ditahan" : "How long you hold"} value={String(picked.months)} onChange={(v) => setMonths(Number(v))} options={data.spans.map((x) => ({ value: String(x.months), label: span(x.months, true) }))} /><ChartSettings id={id} /></div>
+          <div className="hv-price"><b>{money(price)}</b><span>{name} {data.fall < -0.005 && <em>{num(-data.fall * 100, id, 0)}% {id ? "di bawah ATH" : "below ATH"}</em>}</span></div>
+          <div className="hv-picks"><Choice label={id ? "Holding period" : "Holding period"} value={String(picked.months)} onChange={(v) => setMonths(Number(v))} options={data.spans.map((x) => ({ value: String(x.months), label: span(x.months, true) }))} /><ChartSettings id={id} /></div>
         </div>
         <div className="hv-stage" ref={frame}>
-          {width > 0 && <svg width={width} height={height} role="img" aria-label={data.spans.map((x) => `${span(x.months)}: ${pct(x[way].up)} ${id ? "untung" : "in profit"}, ${id ? "hasil tengah" : "middle result"} ${move(x[way].q50)}`).join("; ")}>
+          {width > 0 && <svg width={width} height={height} role="img" aria-label={data.spans.map((x) => `${span(x.months)}: ${pct(x[way].up)} ${id ? "profit" : "in profit"}, ${id ? "median return" : "median return"} ${move(x[way].q50)}`).join("; ")}>
             <defs>
               <linearGradient id="hv-tone" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={height}><stop offset={y(price) / height} style={{ stopColor: "var(--zone-up)" }} /><stop offset={y(price) / height} style={{ stopColor: "var(--zone-down)" }} /></linearGradient>
               <linearGradient id="hv-under" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--text)" stopOpacity=".13" /><stop offset="1" stopColor="var(--text)" stopOpacity="0" /></linearGradient>
@@ -80,14 +80,14 @@ export default function Invest({ asset, live, id }: { asset: Asset; live?: { pri
             <text className="axis" x={small ? 12 : 24} y={height - 12}>{new Date(data.history[0][1]).getUTCFullYear()}</text>
           </svg>}
         </div>
-        <p className="hv-legend"><span>{id ? "Pudar: 8 dari 10 hasil. Pekat: 5 dari 10. Garis: hasil tengah. Angka di atas: yang berakhir untung." : "Pale: 8 in 10 results. Solid: 5 in 10. Line: the middle. Number on top: share in profit."}</span></p>
+        <p className="hv-legend"><span>{id ? "Transparan: range 80%. Solid: range 50%. Garis: median. Angka di atas: win rate." : "Pale: 80% range. Solid: 50% range. Line: median. Number on top: win rate."}</span></p>
       </div>
       <aside className="hv-side">
-        <Choice<"once" | "monthly"> label={id ? "Cara beli" : "How you buy"} value={way} onChange={setWay} options={[{ value: "once", label: id ? "Beli sekali" : "All at once" }, { value: "monthly", label: id ? "Cicil bulanan" : "Monthly" }]} />
-        <div className="hv-chance keep"><b className={s.up >= 0.5 ? "up" : "down"}>{pct(s.up)}</b><span>{id ? <>berakhir untung<br />ditahan {span(picked.months)}</> : <>ended in profit<br />held {span(picked.months)}</>}</span></div>
+        <Choice<"once" | "monthly"> label={id ? "Cara beli" : "How you buy"} value={way} onChange={setWay} options={[{ value: "once", label: id ? "Lump sum" : "Lump sum" }, { value: "monthly", label: id ? "DCA bulanan" : "Monthly DCA" }]} />
+        <div className="hv-chance keep"><b className={s.up >= 0.5 ? "up" : "down"}>{pct(s.up)}</b><span>{id ? <>win rate<br />holding {span(picked.months)}</> : <>win rate<br />held {span(picked.months)}</>}</span></div>
         <dl className="hv-rows">{rows.map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd className={tone}>{value}</dd></div>)}</dl>
-        {picked.alike && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Kondisi mirip sekarang" : "Starts like today"}</h3></div><p className="hv-say">{id ? <>Saat harganya juga sekitar {num(-data.fall * 100, id, 0)}% di bawah puncak, <b>{pct(picked.alike.up)}</b> berakhir untung setelah {span(picked.months)}. Hasil tengahnya <b>{move(picked.alike.q50)}</b>.</> : <>When price was also about {num(-data.fall * 100, id, 0)}% below its peak, <b>{pct(picked.alike.up)}</b> ended in profit after {span(picked.months)}. The middle result was <b>{move(picked.alike.q50)}</b>.</>}</p></div>}
-        <p className="hv-fine">{id ? `${num(s.n, id, 0)} hari mulai sejak ${from}, tapi hanya ${picked.apart} periode ${span(picked.months)} yang benar-benar terpisah. Riwayat, bukan janji.${isPair(asset) ? " Swap dan bunga belum dihitung." : ""}` : `${num(s.n, id, 0)} starting days since ${from}, but only ${picked.apart} separate ${span(picked.months)} periods. History, not a promise.${isPair(asset) ? " Swap and interest are not counted." : ""}`}</p>
+        {picked.alike && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Kondisi serupa di masa lalu" : "Similar conditions before"}</h3></div><p className="hv-say">{id ? <>Saat harga juga sekitar {num(-data.fall * 100, id, 0)}% di bawah ATH, <b>{pct(picked.alike.up)}</b> berakhir profit setelah {span(picked.months)}. Median return-nya <b>{move(picked.alike.q50)}</b>.</> : <>When price was also about {num(-data.fall * 100, id, 0)}% below its ATH, <b>{pct(picked.alike.up)}</b> ended in profit after {span(picked.months)}. The median return was <b>{move(picked.alike.q50)}</b>.</>}</p></div>}
+        <p className="hv-fine">{id ? `${num(s.n, id, 0)} hari mulai sejak ${from}, tapi hanya ${picked.apart} periode ${span(picked.months)} yang tidak overlap. Past performance bukan jaminan hasil ke depan.${isPair(asset) ? " Swap dan bunga belum dihitung." : ""}` : `${num(s.n, id, 0)} starting days since ${from}, but only ${picked.apart} separate ${span(picked.months)} periods. Past performance does not guarantee future results.${isPair(asset) ? " Swap and interest are not counted." : ""}`}</p>
       </aside>
     </section>
   );

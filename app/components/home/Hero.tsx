@@ -132,26 +132,26 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
   const better = h ? distanceFor(h, 0.2, long) : 0;
   const lean = !data || data.lean === "NEUTRAL" ? 0 : data.lean === "BULLISH" ? 1 : -1;
   const verdict = !chance ? null : chance.liq >= 0.08 ? { tone: "down", text: id ? "Leverage-nya terlalu tinggi" : "The leverage is too high" }
-    : chance.stop >= 0.5 ? { tone: "down", text: id ? "Stop-mu terlalu dekat" : "Your stop is too close" }
-    : chance.stop >= 0.32 ? { tone: "flat", text: id ? "Stop-mu agak dekat" : "Your stop is a bit close" }
-    : chance.stop >= 0.12 ? { tone: "up", text: id ? "Jarak stop-mu wajar" : "Your stop has a fair distance" }
-    : { tone: "up", text: id ? "Stop-mu longgar" : "Your stop has plenty of room" };
+    : chance.stop >= 0.5 ? { tone: "down", text: id ? "Stop loss terlalu ketat" : "Your stop loss is too tight" }
+    : chance.stop >= 0.32 ? { tone: "flat", text: id ? "Stop loss agak ketat" : "Your stop loss is a bit tight" }
+    : chance.stop >= 0.12 ? { tone: "up", text: id ? "Jarak stop loss ideal" : "Your stop loss distance is fair" }
+    : { tone: "up", text: id ? "Stop loss cukup lebar" : "Your stop loss has plenty of room" };
   type Fact = [name: string, value: string, tone?: string];
   const pace = risk?.pace ?? 1, times = (v: number, digits = 2) => `${num(v, id, digits)}x`;
   const why: Fact[] = [];
   if (open && h && risk && chance) {
     why.push([id ? "Volatilitas" : "Volatility", `${times(pace)} ${id ? "normal setahun" : "of its year"}`, pace > 1.15 ? "down" : pace < 0.85 ? "up" : ""]);
     if (h.events.length) why.push([`${[...new Set(h.events.map((e) => e.type))].join(", ")} ${id ? "dalam" : "within"} ${within}`, id ? `tanpa rilis ${pct(chance.calm)}` : `${pct(chance.calm)} without it`, "down"]);
-    if (stop < better) why.push([id ? "Stop untuk peluang 20%" : "Stop for a 20% chance", `${money(price * (long ? 1 - better : 1 + better))} (${gap(better)})`]);
+    if (stop < better) why.push([id ? "Stop loss untuk risiko kena 20%" : "Stop loss for a 20% hit risk", `${money(price * (long ? 1 - better : 1 + better))} (${gap(better)})`]);
     if (leverage > 1 && liq <= stop) why.push([id ? "Likuidasi" : "Liquidation", id ? "lebih dulu dari stop" : "comes before the stop", "down"]);
     if (lean) why.push([id ? "Prediksi arah" : "Direction", (lean > 0) === long ? (id ? "searah posisimu" : "with you") : id ? "melawan posisimu" : "against you", (lean > 0) === long ? "up" : "down"]);
-    if (breakout?.active) { const withYou = (breakout.active.side === "up") === long; why.push([`${id ? "Tembus" : "Broke"} ${money(breakout.active.level)}`, `${pct(breakout.active.chance)} ${id ? "bertahan" : "to hold"}`, withYou ? "up" : "down"]); }
+    if (breakout?.active) { const withYou = (breakout.active.side === "up") === long; why.push([`${id ? "Breakout" : "Breakout"} ${money(breakout.active.level)}`, `${pct(breakout.active.chance)} ${id ? "bertahan" : "to hold"}`, withYou ? "up" : "down"]); }
   }
   const month = risk?.history ?? [], top30 = Math.max(price, ...month.map((b) => b[1])), low30 = Math.min(price, ...month.map((b) => b[2]));
   const weekAgo = risk && month.length ? month[Math.max(0, month.length - risk.perDay * (session ? 5 : 7) - 1)][0] : null, week = weekAgo ? (price / weekAgo - 1) * 100 : null;
   const stats: Fact[] = [[id ? "Volatilitas" : "Volatility", risk ? times(pace) : "—", pace > 1.15 ? "down" : pace < 0.85 ? "up" : ""]];
-  if (breakout) stats.push([id ? "Volume 24 jam" : "24h volume", times(breakout.now.volume), breakout.now.volume > 1.2 ? "up" : breakout.now.volume < 0.85 ? "flat" : ""], [id ? "Pembeli agresif" : "Taker buys", `${num(breakout.now.takers, id)}%`, breakout.now.takers > 50.5 ? "up" : breakout.now.takers < 49.5 ? "down" : ""]);
-  stats.push([id ? "7 hari" : "7 days", week === null ? "—" : signed(week, id, dp), week === null ? "" : week >= 0 ? "up" : "down"], [id ? "Rentang 30 hari" : "30-day range", risk ? `${num(((price - low30) / (top30 - low30)) * 100, id, 0)}%` : "—"]);
+  if (breakout) stats.push([id ? "Volume 24 jam" : "24h volume", times(breakout.now.volume), breakout.now.volume > 1.2 ? "up" : breakout.now.volume < 0.85 ? "flat" : ""], [id ? "Taker buy" : "Taker buys", `${num(breakout.now.takers, id)}%`, breakout.now.takers > 50.5 ? "up" : breakout.now.takers < 49.5 ? "down" : ""]);
+  stats.push([id ? "7 hari" : "7 days", week === null ? "—" : signed(week, id, dp), week === null ? "" : week >= 0 ? "up" : "down"], [id ? "Range 30 hari" : "30-day range", risk ? `${num(((price - low30) / (top30 - low30)) * 100, id, 0)}%` : "—"]);
   if (next) stats.push([id ? "Rilis berikutnya" : "Next release", next]);
   const reading = data && horizon === "h24" ? null : h?.lean, reasons = [...(data && horizon === "h24" ? data.reasons : reading?.why ?? [])].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).filter((r) => Math.abs(r.points) >= 0.05).slice(0, 3), scale = Math.max(0.5, ...reasons.map((r) => Math.abs(r.points)));
 
@@ -167,7 +167,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
               : <><b>{money(price)}</b><span>{name} {live?.change != null && <em className={live.change >= 0 ? "up" : "down"}>{signed(live.change, id, dp)} {session ? (id ? "dari penutupan" : "since close") : id ? "24 jam" : "24h"}</em>}</span></>}
           </div>
           {open && <div className="hv-chance top"><b className="down">{chance ? pct(chance.stop) : "—"}</b><span>{id ? `kena stop, ${within}` : `stop hit, ${within}`}</span></div>}
-          <div className="hv-picks"><Choice<HorizonKey> label={id ? "Berapa lama ditahan" : "How long you hold"} value={horizon} onChange={pick} options={keys.map((value) => ({ value, label: spanOf(asset, value, id, true) }))} /><ChartSettings id={id} /></div>
+          <div className="hv-picks"><Choice<HorizonKey> label={id ? "Timeframe" : "Timeframe"} value={horizon} onChange={pick} options={keys.map((value) => ({ value, label: spanOf(asset, value, id, true) }))} /><ChartSettings id={id} /></div>
         </div>
         <div className="hv-stage" ref={frame}>
         {width > 0 && <svg width={width} height={height} role="img" onPointerDown={move} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => { if (!drag.current) { setStep(null); setProbe(null); } }}
@@ -201,7 +201,7 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
         </svg>}
         </div>
         <div className="hv-back"><span>{id ? "Riwayat" : "History"}</span><Choice<Span> label={id ? "Riwayat harga" : "Price history"} value={span} onChange={setSpan} options={[...(fineBars ? [{ value: "1" as const, label: "1D" }] : []), { value: "3", label: "3D" }, { value: "7", label: "1W" }, { value: "30", label: "1M" }]} /></div>
-        <p className="hv-legend"><span>{!h ? "" : open ? (id ? "Merah: lewat stop. Hijau: lewat target. Keemasan: di antaranya." : "Red: past the stop. Green: past the target. Gold: in between.") : id ? "Pudar: 8 dari 10 kejadian berakhir di sini. Pekat: condong arahnya, selisihnya diperbesar supaya terlihat." : "Pale: 8 in 10 outcomes end here. Solid: the lean, with the difference enlarged so it can be seen."}</span>
+        <p className="hv-legend"><span>{!h ? "" : open ? (id ? "Merah: lewat stop. Hijau: lewat target. Keemasan: di antaranya." : "Red: past the stop. Green: past the target. Gold: in between.") : id ? "Transparan: range 80%. Solid: bias arah, selisihnya diperbesar supaya terlihat." : "Pale: 80% range. Solid: the bias, with the difference enlarged so it can be seen."}</span>
           <span className="end">{session && horizon !== "h4" ? `${id ? "penutupan" : "close"} ${day(start, id)}, ${asset === "GOLD" ? "Swissquote, Yahoo" : "Yahoo"}` : `${horizon === "h4" && risk ? `${id ? "dihitung" : "counted"} ${clock(risk.at)}` : `candle ${clock(start)}`}, ${basket ? "CoinGecko" : asset === "GOLD" ? "Swissquote, Yahoo" : session ? "Yahoo" : "Binance"}`}</span></p>
         {list(stats, "hv-stats")}
       </div>
@@ -220,27 +220,27 @@ export default function Hero({ asset, forecast, data, risk, breakout, live, wish
             {!lever1 && <label className="lever"><span><b>Leverage</b><em>{leverage}x</em></span>
               <input type="range" min={0} max={LEVERS.length - 1} step={1} value={lever} onChange={(e) => setLever(Number(e.target.value))} aria-valuetext={`${leverage}x`} style={{ "--at": `${(lever / (LEVERS.length - 1)) * 100}%` } as CSSProperties} /></label>}
           </div>
-          {list([[id ? "Peluang kena target" : "Chance of target", chance ? pct(chance.target) : "—", "up"], ...(lever1 ? [] : [[id ? "Peluang likuidasi" : "Chance of liquidation", !chance || leverage === 1 ? "—" : pct(chance.liq), chance && chance.liq >= 0.03 ? "down" : ""] as Fact]), ...why, ...(near ? [[id ? `Uji: dibilang ${pct(near.said)}` : `Tested: said ${pct(near.said)}`, id ? `terjadi ${pct(near.was)}` : `happened ${pct(near.was)}`] as Fact] : [])], "hv-rows")}
-          {!basket && <button type="button" className="hv-btn" onClick={() => onSize({ asset, side: long ? "long" : "short", entry: price, stop: levelOf(stop, true), target: levelOf(target, false), leverage: pair ? 100 : leverage })}>{id ? "Hitung ukuran & pantau" : "Size it and watch it"}</button>}
+          {list([[id ? "Peluang kena target" : "Chance of target", chance ? pct(chance.target) : "—", "up"], ...(lever1 ? [] : [[id ? "Peluang likuidasi" : "Chance of liquidation", !chance || leverage === 1 ? "—" : pct(chance.liq), chance && chance.liq >= 0.03 ? "down" : ""] as Fact]), ...why, ...(near ? [[id ? `Backtest: prediksi ${pct(near.said)}` : `Backtest: predicted ${pct(near.said)}`, id ? `aktual ${pct(near.was)}` : `actual ${pct(near.was)}`] as Fact] : [])], "hv-rows")}
+          {!basket && <button type="button" className="hv-btn" onClick={() => onSize({ asset, side: long ? "long" : "short", entry: price, stop: levelOf(stop, true), target: levelOf(target, false), leverage: pair ? 100 : leverage })}>{id ? "Hitung position size & pantau" : "Calculate size and watch"}</button>}
         </> : waiting ? <Waiting failed={false} id={id} lines={8} /> : <>
           <div className="hv-split">
             <div><p>{id ? "Naik" : "Up"}</p><b className="up">{Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="up">+{far(usual.up)}</em><br />{money(price * (1 + usual.up))}</span>}</div>
             <div><p>{id ? "Turun" : "Down"}</p><b className="down">{100 - Math.round(up * 100)}%</b>{usual && <span>{id ? "umumnya" : "usually"} <em className="down">−{far(Math.abs(usual.down))}</em><br />{money(price * (1 + usual.down))}</span>}</div>
             <div className="hv-odds-bar" role="img" aria-label={`${pct(up)} ${id ? "naik" : "up"}, ${pct(1 - up)} ${id ? "turun" : "down"}`}><i style={{ width: `${up * 100}%` }} /></div>
           </div>
-          {h && <table className="hv-touch"><thead><tr><th scope="col">{id ? "Sempat menyentuh" : "Touches"}</th><th scope="col">{id ? "Naik" : "Up"}</th><th scope="col">{id ? "Turun" : "Down"}</th></tr></thead>
+          {h && <table className="hv-touch"><thead><tr><th scope="col">{id ? "Peluang tersentuh" : "Chance to touch"}</th><th scope="col">{id ? "Naik" : "Up"}</th><th scope="col">{id ? "Turun" : "Down"}</th></tr></thead>
             <tbody>{cuts.map((c) => <tr key={c}><th scope="row">{step1(c).slice(1)}</th><td><b>{pct(touchChance(h, c, false))}</b>{money(price * (1 + c))}</td><td><b>{pct(touchChance(h, c, true))}</b>{money(price * (1 - c))}</td></tr>)}</tbody></table>}
-          {reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Yang mendorong" : "What pushes it"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
+          {reasons.length > 0 && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Faktor pendorong" : "Drivers"}</h3><span><em className="down">{id ? "turun" : "down"}</em><em className="up">{id ? "naik" : "up"}</em></span></div>
             <ul>{reasons.map((r) => <li key={r.key}><span>{reasonText(r, asset, id)}</span><span className="hv-push"><i className={r.points >= 0 ? "up" : "down"} style={{ width: `${(Math.abs(r.points) / scale) * 50}%` }} /><b className="hv-sr">{r.points >= 0 ? "+" : "−"}{num(Math.abs(r.points), id)}</b></span></li>)}</ul></div>}
           {turn && <div className="hv-why"><div className="hv-why-head"><h3>{id ? "Alasannya" : "Why"}</h3></div>
             <ul className="hv-notes">
               {turn.tested && <li>{id ? `4 jam terakhir ${turn.last >= 0 ? "naik" : "turun"} ${num(Math.abs(turn.last), id, 2)}%. Dari ${num(turn.n, id, 0)} gerakan seukuran ini, ${pct(turn.back)} berbalik ${turn.last >= 0 ? "turun" : "naik"} setelahnya.` : `${turn.last >= 0 ? "Up" : "Down"} ${num(Math.abs(turn.last), id, 2)}% in the last 4 hours. Of ${num(turn.n, id, 0)} moves this size, ${pct(turn.back)} turned ${turn.last >= 0 ? "down" : "up"} afterwards.`}</li>}
-              {h?.clock && <li>{id ? `Jam-jam ini biasanya ${times(h.clock)} seramai rata-rata.` : `These hours are usually ${times(h.clock)} as lively as average.`}</li>}
-              {h?.events.map((e) => <li key={e.title}>{e.type} {id ? "rilis di dalam 4 jam ini, jadi rentangnya dilebarkan." : "comes out within these 4 hours, so the range is wider."}</li>)}
+              {h?.clock && <li>{id ? `Volatilitas jam-jam ini biasanya ${times(h.clock)} dari rata-rata.` : `Volatility in these hours is usually ${times(h.clock)} the average.`}</li>}
+              {h?.events.map((e) => <li key={e.title}>{e.type} {id ? "rilis di dalam 4 jam ini, jadi range-nya dilebarkan." : "comes out within these 4 hours, so the range is wider."}</li>)}
             </ul></div>}
-          {list([...(h ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"] as Fact] : data ? [[id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${money(data.low)} – ${money(data.high)}`, "gold"] as Fact] : []),
-            ...(report ? [[id ? "Uji zona, selisih" : "Zones tested, off by", `${num(report.zones * 100, id)} ${id ? "poin" : "points"}`] as Fact] : []),
-            data && horizon === "h24" ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(data.test.hitRate * 100, id)}%`] as Fact : turn?.tested && report?.turn ? [id ? `Uji arah, ${num(report.turn.n, id, 0)} kali` : `Direction tested ${num(report.turn.n, id, 0)} times`, `${num(report.turn.hit * 100, id)}% ${id ? "tepat" : "right"}`] as Fact : reading ? [id ? "Uji arah, tepat" : "Direction tested, right", `${num(reading.tested.hit * 100, id)}%`] as Fact : [id ? "Naik/turun dari riwayat sejak" : "Up/down from history since", report ? String(new Date(report.since).getFullYear()) : "—"] as Fact], "hv-rows")}
+          {list([...(h ? [[id ? "Range 80%" : "80% range", `${money(price * Math.exp(-h.range))} – ${money(price * Math.exp(h.range))}`, "gold"] as Fact] : data ? [[id ? "Range 80%" : "80% range", `${money(data.low)} – ${money(data.high)}`, "gold"] as Fact] : []),
+            ...(report ? [[id ? "Error probabilitas (backtest)" : "Probability error (backtest)", `${num(report.zones * 100, id)} ${id ? "poin" : "points"}`] as Fact] : []),
+            data && horizon === "h24" ? [id ? "Win rate arah (backtest)" : "Direction win rate (backtest)", `${num(data.test.hitRate * 100, id)}%`] as Fact : turn?.tested && report?.turn ? [id ? `Win rate arah, ${num(report.turn.n, id, 0)} backtest` : `Direction win rate, ${num(report.turn.n, id, 0)} backtests`, `${num(report.turn.hit * 100, id)}% ${id ? "tepat" : "right"}`] as Fact : reading ? [id ? "Win rate arah (backtest)" : "Direction win rate (backtest)", `${num(reading.tested.hit * 100, id)}%`] as Fact : [id ? "Naik/turun dari riwayat sejak" : "Up/down from history since", report ? String(new Date(report.since).getFullYear()) : "—"] as Fact], "hv-rows")}
           {risk && <button type="button" className="hv-btn" onClick={() => onShare({ horizon, span })}>{id ? "Bagikan" : "Share"}</button>}
         </>}
       </aside>

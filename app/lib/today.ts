@@ -11,12 +11,12 @@ const today = (utc: number, now: number, id: boolean) => (day(utc, id) === day(n
 
 export function verdictWhy(v: Verdict, t: Today, now: number, id: boolean): string {
   const x = `${num(t.rough, id)}x`, r = v.release;
-  if (v.level === "done") return id ? "Batas harian yang kamu pasang sudah tercapai. Lanjut besok." : "The daily limit you set has been reached. Carry on tomorrow.";
+  if (v.level === "done") return id ? "Daily limit kamu sudah tercapai. Lanjut besok." : "The daily limit you set has been reached. Carry on tomorrow.";
   if (v.level === "closed") return id ? `${nameOf(t.asset as Asset, id)} buka lagi ${day(v.until!, id)}.` : `${nameOf(t.asset as Asset, id)} opens again on ${day(v.until!, id)}.`;
   if (v.level === "wait" && v.until && r) return r.utc > now ? (id ? `${r.name} rilis ${clock(r.utc)}. Tunggu sampai ${clock(v.until)}.` : `${r.name} is out at ${clock(r.utc)}. Wait until ${clock(v.until)}.`) : id ? `${r.name} baru rilis. Tunggu sampai ${clock(v.until)}.` : `${r.name} just came out. Wait until ${clock(v.until)}.`;
-  if (v.level === "wait") return id ? `Gerakannya diperkirakan ${x} hari biasa. Stop biasa gampang kena.` : `The day is expected to move ${x} its usual size. An ordinary stop is easily hit.`;
-  if (v.level === "care" && r) return id ? `${r.name} rilis ${today(r.utc, now, id)}${clock(r.utc)}. Rapikan posisi sebelum itu.` : `${r.name} is out ${day(r.utc, id) === day(now, id) ? "" : `on ${day(r.utc, id)} `}at ${clock(r.utc)}. Tidy up before then.`;
-  if (v.level === "care" && v.size >= 1) return id ? "Sedikit lebih liar dari hari biasa. Jangan tambah ukuran." : "Slightly rougher than a usual day. Do not trade larger.";
-  if (v.level === "care") return id ? `Gerakannya diperkirakan ${x} hari biasa. Kecilkan ukuran.` : `The day is expected to move ${x} its usual size. Trade smaller.`;
-  return t.rough < 0.8 ? (id ? `Tenang, sekitar ${x} hari biasa. Pasang target yang dekat.` : `Quiet, about ${x} a usual day. Keep targets close.`) : id ? "Gerakannya normal dan tidak ada rilis besar dalam 24 jam." : "A normal day, with no big release within 24 hours.";
+  if (v.level === "wait") return id ? `Volatilitas diperkirakan ${x} normal. Stop loss biasa gampang kena.` : `Volatility is expected at ${x} normal. A usual stop loss is easily hit.`;
+  if (v.level === "care" && r) return id ? `${r.name} rilis ${today(r.utc, now, id)}${clock(r.utc)}. Kurangi exposure sebelum rilis.` : `${r.name} is out ${day(r.utc, id) === day(now, id) ? "" : `on ${day(r.utc, id)} `}at ${clock(r.utc)}. Reduce exposure before then.`;
+  if (v.level === "care" && v.size >= 1) return id ? "Volatilitas sedikit di atas normal. Jangan tambah position size." : "Volatility is slightly above normal. Do not size up.";
+  if (v.level === "care") return id ? `Volatilitas diperkirakan ${x} normal. Kecilkan position size.` : `Volatility is expected at ${x} normal. Reduce position size.`;
+  return t.rough < 0.8 ? (id ? `Volatilitas rendah, sekitar ${x} normal. Pasang target yang dekat.` : `Low volatility, about ${x} normal. Keep targets close.`) : id ? "Volatilitas normal dan tidak ada high impact news dalam 24 jam." : "Volatility is normal, with no high-impact news within 24 hours.";
 }

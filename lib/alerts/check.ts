@@ -51,10 +51,10 @@ async function breakOf(asset: Asset): Promise<Break | null> {
 export function aboutPosition(p: SavedPosition, r: Reach, id: boolean): Due | null {
   const long = p.side === "long", money = (v: number) => priceText(v, p.asset, id), name = `${nameOf(p.asset, id)} ${long ? "Long" : "Short"}`, url = "/#position", tag = `position-${p.key}`;
   const now = id ? `Harga sekarang ${money(r.price)}.` : `Price is now ${money(r.price)}.`;
-  if (long ? r.low <= p.stop : r.high >= p.stop) return { key: `p:${p.key}:done`, ttl: 6 * 3600, note: { url, tag, title: id ? `${name} kena stop` : `${name} hit the stop`, body: id ? `Harga menyentuh ${money(p.stop)}. ${now}` : `Price touched ${money(p.stop)}. ${now}` } };
+  if (long ? r.low <= p.stop : r.high >= p.stop) return { key: `p:${p.key}:done`, ttl: 6 * 3600, note: { url, tag, title: id ? `${name} kena stop loss` : `${name} hit the stop`, body: id ? `Harga menyentuh ${money(p.stop)}. ${now}` : `Price touched ${money(p.stop)}. ${now}` } };
   if (long ? r.high >= p.target : r.low <= p.target) return { key: `p:${p.key}:done`, ttl: 6 * 3600, note: { url, tag, title: id ? `${name} sampai target` : `${name} reached the target`, body: id ? `Harga menyentuh ${money(p.target)}. ${now}` : `Price touched ${money(p.target)}. ${now}` } };
   // Three quarters of the way from the entry to the stop.
-  if ((p.entry - r.price) / (p.entry - p.stop) >= 0.75) { const away = Math.abs(p.stop / r.price - 1) * 100; return { key: `p:${p.key}:near`, ttl: 1800, again: 24 * HOUR, note: { url, tag, title: id ? `${name} dekat stop` : `${name} is close to the stop`, body: id ? `Tinggal ${num(away, id, away < 1 ? 2 : 1)}% lagi ke ${money(p.stop)}. ${now}` : `${num(away, id, away < 1 ? 2 : 1)}% left to ${money(p.stop)}. ${now}` } }; }
+  if ((p.entry - r.price) / (p.entry - p.stop) >= 0.75) { const away = Math.abs(p.stop / r.price - 1) * 100; return { key: `p:${p.key}:near`, ttl: 1800, again: 24 * HOUR, note: { url, tag, title: id ? `${name} dekat stop loss` : `${name} is close to the stop`, body: id ? `Tinggal ${num(away, id, away < 1 ? 2 : 1)}% lagi ke ${money(p.stop)}. ${now}` : `${num(away, id, away < 1 ? 2 : 1)}% left to ${money(p.stop)}. ${now}` } }; }
   return null;
 }
 
@@ -70,12 +70,12 @@ export function aboutRelease(e: Release, device: Device, now: number, id: boolea
   // Decisions outside the US only matter to someone who holds that currency.
   if (e.currency !== "USD" && !mine) return null;
   const left = Math.round((e.utc - now) / MINUTE), about = left >= 55 ? (id ? "1 jam lagi" : "in 1 hour") : id ? `${left} menit lagi` : `in ${left} minutes`, what = e.type === "FOMC" || !e.type ? (id ? `Suku bunga ${e.type ?? e.name}` : `${e.type ?? e.name} rate decision`) : e.name;
-  const usual = e.type ? (id ? `BTC biasanya bergerak ${num(IMPACT[e.type].shock.m15, id, 1)}x hari biasa di 15 menit pertama.` : `BTC usually moves ${num(IMPACT[e.type].shock.m15, id, 1)}x an ordinary day in the first 15 minutes.`) : id ? "Pasangannya biasa bergerak keras di menit pertama." : "Its pair often moves hard in the first minutes.";
+  const usual = e.type ? (id ? `Volatilitas BTC biasanya ${num(IMPACT[e.type].shock.m15, id, 1)}x normal di 15 menit pertama.` : `BTC volatility is usually ${num(IMPACT[e.type].shock.m15, id, 1)}x normal in the first 15 minutes.`) : id ? "Pair-nya biasanya sangat volatil di menit pertama." : "Its pair often moves hard in the first minutes.";
   return { key: `e:${e.id}`, ttl: Math.max(60, Math.round((e.utc - now) / 1000)), note: { url: "/#event", tag: `event-${e.id}`, title: id ? `${what} ${about}` : `${what} ${about}`, body: `${clock(e.utc)}. ${usual}${mine ? (id ? ` Kamu memantau ${mine} posisi.` : ` You are watching ${mine} position${mine > 1 ? "s" : ""}.`) : ""}` } };
 }
 export function aboutBreak(b: Break, id: boolean): Due {
   const name = nameOf(b.asset, id), up = b.side > 0, level = priceText(b.level, b.asset, id), candle = b.daily ? "1D" : "4H";
-  return { key: `b:${b.asset}:${b.shape}:${b.at}`, ttl: 4 * 3600, note: { url: `/?asset=${b.asset}#predict`, tag: `break-${b.asset}`, title: id ? `${name} tembus ke ${up ? "atas" : "bawah"}` : `${name} broke ${up ? "up" : "down"}`, body: id ? `Keluar dari ${shapeName(b.shape, id)}. Candle ${candle} ditutup ${up ? "di atas" : "di bawah"} ${level}, ${day(b.at, id)}.` : `It left the ${shapeName(b.shape, id)}. The ${candle} candle closed ${up ? "above" : "below"} ${level}, ${day(b.at, id)}.` } };
+  return { key: `b:${b.asset}:${b.shape}:${b.at}`, ttl: 4 * 3600, note: { url: `/?asset=${b.asset}#predict`, tag: `break-${b.asset}`, title: id ? `${name} ${up ? "breakout" : "breakdown"}` : `${name} ${up ? "breakout" : "breakdown"}`, body: id ? `Keluar dari ${shapeName(b.shape, id)}. Candle ${candle} ditutup ${up ? "di atas" : "di bawah"} ${level}, ${day(b.at, id)}.` : `It left the ${shapeName(b.shape, id)}. The ${candle} candle closed ${up ? "above" : "below"} ${level}, ${day(b.at, id)}.` } };
 }
 
 /** Remembers the side of every followed asset and answers with those that changed within the last hours. */
@@ -97,7 +97,7 @@ async function turnsOf(assets: Asset[], now: number): Promise<Turned> {
 }
 export function aboutTurn(asset: Asset, v: NonNullable<Turned[Asset]>, id: boolean): Due {
   const name = nameOf(asset, id), word = (side: Side) => ({ bull: "Bullish", bear: "Bearish", even: id ? "Netral" : "Neutral" })[side];
-  return { key: `t:${asset}:${v.at}`, ttl: 6 * 3600, note: { url: `/?asset=${asset}#plan`, tag: `turn-${asset}`, title: id ? `${name} pindah ke ${word(v.side)}` : `${name} turned ${word(v.side)}`, body: id ? `Dari ${word(v.from)} ke ${biasName(v.bull, id)}. Ini keadaan sekarang, bukan tebakan besok. Lihat tanda yang berubah.` : `From ${word(v.from)} to ${biasName(v.bull, id)}. This is the state now, not a guess for tomorrow. See which signs changed.` } };
+  return { key: `t:${asset}:${v.at}`, ttl: 6 * 3600, note: { url: `/?asset=${asset}#plan`, tag: `turn-${asset}`, title: id ? `Bias ${name} berubah jadi ${word(v.side)}` : `${name} bias is now ${word(v.side)}`, body: id ? `Dari ${word(v.from)} ke ${biasName(v.bull, id)}. Ini bias market sekarang, bukan prediksi besok. Lihat indikator yang berubah.` : `From ${word(v.from)} to ${biasName(v.bull, id)}. This is the market bias now, not a prediction for tomorrow. See which indicators changed.` } };
 }
 
 export function aboutGuess(g: Guess, change: number, id: boolean): Due {
@@ -115,7 +115,7 @@ export function aboutMorning(m: Morning, device: Pick<Device, "positions">, now:
   const date = jakarta(now).toISOString().slice(0, 10), money = (v: number) => priceText(v, m.asset, id), name = nameOf(m.asset, id), held = device.positions.length;
   const today = EVENTS.flatMap((e) => { const type = releaseType(e.title), utc = etToUtcMs(e.date, e.timeET); return type && utc && utc > now && utc < now + 24 * HOUR ? [`${type} ${clock(utc)}`] : []; });
   const v = m.today && judge(m.today, now), state = m.bias ? [`${biasName(m.bias.bull.trade, id)}.`] : [], first = [...state, ...(v ? [`${verdictName(v, id)}. ${verdictWhy(v, m.today!, now, id)}`] : [])];
-  const lines = id ? [...first, `Rentang ${ASSETS[m.asset].kind === "session" ? "sesi" : "24 jam"} ke depan ${money(m.low)} – ${money(m.high)}.`, today.length ? `Rilis: ${today.join(", ")}.` : "Tidak ada rilis besar dalam 24 jam.", ...(held ? [`${held} posisi dipantau.`] : [])]
+  const lines = id ? [...first, `Range ${ASSETS[m.asset].kind === "session" ? "sesi" : "24 jam"} ke depan ${money(m.low)} – ${money(m.high)}.`, today.length ? `Rilis: ${today.join(", ")}.` : "Tidak ada rilis besar dalam 24 jam.", ...(held ? [`${held} posisi dipantau.`] : [])]
     : [...first, `Next ${ASSETS[m.asset].kind === "session" ? "session" : "24 hours"}: ${money(m.low)} – ${money(m.high)}.`, today.length ? `Releases: ${today.join(", ")}.` : "No big release within 24 hours.", ...(held ? [`Watching ${held} position${held > 1 ? "s" : ""}.`] : [])];
   return { key: `m:${date}`, ttl: 3 * 3600, note: { url: `/?asset=${m.asset}#predict`, tag: "morning", title: `${name} ${money(m.price)}, ${id ? "brief pagi" : "morning brief"}`, body: lines.join(" ") } };
 }
@@ -123,7 +123,7 @@ export function aboutMorning(m: Morning, device: Pick<Device, "positions">, now:
 export const isWeekly = (now: number) => { const d = jakarta(now); return d.getUTCDay() === 0 && [19, 20].includes(d.getUTCHours()); };
 export function aboutWeek(now: number, id: boolean): Due {
   const next = EVENTS.flatMap((e) => { const type = releaseType(e.title), at = etToUtcMs(e.date, e.timeET); return type && at && at > now && at < now + 7 * 24 * HOUR ? [{ type, at }] : []; }).sort((a, b) => a.at - b.at).map((e) => `${e.type} ${day(e.at, id)}`);
-  return { key: `w:${jakarta(now).toISOString().slice(0, 10)}`, ttl: 6 * 3600, note: { url: "/#position", tag: "week", title: id ? "Rapor mingguanmu siap" : "Your weekly review is ready", body: `${next.length ? (id ? `Minggu depan: ${next.join(", ")}.` : `Next week: ${next.join(", ")}.`) : id ? "Minggu depan tidak ada CPI, FOMC, NFP, atau PPI." : "No CPI, FOMC, NFP or PPI next week."} ${id ? "Lihat hasil dan kebiasaanmu." : "See your results and habits."}` } };
+  return { key: `w:${jakarta(now).toISOString().slice(0, 10)}`, ttl: 6 * 3600, note: { url: "/#position", tag: "week", title: id ? "Review mingguanmu siap" : "Your weekly review is ready", body: `${next.length ? (id ? `Minggu depan: ${next.join(", ")}.` : `Next week: ${next.join(", ")}.`) : id ? "Minggu depan tidak ada CPI, FOMC, NFP, atau PPI." : "No CPI, FOMC, NFP or PPI next week."} ${id ? "Lihat hasil dan kebiasaanmu." : "See your results and habits."}` } };
 }
 /** From seven to nine; later the morning is over and it is skipped. */
 export const isMorning = (now: number) => [7, 8].includes(jakarta(now).getUTCHours());

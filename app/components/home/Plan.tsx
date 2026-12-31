@@ -31,8 +31,8 @@ function Ladder({ marks, price, low, high, touched, asset, id }: { marks: Mark[]
         const chance = r.now ? 0 : touched(r.price), up = r.price > price, spot = spots[i] + over - under;
         return <div key={`${r.now}-${r.price}`} className={r.now ? "now" : up ? "up" : "down"}>
           <i style={{ top: r.at }} aria-hidden="true" />
-          <p style={{ top: spot }}><b>{priceText(r.price, asset, id)}</b><span>{r.now ? (id ? "harga sekarang" : "price now") : `${signed((r.price / price - 1) * 100, id, Math.abs(r.price / price - 1) < 0.01 ? 2 : 1)}${r.kind === "edge" ? (id ? ", batas rentang" : ", edge of the range") : ""}`}</span></p>
-          {!r.now && <p className="chance" style={{ top: spot }}><b>{num(chance * 100, id, 0)}%</b><span>{id ? "kesentuh" : "touched"}</span></p>}
+          <p style={{ top: spot }}><b>{priceText(r.price, asset, id)}</b><span>{r.now ? (id ? "harga sekarang" : "price now") : `${signed((r.price / price - 1) * 100, id, Math.abs(r.price / price - 1) < 0.01 ? 2 : 1)}${r.kind === "edge" ? (id ? ", batas range 24 jam" : ", edge of the 24h range") : ""}`}</span></p>
+          {!r.now && <p className="chance" style={{ top: spot }}><b>{num(chance * 100, id, 0)}%</b><span>{id ? "peluang tersentuh" : "chance to touch"}</span></p>}
         </div>;
       })}
     </div>
@@ -58,37 +58,37 @@ export default function PlanPanel({ asset, live, risk, today, bias, list, rate, 
     const pays = Math.abs(target / entry - 1) / room, past = plan.test?.[long ? "up" : "down"], known = past && past.n >= 40, with_ = side !== "even" && (side === "bull") === long;
     return (
       <section className="hv-if-then" key={String(long)}>
-        <h3 className={long ? "up" : "down"}>{long ? t(`Kalau tembus ke atas ${money(entry)}`, `If it breaks above ${money(entry)}`) : t(`Kalau tembus ke bawah ${money(entry)}`, `If it breaks below ${money(entry)}`)}</h3>
-        <p>{t(`Tunggu candle ${candle} ditutup di ${long ? "atasnya" : "bawahnya"}, jangan kejar saat baru nyentuh.`, `Wait for a ${candle} candle to close ${long ? "above" : "below"} it; do not chase the first touch.`)} {side === "even" ? "" : with_ ? t("Ini searah keadaan hari ini.", "This goes with the state of the day.") : t("Ini melawan keadaan hari ini.", "This goes against the state of the day.")}</p>
+        <h3 className={long ? "up" : "down"}>{long ? t(`Breakout di atas ${money(entry)}`, `Breakout above ${money(entry)}`) : t(`Breakdown di bawah ${money(entry)}`, `Breakdown below ${money(entry)}`)}</h3>
+        <p>{t(`Valid kalau candle ${candle} close di ${long ? "atas" : "bawah"} level ini. Jangan FOMO waktu harga baru menyentuh.`, `Valid once a ${candle} candle closes ${long ? "above" : "below"} this level. No FOMO on the first touch.`)} {side === "even" ? "" : with_ ? t("Searah bias hari ini.", "In line with today's bias.") : t("Melawan bias hari ini.", "Against today's bias.")}</p>
         <dl className="hv-rows">
-          <div><dt>{t("Sasaran", "Aim")}</dt><dd>{money(target)}</dd></div>
-          <div><dt>{t("Batal kalau balik ke", "Wrong if it returns to")}</dt><dd>{money(stop)}</dd></div>
-          <div><dt>{t("Hasil dibanding risiko", "Reward against risk")}</dt><dd className={pays >= 1.5 ? "up" : pays >= 1 ? "flat" : "down"}>{num(pays, id)}x{pays < 1 ? t(", belum sepadan", ", not worth it") : ""}</dd></div>
-          {known && <div><dt>{t("Masih di luar sehari kemudian", "Still beyond it a day later")}</dt><dd>{pct(past.held / past.n)} {t("dari", "of")} {num(past.n, id, 0)}</dd></div>}
+          <div><dt>{t("Target", "Target")}</dt><dd>{money(target)}</dd></div>
+          <div><dt>{t("Stop loss", "Stop loss")}</dt><dd>{money(stop)}</dd></div>
+          <div><dt>{t("Risk/reward", "Risk/reward")}</dt><dd className={pays >= 1.5 ? "up" : pays >= 1 ? "flat" : "down"}>1 : {num(pays, id)}{pays < 1 ? t(", kurang menarik", ", unattractive") : ""}</dd></div>
+          {known && <div><dt>{t("Bertahan 24 jam (backtest)", "Held 24 hours (backtest)")}</dt><dd>{pct(past.held / past.n)} {t("dari", "of")} {num(past.n, id, 0)}</dd></div>}
         </dl>
-        {!basket && !held && <button type="button" className="hv-btn" onClick={() => onSize({ asset, side: long ? "long" : "short", entry, stop, target, leverage: 5 })}>{t("Hitung ukurannya", "Work out the size")}</button>}
+        {!basket && !held && <button type="button" className="hv-btn" onClick={() => onSize({ asset, side: long ? "long" : "short", entry, stop, target, leverage: 5 })}>{t("Hitung position size", "Calculate position size")}</button>}
       </section>
     );
   };
-  const lead = held ? verdictWhy(v, today, now, id) : side === "even" ? t(`Belum ada sisi yang unggul. Tunggu harga keluar dari ${money(down.price)} – ${money(up.price)}.`, `Neither side leads. Wait for price to leave ${money(down.price)} – ${money(up.price)}.`)
-    : t(`Keadaannya ${biasName(bias!.bull.trade, id)}, jadi skenario ${side === "bull" ? "atas" : "bawah"} yang searah. Di antara dua level, belum ada alasan masuk.`, `The state is ${biasName(bias!.bull.trade, id)}, so the ${side === "bull" ? "upper" : "lower"} case goes with it. Between the two levels there is no reason to enter.`);
+  const lead = held ? verdictWhy(v, today, now, id) : side === "even" ? t(`Bias masih netral. Tunggu breakout dari range ${money(down.price)} – ${money(up.price)}.`, `Bias is neutral. Wait for a breakout from ${money(down.price)} – ${money(up.price)}.`)
+    : t(`Bias hari ini ${biasName(bias!.bull.trade, id)}, jadi skenario ${side === "bull" ? "breakout" : "breakdown"} yang searah bias. Selama harga di antara support dan resistance, wait and see.`, `Today's bias is ${biasName(bias!.bull.trade, id)}, so the ${side === "bull" ? "breakout" : "breakdown"} case is in line with it. Between support and resistance, wait and see.`);
   const d = new Date(now), weekend = [0, 6].includes(d.getUTCDay()), slots = plan.clock?.slice(weekend ? 6 : 0, weekend ? 12 : 6), hours = (i: number) => `${String((i * 4 + 7) % 24).padStart(2, "0")}:00 – ${String((i * 4 + 11) % 24).padStart(2, "0")}:00 WIB`;
   const differs = slots && Math.max(...slots) / Math.min(...slots) > 1.15, most = slots ? slots.indexOf(Math.max(...slots)) : 0, least = slots ? slots.indexOf(Math.min(...slots)) : 0;
   return (
     <div className="hv-plan">
-      <h2 className="hv-plan-lead">{held ? t("Hari ini nunggu dulu", "Today, wait") : t(`Rencana ${nameOf(asset, id)} hari ini`, `${nameOf(asset, id)} plan for today`)}</h2>
+      <h2 className="hv-plan-lead">{held ? t("Wait and see dulu", "Wait and see") : t(`Trading plan ${nameOf(asset, id)} hari ini`, `${nameOf(asset, id)} trading plan for today`)}</h2>
       <p className="hv-say">{lead}{!held && next ? t(` Berlaku sampai ${next.name}, ${day(next.utc, id)} ${clock(next.utc)}.`, ` Good until ${next.name}, ${day(next.utc, id)} ${clock(next.utc)}.`) : ""}</p>
       <div className="hv-plan-body">
         <Ladder marks={marks} price={price} low={low} high={high} touched={touched} asset={asset} id={id} />
         <div className="hv-plan-cases">{side === "bear" ? <>{scenario(false)}{scenario(true)}</> : <>{scenario(true)}{scenario(false)}</>}</div>
       </div>
       <dl className="hv-stats hv-plan-foot">
-        <div><dt>{t("Jam yang dihindari", "Hours to avoid")}</dt><dd>{releases.length ? releases.slice(0, 2).map((r) => `${r.name}, ${clock(r.utc - 3 * 3600_000).slice(0, 5)} – ${clock(r.utc + 3600_000)}`).join("; ") : t("Tidak ada rilis besar", "No big release")}</dd></div>
-        {differs && <div><dt>{t("Biasanya paling ramai", "Usually busiest")}</dt><dd>{hours(most)}</dd></div>}
-        {differs && <div><dt>{t("Biasanya paling sepi", "Usually quietest")}</dt><dd>{hours(least)}</dd></div>}
-        <div><dt>{t("Ukuran paling besar", "Largest size")}</dt><dd>{v.size >= 1 ? t("Seperti biasa", "As usual") : `${num(v.size, id)}x ${t("biasanya", "your usual")}`}</dd></div>
+        <div><dt>{t("Jam news, hindari entry", "News hours, avoid entries")}</dt><dd>{releases.length ? releases.slice(0, 2).map((r) => `${r.name}, ${clock(r.utc - 3 * 3600_000).slice(0, 5)} – ${clock(r.utc + 3600_000)}`).join("; ") : t("Tidak ada rilis besar", "No big release")}</dd></div>
+        {differs && <div><dt>{t("Jam paling volatil", "Most volatile hours")}</dt><dd>{hours(most)}</dd></div>}
+        {differs && <div><dt>{t("Jam paling sepi", "Quietest hours")}</dt><dd>{hours(least)}</dd></div>}
+        <div><dt>{t("Position size maksimal", "Maximum position size")}</dt><dd>{v.size >= 1 ? t("Seperti biasa", "As usual") : `${num(v.size, id)}x ${t("biasanya", "your usual")}`}</dd></div>
       </dl>
-      <p className="hv-fine">{t("Pita emas: 8 dari 10 hari berakhir di dalamnya. Kesentuh: peluang harga menyentuh level itu dalam 24 jam. Levelnya dari titik balik harga terakhir, bukan tebakan arah.", "Gold band: 8 in 10 days end inside it. Touched: the chance that price touches the level within 24 hours. Levels are the latest turning points of price, not a guess of the direction.")}</p>
+      <p className="hv-fine">{t("Area emas: range 24 jam dengan probabilitas 80%. Peluang tersentuh dihitung untuk 24 jam ke depan. Support dan resistance diambil dari swing high dan swing low terakhir, bukan prediksi arah.", "Gold area: the 24-hour range with 80% probability. The chance to touch covers the next 24 hours. Support and resistance come from the latest swing highs and lows; they do not predict direction.")}</p>
     </div>
   );
 }

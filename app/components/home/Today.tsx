@@ -44,22 +44,22 @@ export default function TodayStrip({ asset, data: t, failed, now, list, rate, li
       {open && <div className="hv-today-more" id="hv-today-more">
         <div className="hv-cols three">
           <div className="hv-block"><h3>{say("Kenapa", "Why")}</h3><Rows list={[
-            [say("Perkiraan gerak hari ini", "Expected size of the day"), `${num(t.rough, id)}x ${say("hari biasa", "usual")}`, t.rough >= 1.35 ? "down" : t.rough >= 1 ? "flat" : "up"],
-            [say("Rilis besar 24 jam", "Big release, 24 hours"), next.length ? next.slice(0, 2).map((r) => `${r.name} ${day(r.utc, id) === day(now, id) ? "" : `${day(r.utc, id)} `}${clock(r.utc)}`).join(", ") : say("Tidak ada", "None"), next.length ? "flat" : undefined],
-            ...(known ? [[say("Hari seperti ini jadi liar", "Days like this turn wild"), `${pct(like.wild / like.n)}, ${say("rata-rata", "average")} ${pct(all.wild / all.n)}`] as Row] : []),
+            [say("Perkiraan volatilitas", "Expected volatility"), `${num(t.rough, id)}x ${say("normal", "normal")}`, t.rough >= 1.35 ? "down" : t.rough >= 1 ? "flat" : "up"],
+            [say("High impact news, 24 jam", "High-impact news, 24 hours"), next.length ? next.slice(0, 2).map((r) => `${r.name} ${day(r.utc, id) === day(now, id) ? "" : `${day(r.utc, id)} `}${clock(r.utc)}`).join(", ") : say("Tidak ada", "None"), next.length ? "flat" : undefined],
+            ...(known ? [[say("Peluang volatilitas ekstrem", "Chance of extreme volatility"), `${pct(like.wild / like.n)}, ${say("rata-rata", "average")} ${pct(all.wild / all.n)}`] as Row] : []),
           ]} /></div>
           <div className="hv-block"><h3>{say("Arah dan kondisi", "Direction and conditions")}</h3><Rows list={[
-            [say("Arah 1 hari", "Direction, 1 day"), next.length && next[0].utc - now < 24 * 3600_000 ? say("Tunggu rilisnya", "Wait for the release") : clear ? sideOf(t.up, id) : say("Belum ada yang unggul", "No clear side"), clear && !next.length ? (t.up >= 0.5 ? "up" : "down") : undefined],
-            [t.closes ? say("5 hari bursa terakhir", "Last 5 sessions") : say("7 hari terakhir", "Last 7 days"), `${signed(t.week, id, Math.abs(t.week) < 1 ? 2 : 1)}, ${pace < 0.5 ? say("datar", "flat") : pace < 1.3 ? say("gerak biasa", "usual size") : say("kencang", "strong")}`, pace < 0.5 ? undefined : t.week > 0 ? "up" : "down"],
-            [say("Market", "Market"), t.rough < 0.8 ? say("Tenang, geraknya kecil", "Quiet, small moves") : t.rough < 1 ? say("Normal, cukup sehat", "Normal, in good shape") : t.rough < 1.35 ? say("Agak liar", "A little wild") : say("Liar", "Wild")],
+            [say("Prediksi arah 24 jam", "24-hour direction"), next.length && next[0].utc - now < 24 * 3600_000 ? say("Tunggu rilis news", "Wait for the news") : clear ? sideOf(t.up, id) : say("Netral", "Neutral"), clear && !next.length ? (t.up >= 0.5 ? "up" : "down") : undefined],
+            [t.closes ? say("5 hari bursa terakhir", "Last 5 sessions") : say("7 hari terakhir", "Last 7 days"), `${signed(t.week, id, Math.abs(t.week) < 1 ? 2 : 1)}, ${pace < 0.5 ? say("sideways", "sideways") : pace < 1.3 ? say("normal", "normal") : say("trending", "trending")}`, pace < 0.5 ? undefined : t.week > 0 ? "up" : "down"],
+            [say("Market", "Market"), t.rough < 0.8 ? say("Volatilitas rendah", "Low volatility") : t.rough < 1 ? say("Volatilitas normal", "Normal volatility") : t.rough < 1.35 ? say("Volatilitas agak tinggi", "Elevated volatility") : say("Volatilitas tinggi", "High volatility")],
           ]} /></div>
           <div className="hv-block"><h3>{v.level === "go" ? say("Kalau mau trade", "If you trade") : say("Kalau tetap trade", "If you trade anyway")}</h3><Rows list={[
-            [say("Ukuran paling besar", "Largest size"), v.size >= 1 ? say("Seperti biasa", "As usual") : `${num(v.size, id)}x ${say("biasanya", "your usual")}`],
-            [say("Stop Long paling dekat", "Closest Long stop"), `−${pct(t.stop[0], big)}${level(-t.stop[0])}`], [say("Stop Short paling dekat", "Closest Short stop"), `+${pct(t.stop[1], big)}${level(t.stop[1])}`],
+            [say("Position size maksimal", "Maximum position size"), v.size >= 1 ? say("Seperti biasa", "As usual") : `${num(v.size, id)}x ${say("biasanya", "your usual")}`],
+            [say("Stop loss Long minimal", "Minimum Long stop loss"), `−${pct(t.stop[0], big)}${level(-t.stop[0])}`], [say("Stop loss Short minimal", "Minimum Short stop loss"), `+${pct(t.stop[1], big)}${level(t.stop[1])}`],
           ]} /></div>
         </div>
-        <p className="hv-fine">{say("Stop sejauh itu bertahan 8 dari 10 kali dalam satu hari.", "A stop that far survives one day 8 times out of 10.")} {known && say(`Liar berarti bergerak lebih dari 1,5x hari biasa, diuji di ${num(all.n, id, 0)} hari sejak ${new Date(t.test!.from).getFullYear()}.`, `Wild means moving over 1.5x a usual day, tested on ${num(all.n, id, 0)} days since ${new Date(t.test!.from).getFullYear()}.`)} {say("Ini menilai seberapa berisiko harinya, bukan janji untung.", "This rates how risky the day is; it does not promise a profit.")}</p>
-        {v.level === "done" && <button type="button" className="hv-btn" onClick={onBrake}>{say("Lihat rem harian", "See the daily brake")}</button>}
+        <p className="hv-fine">{say("Stop loss sejauh itu punya probabilitas 80% tidak kena dalam 24 jam.", "A stop loss that far has an 80% probability of not being hit within 24 hours.")} {known && say(`Ekstrem berarti range hariannya di atas 1,5x normal, backtest di ${num(all.n, id, 0)} hari sejak ${new Date(t.test!.from).getFullYear()}.`, `Extreme means a daily range above 1.5x normal, backtested on ${num(all.n, id, 0)} days since ${new Date(t.test!.from).getFullYear()}.`)} {say("Ini menilai risiko hari ini, bukan jaminan profit.", "This rates today's risk; it does not guarantee a profit.")}</p>
+        {v.level === "done" && <button type="button" className="hv-btn" onClick={onBrake}>{say("Lihat daily limit", "See the daily limit")}</button>}
       </div>}
     </section>
   );

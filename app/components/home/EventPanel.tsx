@@ -32,7 +32,7 @@ const PHASE_COPY = {
 };
 const ADVICE = {
   en: { flat: "Prepare your levels and wait for the reaction. Do not enter before the number is out.", long: "Reduce size or tighten risk if the position cannot survive a sudden move.", short: "Do not add size into the event. Protect against a sharp reversal." },
-  id: { flat: "Siapkan levelmu dan tunggu reaksinya. Jangan masuk sebelum angkanya keluar.", long: "Kecilkan ukuran atau perketat risiko kalau posisimu tidak kuat menahan gerakan mendadak.", short: "Jangan menambah posisi menjelang event. Bersiap kalau harga berbalik tajam." },
+  id: { flat: "Siapkan levelmu dan tunggu reaksinya. Jangan masuk sebelum angkanya keluar.", long: "Kecilkan ukuran atau perketat stop loss kalau posisimu tidak siap untuk volatilitas tinggi.", short: "Jangan menambah posisi menjelang event. Bersiap kalau harga berbalik tajam." },
 };
 const RECAPS = ["NFP", "CPI", "PPI", "FOMC"] as const;
 
@@ -89,10 +89,10 @@ function Shock({ event, risk, forecast, id }: { event: CalendarEvent; risk: Asse
   return (
     <div className="hv-cols">
       <section className="hv-block">
-        <h3>{id ? `Guncangan BTC saat ${type}` : `BTC shock on ${type}`}</h3>
+        <h3>{id ? `Volatilitas BTC saat ${type}` : `BTC volatility on ${type}`}</h3>
         <ul className="hv-shock">{bars.map(([name, x]) => <li key={name}><span>{name}</span><i><i className={x > 1.25 ? "hot" : ""} style={{ width: `${(x / 2.6) * 100}%` }} /></i><b>{num(x, id)}x</b></li>)}</ul>
-        <p className="hv-fine">{id ? `Garis tegak: hari biasa. ${i.n} rilis sejak Feb 2023` : `Upright line: an ordinary day. ${i.n} releases since Feb 2023`}</p>
-        {usual && onDay && <dl className="hv-rows">{[[id ? `Stop ${num(stop * 100, id)}%, hari biasa` : `${num(stop * 100, id)}% stop, ordinary day`, "25%", ""], [id ? `Stop ${num(stop * 100, id)}%, hari ${type}` : `${num(stop * 100, id)}% stop, ${type} day`, `${num(touchChance(onDay, stop, true) * 100, id, 0)}%`, i.stretch > 1 ? "down" : ""], [id ? "Jarak untuk risiko yang sama" : "Distance for the same risk", `${num(need * 100, id)}%`, "gold"]].map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>}
+        <p className="hv-fine">{id ? `Garis tegak: volatilitas normal. ${i.n} rilis sejak Feb 2023` : `Upright line: normal volatility. ${i.n} releases since Feb 2023`}</p>
+        {usual && onDay && <dl className="hv-rows">{[[id ? `Stop ${num(stop * 100, id)}%, hari normal` : `${num(stop * 100, id)}% stop, ordinary day`, "25%", ""], [id ? `Stop ${num(stop * 100, id)}%, hari ${type}` : `${num(stop * 100, id)}% stop, ${type} day`, `${num(touchChance(onDay, stop, true) * 100, id, 0)}%`, i.stretch > 1 ? "down" : ""], [id ? "Jarak untuk risiko yang sama" : "Distance for the same risk", `${num(need * 100, id)}%`, "gold"]].map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>}
       </section>
       <section className="hv-block">
         <h3>{id ? `Arah BTC setelah ${type}` : `Where BTC went after ${type}`}</h3>
@@ -101,7 +101,7 @@ function Shock({ event, risk, forecast, id }: { event: CalendarEvent; risk: Asse
           <div><dt>{id ? "Naik setelah 24 jam" : "Up after 24 hours"}</dt><dd className="up">{i.up}</dd></div>
           <div><dt>{id ? "Turun setelah 24 jam" : "Down after 24 hours"}</dt><dd className="down">{i.n - i.up}</dd></div>
           {forecast && <div><dt>{id ? "Arah BTC sekarang" : "BTC direction now"}</dt><dd className={leanTone(forecast.lean)}>{leanText(forecast.lean, id)}</dd></div>}
-          {forecast && <div><dt>{id ? "Rentang 24 jam" : "24h range"}</dt><dd>{money(forecast.low, id)} – {money(forecast.high, id)}</dd></div>}
+          {forecast && <div><dt>{id ? "Range 24 jam" : "24h range"}</dt><dd>{money(forecast.low, id)} – {money(forecast.high, id)}</dd></div>}
         </dl>
       </section>
     </div>
@@ -145,7 +145,7 @@ export default function EventPanel({ events, live, liveFailed, risk, forecast, i
           {surprise && scenario ? <>
             <Choice label={id ? "Hasil rilis" : "Outcome"} value={String(pick)} onChange={(v) => setPick(Number(v))} options={surprise.scenarios.map((item, i) => ({ value: String(i), label: say(item.label, id), tone: item.pressure === "BULLISH" ? "up" : item.pressure === "BEARISH" ? "down" : "flat" }))} />
             <div className="hv-outcome">
-              <b className={scenario.pressure === "BULLISH" ? "up" : scenario.pressure === "BEARISH" ? "down" : "flat"}>{scenario.pressure === "BULLISH" ? (id ? "Biasanya mendukung BTC" : "Usually supports BTC") : scenario.pressure === "BEARISH" ? (id ? "Biasanya menekan BTC" : "Usually pressures BTC") : id ? "Arahnya belum jelas" : "No clear side"}</b>
+              <b className={scenario.pressure === "BULLISH" ? "up" : scenario.pressure === "BEARISH" ? "down" : "flat"}>{scenario.pressure === "BULLISH" ? (id ? "Biasanya bullish untuk BTC" : "Usually bullish for BTC") : scenario.pressure === "BEARISH" ? (id ? "Biasanya bearish untuk BTC" : "Usually bearish for BTC") : id ? "Arahnya belum jelas" : "No clear side"}</b>
               <p>{say(scenario.consequence, id)}</p><p>{say(scenario.reaction, id)}</p><p>{say(scenario.transmission, id)}</p>
             </div>
           </> : <Waiting failed={false} id={id} />}
@@ -162,16 +162,16 @@ export default function EventPanel({ events, live, liveFailed, risk, forecast, i
           {r ? <dl className="hv-facts">
             <div><dt>{id ? "Aksi sekarang" : "Action now"}</dt><dd className={r.decision === "LONG" ? "up" : r.decision === "SHORT" ? "down" : "flat"}>{say(r.decision, id)}</dd></div>
             <div><dt><Term k="thesis">{id ? "Tesis" : "Thesis"}</Term></dt><dd>{say(r.thesisStatus, id)}</dd></div>
-            <div><dt>{id ? "Risiko berbalik" : "Reversal risk"}</dt><dd className={r.reversalRisk === "HIGH" ? "down" : r.reversalRisk === "LOW" ? "up" : "flat"}>{say(r.reversalRisk, id)}</dd></div>
+            <div><dt>{id ? "Risiko reversal" : "Reversal risk"}</dt><dd className={r.reversalRisk === "HIGH" ? "down" : r.reversalRisk === "LOW" ? "up" : "flat"}>{say(r.reversalRisk, id)}</dd></div>
             {started && <div><dt>{id ? "Kualitas reaksi" : "Reaction quality"}</dt><dd>{r.reactionQuality === null ? "—" : `${Math.round(r.reactionQuality)}%`}</dd></div>}
-            {started && <div><dt><Term k="tradeability">{id ? "Kelayakan trade" : "Tradeability"}</Term></dt><dd>{r.tradeability === null ? "—" : `${Math.round(r.tradeability)}%`}</dd></div>}
-            {started && move?.initialMovePct !== undefined && <div><dt>{id ? "Gerakan pertama" : "First move"}</dt><dd className={toneOf(move.initialMovePct)}>{signed(move.initialMovePct, id, 2)}</dd></div>}
+            {started && <div><dt><Term k="tradeability">{id ? "Kualitas setup" : "Setup quality"}</Term></dt><dd>{r.tradeability === null ? "—" : `${Math.round(r.tradeability)}%`}</dd></div>}
+            {started && move?.initialMovePct !== undefined && <div><dt>{id ? "Reaksi pertama" : "First move"}</dt><dd className={toneOf(move.initialMovePct)}>{signed(move.initialMovePct, id, 2)}</dd></div>}
             {started && before && <div><dt>{id ? "Peluang bullish" : "Bullish odds"}</dt><dd>{before.bullishProbability}% {id ? "jadi" : "to"} {r.bullishProbability}%</dd></div>}
           </dl> : <Waiting failed={liveFailed} id={id} lines={2} />}
         </section>
         <section className="hv-block">
           <h3><Term k="reclaim">{id ? "Yang ditunggu HALVER" : "What HALVER waits for"}</Term></h3>
-          {r ? <div className="hv-pair"><div><h4 className="up">{id ? "Pemicu" : "Trigger"}</h4><ul>{[...new Set(lines)].map((line) => <li key={line}>{say(line, id)}</li>)}</ul></div><div><h4 className="down">{id ? "Batal kalau" : "Cancelled if"}</h4><ul>{[...new Set(off)].map((line) => <li key={line}>{say(line, id)}</li>)}</ul></div></div> : <Waiting failed={liveFailed} id={id} />}
+          {r ? <div className="hv-pair"><div><h4 className="up">{id ? "Trigger" : "Trigger"}</h4><ul>{[...new Set(lines)].map((line) => <li key={line}>{say(line, id)}</li>)}</ul></div><div><h4 className="down">{id ? "Invalidasi" : "Invalidation"}</h4><ul>{[...new Set(off)].map((line) => <li key={line}>{say(line, id)}</li>)}</ul></div></div> : <Waiting failed={liveFailed} id={id} />}
           {r && r.warnings.length > 0 && <p className="hv-fine">{r.warnings.map((line) => say(line, id)).join(" ")}</p>}
         </section>
       </div>

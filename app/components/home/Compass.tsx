@@ -40,21 +40,21 @@ export default function Compass({ asset, risk, forecast, breakout, price, id, on
     const reasons: Reason[] = [], side = plan === "short" ? "short" : "long", now = price ?? risk.price;
     const liquid = lever > 1 ? Math.max(touchChance(h, liquidationDistance(lever), true), touchChance(h, liquidationDistance(lever), false)) : 0;
     const types = [...new Set(h.events.map((e) => e.type))], big = types.filter((t) => t === "FOMC" || t === "CPI");
-    if (types.length) reasons.push({ weight: big.length ? 3 : 1, text: id ? `${types.join(" dan ")} rilis di dalam waktu itu. Harga biasanya bergerak lebih keras, dan arahnya tidak bisa ditebak dari grafik.` : `${types.join(" and ")} comes out within that time. Moves are usually harder, and the chart cannot tell which way.` });
-    if (risk.pace > 1.15) reasons.push({ weight: risk.pace > 1.5 ? 2 : 1, text: id ? `${name} sedang ${num(risk.pace, id)}x lebih liar dari biasanya.` : `${name} is ${num(risk.pace, id)}x wilder than usual.` });
+    if (types.length) reasons.push({ weight: big.length ? 3 : 1, text: id ? `${types.join(" dan ")} rilis di dalam waktu itu. Volatilitas biasanya naik, dan arahnya tidak bisa ditebak dari grafik.` : `${types.join(" and ")} comes out within that time. Moves are usually harder, and the chart cannot tell which way.` });
+    if (risk.pace > 1.15) reasons.push({ weight: risk.pace > 1.5 ? 2 : 1, text: id ? `Volatilitas ${name} sedang ${num(risk.pace, id)}x normal.` : `${name} volatility is ${num(risk.pace, id)}x normal.` });
     if (liquid >= 0.03) reasons.push({ weight: liquid >= 0.08 ? 3 : 1, text: id ? `Dengan leverage ${lever}x, peluang likuidasi sampai ${pct(liquid)}.` : `At ${lever}x leverage the chance of liquidation is up to ${pct(liquid)}.` });
-    if (h.clock && h.clock > 1.2) reasons.push({ weight: 1, text: id ? `Jam-jam ini biasanya ${num(h.clock, id)}x lebih ramai dari rata-rata.` : `These hours are usually ${num(h.clock, id)}x as lively as average.` });
-    if (breakout?.active && breakout.active.chance < 0.5) reasons.push({ weight: 1, text: id ? `Tembusan di ${priceText(breakout.active.level, asset, id)} rawan jebakan. Peluang bertahannya ${pct(breakout.active.chance)}.` : `The break of ${priceText(breakout.active.level, asset, id)} looks like a trap, with a ${pct(breakout.active.chance)} chance to hold.` });
+    if (h.clock && h.clock > 1.2) reasons.push({ weight: 1, text: id ? `Volatilitas jam-jam ini biasanya ${num(h.clock, id)}x rata-rata.` : `Volatility in these hours is usually ${num(h.clock, id)}x the average.` });
+    if (breakout?.active && breakout.active.chance < 0.5) reasons.push({ weight: 1, text: id ? `Breakout di ${priceText(breakout.active.level, asset, id)} rawan fakeout. Peluang bertahannya ${pct(breakout.active.chance)}.` : `The break of ${priceText(breakout.active.level, asset, id)} looks like a fakeout, with a ${pct(breakout.active.chance)} chance to hold.` });
     const up = upOf(forecast, risk, horizon), against = plan === "long" ? 0.5 - up : plan === "short" ? up - 0.5 : 0;
-    if (against >= 0.02) reasons.push({ weight: 1, text: id ? `Peluang arahnya sedikit melawan rencanamu, ${pct(0.5 - against)} lawan ${pct(0.5 + against)}.` : `The odds lean slightly against your plan, ${pct(0.5 - against)} to ${pct(0.5 + against)}.` });
+    if (against >= 0.02) reasons.push({ weight: 1, text: id ? `Bias arahnya sedikit melawan rencanamu, ${pct(0.5 - against)} lawan ${pct(0.5 + against)}.` : `The bias is slightly against your plan, ${pct(0.5 - against)} to ${pct(0.5 + against)}.` });
     const score = reasons.reduce((s, r) => s + r.weight, 0), level = score >= 3 ? 2 : score >= 1 ? 1 : 0;
-    const title = [id ? "Kondisinya tenang" : "Conditions are calm", id ? "Boleh, tapi kecilkan ukurannya" : "Fine, but keep it small", plan === "hold" ? (id ? "Kurangi risikonya dulu" : "Cut the risk first") : id ? "Mending tunggu dulu" : "Better to wait"][level];
+    const title = [id ? "Kondisi market kondusif" : "Conditions are favourable", id ? "Boleh, tapi kecilkan position size" : "Fine, but keep the size small", plan === "hold" ? (id ? "Kurangi risikonya dulu" : "Cut the risk first") : id ? "Mending tunggu dulu" : "Better to wait"][level];
     if (!reasons.length) reasons.push({ weight: 0, text: id ? `Volatilitas ${num(risk.pace, id)}x normal, dan tidak ada rilis besar dalam ${spanOf(asset, horizon, id)}.` : `Volatility is ${num(risk.pace, id)}x normal, with no big release within ${spanOf(asset, horizon, id)}.` });
     const stop = distanceFor(h, 0.2, side === "long"), rose = Math.round(up * 100);
     const rows: Array<[string, string]> = [
       [id ? "Peluang naik dan turun" : "Chance up and down", `${rose}% / ${100 - rose}%`],
-      [id ? "8 dari 10 kali berakhir di" : "Ends here 8 times in 10", `${priceText(now * Math.exp(-h.range), asset, id)} – ${priceText(now * Math.exp(h.range), asset, id)}`],
-      [id ? "Jarak stop untuk risiko 20%" : "Stop distance for 20% risk", far(stop)],
+      [id ? "Range 80%" : "80% range", `${priceText(now * Math.exp(-h.range), asset, id)} – ${priceText(now * Math.exp(h.range), asset, id)}`],
+      [id ? "Jarak stop loss untuk risiko kena 20%" : "Stop loss distance for a 20% hit risk", far(stop)],
     ];
     return (
       <div className={`hv-verdict-card l${level}`}>
