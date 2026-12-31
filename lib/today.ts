@@ -37,7 +37,7 @@ export function opensAt(now: number, hours: "stock" | "fx"): number | null {
   return next + (hours === "stock" ? 14.5 * HOUR : 0);
 }
 /** `done` is the reader's own daily limit, reached. */
-export function judge(t: Today, now: number, done = false): Verdict {
+export function judge(t: Pick<Today, "rough" | "closes" | "releases">, now: number, done = false): Verdict {
   const size = Math.min(1, Math.round((1 / t.rough) * 10) / 10), ahead = t.releases.filter((r) => r.utc + AFTER > now).sort((a, b) => a.utc - b.utc), next = ahead[0];
   if (done) return { level: "done", size };
   const opens = t.closes && opensAt(now, t.closes);
