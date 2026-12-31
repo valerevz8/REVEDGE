@@ -121,7 +121,7 @@ const ID: Section[] = [
     "Hasilnya bisa dibagikan sebagai gambar lewat tombol Bagikan hasilnya. Yang salah ikut ditampilkan.",
   ] },
   { key: "duel", title: "Kamu vs HALVER", blocks: [
-    "Di tab Prediksi kamu bisa menebak sendiri: harga satu hari lagi lebih tinggi atau lebih rendah dari sekarang. Tebakanmu dicatat bersama arah HALVER saat itu. Satu tebakan berjalan per aset, dan tidak bisa diubah setelah dikirim.",
+    "Di tab Trading plan, Prediksi, dan Valuasi kamu bisa menebak sendiri: harga satu hari lagi lebih tinggi atau lebih rendah dari sekarang. Tebakanmu dicatat bersama arah HALVER saat itu. Satu tebakan berjalan per aset, dan tidak bisa diubah setelah dikirim.",
     "Keduanya dinilai dengan dua harga yang sama: harga waktu kamu menebak dan harga satu hari setelahnya. Aset yang tutup di akhir pekan memakai hari bursa. Kalau harganya tidak bergerak, tebakannya tidak dihitung. TOTAL2 dan TOTAL3 tidak ikut karena tidak punya harga per menit.",
     { table: [["Waktu beda pendapat", "Hanya tebakan yang arahnya berlawanan dengan HALVER. Di sini terlihat siapa yang lebih sering tepat."], ["Rasa yakinmu", "Seberapa sering kamu tepat waktu ragu, lumayan, dan yakin. Garis di tengah batang adalah 50%."]] },
     "Arah harian susah ditebak siapa pun, termasuk HALVER. Gunanya mengenali kebiasaanmu sendiri, bukan sinyal untuk masuk posisi. Skornya hanya kamu yang lihat.",
@@ -309,7 +309,7 @@ const EN: Section[] = [
     "Share the results turns them into an image. The misses are on it as well.",
   ] },
   { key: "duel", title: "You vs HALVER", blocks: [
-    "On the Prediction tab you can make your own guess: will price be higher or lower one day from now? It is kept next to the direction HALVER gave at that moment. One running guess per asset, and it cannot be changed once it is in.",
+    "On the Trading plan, Prediction and Valuation tabs you can make your own guess: will price be higher or lower one day from now? It is kept next to the direction HALVER gave at that moment. One running guess per asset, and it cannot be changed once it is in.",
     "Both are judged by the same two prices: the one when you guessed and the one a day later. Markets that close at the weekend use trading days. If price did not move, the guess does not count. TOTAL2 and TOTAL3 are left out because they have no price by the minute.",
     { table: [["When you disagreed", "Only guesses where you and HALVER named opposite sides. This shows who is right more often."], ["How sure you were", "How often you were right when unsure, leaning and sure. The line in the middle of the bar is 50%."]] },
     "Daily direction is hard for anyone, HALVER included. This is for getting to know your own habits, not a signal to open a position. Only you can see your score.",

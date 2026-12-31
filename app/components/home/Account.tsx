@@ -32,7 +32,7 @@ export default function AccountDialog() {
 }
 
 function Window({ mode }: { mode: Mode }) {
-  const id = useIndonesian(), t = (a: string, b: string) => (id ? a : b), { person, note } = useAccount();
+  const id = useIndonesian(), t = (a: string, b: string) => (id ? a : b), { person, note, pro } = useAccount();
   const dialog = useRef<HTMLDialogElement>(null);
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<Problem | null>(null), [sent, setSent] = useState<"confirm" | "recover" | "changed" | null>(null), [sure, setSure] = useState(false);
@@ -79,7 +79,7 @@ function Window({ mode }: { mode: Mode }) {
         </> : mode === "account" ? <>
           {(note === "confirmed" || sent === "changed") && <p className="up">{sent === "changed" ? t("Password sudah diganti.", "Your password has been changed.") : t("Email dikonfirmasi. Selamat datang.", "Email confirmed. Welcome.")}</p>}
           {person ? <>
-            <dl className="hv-rows"><div><dt>Email</dt><dd>{person.email}</dd></div><div><dt>{t("Paket", "Plan")}</dt><dd>{t("Gratis", "Free")}</dd></div></dl>
+            <dl className="hv-rows"><div><dt>Email</dt><dd>{person.email}</dd></div><div><dt>{t("Paket", "Plan")}</dt><dd>{pro ? "HALVER Pro" : t("Gratis", "Free")}</dd></div></dl>
             <p className="hv-fine">{t("Posisi, hasil, dan tebakanmu tersimpan di akun ini dan muncul di semua perangkat.", "Your positions, results and guesses are kept in this account and show up on every device.")}</p>
             <button type="button" className="hv-btn" disabled={busy} onClick={leave}>{t("Keluar", "Sign out")}</button>
             {sure ? <div className="hv-sure"><p>{t("Akun, posisi, hasil, dan tebakan di dalamnya dihapus permanen.", "The account and every position, result and guess in it are deleted for good.")}</p><div className="hv-share-do"><button type="button" className="hv-btn" onClick={() => setSure(false)}>{t("Batal", "Cancel")}</button><button type="button" className="hv-btn danger" disabled={busy} onClick={remove}>{t("Hapus akun", "Delete account")}</button></div></div>
